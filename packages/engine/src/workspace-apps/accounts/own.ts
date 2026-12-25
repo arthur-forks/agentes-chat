@@ -22,9 +22,10 @@ import { recordAudit } from "../../audit";
 import { holdAppsOf, noteChange } from "../account-changes/state";
 import { enqueueAppChanged } from "../database/changes";
 import type { AppRef } from "../database/records";
-import { appLevelSql, isThereSql } from "../seen";
+import { appLevelSql, isThereSql, lendsNowSql } from "../seen";
 import type { AppPauseReason } from "../standing";
 import type { AppVersion } from "../versions";
+import { declaredView, isViewApproved } from "../views/approved";
 import {
   accountsToApprove,
   approvedAccounts,
@@ -35,7 +36,13 @@ import {
   isServed,
 } from "./approved";
 
-const { workspaceAppAccounts: accounts, workspaceAppLending: lending, workspaceApps } = schema;
+const {
+  workspaceAppAccounts: accounts,
+  workspaceAppLending: lending,
+  workspaceApps,
+  workspaceAppViews: views,
+  workspaceAppViewReads: viewReads,
+} = schema;
 type AccountRow = typeof accounts.$inferSelect;
 type Declared = AppVersion["declaration"]["accounts"];
 
@@ -62,12 +69,17 @@ export function whoseOwn(caller: AppCaller, named: string | undefined): string |
  * Over a row of `workspace_app_accounts`: whether the app may be lent it now by whoever's own it is. A member whose account
  * is in use (ADR 0414 §5), and whom the app is open to. What isn't so now may be so again, and nothing is removed for it here.
  */
-export const isLentNowSql: SQL<boolean> = sql<boolean>`(exists (
-  select 1 from organization_members mine join users u on u.id = mine.user_id
-    where mine.org_id = workspace_app_accounts.org_id and mine.user_id = workspace_app_accounts.person_user_id
-      and u.blocked_at is null and u.deletion_due_at is null)
-  and (select ${appLevelSql(sql`workspace_app_accounts.person_user_id`)} from workspace_apps
-    where workspace_apps.id = workspace_app_accounts.app_id) is not null)`;
+export const isLentNowSql: SQL<boolean> = lendsNowSql({
+  orgId: sql`workspace_app_accounts.org_id`,
+  person: sql`workspace_app_accounts.person_user_id`,
+  appId: sql`workspace_app_accounts.app_id`,
+});
+
+const lendsViewSql = lendsNowSql({
+  orgId: sql`workspace_app_views.org_id`,
+  person: sql`workspace_app_views.user_id`,
+  appId: sql`workspace_app_views.app_id`,
+});
 
 /** Whether whoever's own it is agreed that it goes to this host. */
 export const agreesTo = (agreed: readonly string[], host: string) => agreed.some((mine) => hostTakesIn(mine, host));
@@ -85,13 +97,14 @@ export const notLent = (account: string): AppFailure => ({
 
 /* What was asked of a person, and what they answered. */
 
-/** As a piece of the app's request names it. */
-const whatOf = (account: string) => `account:${account}`;
+/** What a person lends, as a piece of the app's request names it: an account of theirs, or what they see (ADR 0409 §7). */
+export const ownAccount = (account: string) => `account:${account}`;
+export const VIEW = "view";
 
-/** They were asked for these accounts and answered, whatever they said. */
-export async function noteAnswered(tx: Executor, { id, orgId }: AppRef, userId: string, names: readonly string[]) {
-  if (names.length === 0) return;
-  const rows = names.map((name) => ({ orgId, appId: id, userId, what: whatOf(name) }));
+/** They were asked for these and answered, whatever they said. */
+export async function noteAnswered(tx: Executor, { id, orgId }: AppRef, userId: string, asked: readonly string[]) {
+  if (asked.length === 0) return;
+  const rows = asked.map((what) => ({ orgId, appId: id, userId, what }));
   await tx
     .insert(lending)
     .values(rows)
@@ -102,16 +115,16 @@ export async function noteLent(
   tx: Executor,
   { id, orgId }: AppRef,
   userId: string,
-  account: string,
+  what: string,
   takenBackAt: Date | null,
 ): Promise<void> {
   await tx
     .insert(lending)
-    .values({ orgId, appId: id, userId, what: whatOf(account), takenBackAt })
+    .values({ orgId, appId: id, userId, what, takenBackAt })
     .onConflictDoUpdate({ target: [lending.appId, lending.userId, lending.what], set: { takenBackAt } });
 }
 
-/** What they answered of an app, by account. */
+/** What they answered of an app, by what it asked of them. */
 export async function answeredOf(
   db: Executor,
   appId: string,
@@ -121,7 +134,7 @@ export async function answeredOf(
     .select({ what: lending.what, takenBackAt: lending.takenBackAt })
     .from(lending)
     .where(and(eq(lending.appId, appId), eq(lending.userId, userId)));
-  return new Map(rows.map(({ what, takenBackAt }) => [what.replace(/^account:/, ""), { takenBackAt }]));
+  return new Map(rows.map(({ what, takenBackAt }) => [what, { takenBackAt }]));
 }
 
 /** What an app asks of the person who opens it. */
@@ -129,8 +142,10 @@ export interface AppLendingAsk {
   /** `card`: before its page, for they were never asked for some of it. `strip`: over its page, on every visit. */
   shows: "card" | "strip";
   why: "needs_reconnect" | "new_host" | "not_lent";
-  account: string;
+  /** Null: what they see of the workspace. */
+  account: string | null;
 }
+type Asking = Pick<AppVersion["declaration"], "accounts" | "lentView">;
 /** While one of these holds nobody can connect an account (ADR 0414 §2). */
 const CLOSED: ReadonlySet<string> = new Set(["app_hold", "deleting", "workspace_hold"] satisfies AppPauseReason[]);
 
@@ -142,33 +157,40 @@ async function askedOf(db: Executor, appId: string, declared: Declared): Promise
   return names.filter((name) => !waits.some(({ account }) => account === name));
 }
 
+/** Whether a Version asks people for what they see, and may. */
+const asksForViews = async (db: Executor, appId: string, asking: Asking) =>
+  declaredView(asking) !== null && (await isViewApproved(db, appId));
+
 /** Null: it asks nothing of theirs, or they gave it all. */
 export async function lendingAsked(
   db: Executor,
   { id }: AppRef,
-  declared: Declared,
+  asking: Asking,
   userId: string,
   { state, reason }: { state: string; reason?: string },
 ): Promise<AppLendingAsk | null> {
   if (state === "archived" || (reason && CLOSED.has(reason))) return null;
-  const names = await askedOf(db, id, declared);
-  if (names.length === 0) return null;
-  const [rows, answered] = await Promise.all([
+  const declared = asking.accounts;
+  const [names, asksView] = await Promise.all([askedOf(db, id, declared), asksForViews(db, id, asking)]);
+  if (names.length === 0 && !asksView) return null;
+  const [rows, view, answered] = await Promise.all([
     db
       .select()
       .from(accounts)
       .where(and(eq(accounts.appId, id), eq(accounts.personUserId, userId))),
+    asksView ? db.$count(views, and(eq(views.appId, id), eq(views.userId, userId))) : 1,
     answeredOf(db, id, userId),
   ]);
   const asked = names.flatMap((account): (Omit<AppLendingAsk, "shows"> & { isNew: boolean })[] => {
     const one = declared[account] as DeclaredAccount;
     const row = rows.find((row) => row.account === account);
-    if (!row) return [{ account, why: "not_lent", isNew: !answered.has(account) }];
+    if (!row) return [{ account, why: "not_lent", isNew: !answered.has(ownAccount(account)) }];
     // They said the app may hold it: its page is where they sign in, and says so itself.
     if (row.broken === "unpaired") return [];
     if (row.broken) return [{ account, why: "needs_reconnect", isNew: false }];
     return newHosts(one, row).length > 0 ? [{ account, why: "new_host", isNew: false }] : [];
   });
+  if (view === 0) asked.push({ account: null, why: "not_lent", isNew: !answered.has(VIEW) });
   const first = (["needs_reconnect", "new_host", "not_lent"] as const).flatMap((why) =>
     asked.filter((one) => one.why === why),
   )[0];
@@ -176,13 +198,18 @@ export async function lendingAsked(
   return { shows: asked.some(({ isNew }) => isNew) ? "card" : "strip", why: first.why, account: first.account };
 }
 
-/** Whether an app holds something of this person's, also what its live Version asks for no more. */
-export async function holdsOf(db: Executor, { id }: AppRef, userId: string): Promise<boolean> {
+/** Over the ids of apps: whether one holds something of this person's, or read something in their name. */
+export const holdsSql = (appId: SQL, userId: string) => sql<boolean>`(
+  exists (select 1 from ${accounts} where ${accounts.appId} = ${appId} and ${accounts.personUserId} = ${userId})
+  or exists (select 1 from ${views} where ${views.appId} = ${appId} and ${views.userId} = ${userId})
+  or exists (select 1 from ${viewReads} where ${viewReads.appId} = ${appId} and ${viewReads.userId} = ${userId}))`;
+/** Whether an app asks people for something of theirs, or holds something of this person's all the same. */
+export async function holdsOf(db: Executor, { id }: AppRef, asking: Asking | null, userId: string): Promise<boolean> {
+  if (asking && (ownNames(asking.accounts).length > 0 || declaredView(asking))) return true;
   const [one] = await db
-    .select({ id: accounts.id })
-    .from(accounts)
-    .where(and(eq(accounts.appId, id), eq(accounts.personUserId, userId)))
-    .limit(1);
+    .select({ id: workspaceApps.id })
+    .from(workspaceApps)
+    .where(and(eq(workspaceApps.id, id), holdsSql(sql`${workspaceApps.id}`, userId)));
   return one !== undefined;
 }
 
@@ -293,11 +320,20 @@ export async function awaitingHosts(db: Executor, appId: string, declared: Decla
   });
 }
 
-/** Whoever lends the app one of their own while they are away, and was never asked for another it wants: by that account. */
-export async function awaitingAnswers(db: Executor, appId: string, declared: Declared) {
-  const names = await askedOf(db, appId, declared);
-  if (names.length === 0) return [];
-  const [rows, answers] = await Promise.all([
+/**
+ * Whoever lends the app something of theirs while they are away, and was never asked for another thing it wants: by that
+ * account, or by null for what they see.
+ */
+export async function awaitingAnswers(
+  db: Executor,
+  appId: string,
+  asking: Asking,
+): Promise<{ account: string | null; people: string[] }[]> {
+  const [names, asksView] = await Promise.all([askedOf(db, appId, asking.accounts), asksForViews(db, appId, asking)]);
+  const wanted = [...names, ...(asksView ? [null] : [])];
+  if (wanted.length === 0) return [];
+  const whatOf = (account: string | null) => (account === null ? VIEW : ownAccount(account));
+  const [rows, viewers, answers] = await Promise.all([
     db
       .select({
         account: accounts.account,
@@ -307,14 +343,20 @@ export async function awaitingAnswers(db: Executor, appId: string, declared: Dec
       .from(accounts)
       .where(and(eq(accounts.appId, appId), isNotNull(accounts.personUserId))),
     db
+      .select({ person: views.userId, isAway: sql<boolean>`${views.away} and ${lendsViewSql}` })
+      .from(views)
+      .where(eq(views.appId, appId)),
+    db
       .select({ what: lending.what, person: lending.userId })
       .from(lending)
-      .where(and(eq(lending.appId, appId), inArray(lending.what, names.map(whatOf)))),
+      .where(and(eq(lending.appId, appId), inArray(lending.what, wanted.map(whatOf)))),
   ]);
-  const away = [...new Set(rows.flatMap(({ person, isAway }) => (person && isAway ? [person] : [])))];
-  return names.flatMap((account) => {
+  const away = [...new Set([...rows, ...viewers].flatMap(({ person, isAway }) => (person && isAway ? [person] : [])))];
+  return wanted.flatMap((account) => {
     const knows = (person: string) =>
-      rows.some((one) => one.person === person && one.account === account) ||
+      (account === null
+        ? viewers.some((one) => one.person === person)
+        : rows.some((one) => one.person === person && one.account === account)) ||
       answers.some((one) => one.person === person && one.what === whatOf(account));
     const people = away.filter((person) => !knows(person));
     return people.length > 0 ? [{ account, people }] : [];

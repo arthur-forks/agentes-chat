@@ -6,7 +6,8 @@ import { appAuthorOf } from "../../integrations/author";
 import { voiceOf } from "../../message-preview";
 import { NotTaken } from "../app-files/path";
 import type { AppRef } from "../database";
-import { attachableSql, type BoundPlace, type ItemKind, isSealedSql, KINDS, sharedSql } from "./readable";
+import { isSealedSql } from "./never";
+import { type AppPlace, attachableSql, type BoundPlace, type ItemKind, KINDS, sharedSql } from "./readable";
 
 const { agents, artifacts, artifactVersions, driveFolders, issueAssignees, users } = schema;
 
@@ -100,7 +101,7 @@ const fileOf = (row: FileRow): PlaceFile => ({
 type Which = { where: SQL; order: SQL; limit: number };
 
 /** The rows of a kind that the app reads through this place, of those `which` picks. */
-async function rowsFor<R>(db: Executor, app: AppRef, place: BoundPlace, kind: ItemKind, columns: SQL, which: Which) {
+async function rowsFor<R>(db: Executor, app: AppRef, place: AppPlace, kind: ItemKind, columns: SQL, which: Which) {
   const { table, reads } = KINDS[kind];
   const from = kind === "file" ? fileTables : table;
   return rowsOf<R>(
@@ -140,7 +141,7 @@ const messageColumns = sql`m.id, m.thread_id, m.body, m.meta, m.created_at, m.ed
   m.author_agent_id, ${namesOf("person", sql`m.author_user_id`)} as person,
   ${namesOf("agent", sql`m.author_agent_id`)} as agent`;
 
-const messages = async (db: Executor, app: AppRef, place: BoundPlace, which: Which): Promise<PlaceMessage[]> =>
+const messages = async (db: Executor, app: AppRef, place: AppPlace, which: Which): Promise<PlaceMessage[]> =>
   shownMessages(db, app, place, await rowsFor<MessageRow>(db, app, place, "message", messageColumns, which));
 
 /** What an app is told that was said, whatever else of the channel it reads. */
@@ -174,14 +175,17 @@ export async function saidMessage(
 async function shownMessages(
   db: Executor,
   app: AppRef,
-  place: Pick<BoundPlace, "channelId">,
+  place: AppPlace | Pick<BoundPlace, "channelId">,
   rows: MessageRow[],
 ): Promise<PlaceMessage[]> {
   const ids = [...new Set(rows.flatMap(({ meta }) => attachedIds(meta)))];
+  // In a person's name, only a file that is read by that name too: none is told of that can't be read.
+  const isOurs =
+    "kind" in place && place.kind === "view" ? KINDS.file.reads(app, place) : attachableSql(app, place);
   const files = ids.length
     ? rowsOf<FileRow>(
         await db.execute(sql`select ${fileColumns} from ${fileTables}
-          where a.id = any(${uuidsSql(ids)}) and ${attachableSql(app, place)}`),
+          where a.id = any(${uuidsSql(ids)}) and ${isOurs}`),
       )
     : [];
   const byId = new Map(files.map((row) => [row.id, fileOf(row)]));
@@ -206,7 +210,7 @@ function authorOf(row: MessageRow): PlaceAuthor {
     : { type, id: row.author_agent_id, name: row.agent ?? "" };
 }
 
-async function tasks(db: Executor, app: AppRef, place: BoundPlace, which: Which): Promise<PlaceTask[]> {
+async function tasks(db: Executor, app: AppRef, place: AppPlace, which: Which): Promise<PlaceTask[]> {
   type Row = Omit<PlaceTask, "due" | "at"> & { due: string | null; at: string };
   const columns = sql`t.id, t.number, t.title, t.description, t.status::text as status, t.priority::text as priority,
     t.due_date::text as due, t.labels, t.criteria, t.created_at as at,
@@ -222,26 +226,28 @@ async function tasks(db: Executor, app: AppRef, place: BoundPlace, which: Which)
   }));
 }
 
-async function folderFiles(db: Executor, app: AppRef, place: BoundPlace, which: Which): Promise<FolderFile[]> {
-  // From the folder that was approved down: the names above it are none of the app's.
+async function folderFiles(db: Executor, app: AppRef, place: AppPlace, which: Which): Promise<FolderFile[]> {
+  // From the folder that was approved down: the names above it are none of the app's. A view has the whole Drive.
+  const top = place.kind === "folder" ? place.folderId : null;
   const folder = sql`coalesce((with recursive up(id, parent, path) as (
       select f.id, f.parent_id, f.name from ${driveFolders} f where f.id = a.folder_id
-        and f.id is distinct from ${place.folderId}::uuid
+        and f.id is distinct from ${top}::uuid
       union all select f.id, f.parent_id, f.name || '/' || up.path from ${driveFolders} f join up on f.id = up.parent
-        where f.id is distinct from ${place.folderId}::uuid
-    ) select up.path from up where up.parent is not distinct from ${place.folderId}::uuid limit 1), '')`;
-  const columns = sql`${fileColumns}, ${sharedSql(app)} as shared, ${folder} as folder`;
+        where f.id is distinct from ${top}::uuid
+    ) select up.path from up where up.parent is not distinct from ${top}::uuid limit 1), '')`;
+  const shared = place.kind === "view" ? sql`false` : sharedSql(app);
+  const columns = sql`${fileColumns}, ${shared} as shared, ${folder} as folder`;
   const rows = await rowsFor<FileRow & { shared: boolean; folder: string }>(db, app, place, "file", columns, which);
   return rows.map((row) => ({ ...fileOf(row), folder: row.folder, shared: row.shared }));
 }
 
-async function pages(db: Executor, app: AppRef, place: BoundPlace, which: Which): Promise<PlacePage[]> {
+async function pages(db: Executor, app: AppRef, place: AppPlace, which: Which): Promise<PlacePage[]> {
   const columns = sql`w.id, w.title, w.folder, w.tags, w.version, w.updated_at as at`;
   const rows = await rowsFor<PlacePage>(db, app, place, "page", columns, which);
   return rows.map(({ at, ...row }) => ({ ...row, at: iso(at) }));
 }
 
-const READ: { [K in ItemKind]: (db: Executor, app: AppRef, place: BoundPlace, which: Which) => Promise<Items[K][]> } = {
+const READ: { [K in ItemKind]: (db: Executor, app: AppRef, place: AppPlace, which: Which) => Promise<Items[K][]> } = {
   message: messages,
   task: tasks,
   file: folderFiles,
@@ -252,7 +258,7 @@ const READ: { [K in ItemKind]: (db: Executor, app: AppRef, place: BoundPlace, wh
 export const itemsNamed = <K extends ItemKind>(
   db: Executor,
   app: AppRef,
-  place: BoundPlace,
+  place: AppPlace,
   kind: K,
   ids: readonly string[],
 ): Promise<Items[K][]> => {
@@ -273,7 +279,7 @@ export interface ShownFacts {
 export async function shownIn(
   db: Executor,
   app: AppRef,
-  place: BoundPlace,
+  place: AppPlace,
   ids: readonly string[],
 ): Promise<Map<string, ShownFacts>> {
   if (ids.length === 0) return new Map();
@@ -315,7 +321,7 @@ export function unpacked<T>(given: string, shape: z.ZodType<T>, what: string): T
 export async function listItems<K extends ItemKind>(
   db: Executor,
   app: AppRef,
-  place: BoundPlace,
+  place: AppPlace,
   kind: K,
   { after, limit = APP_READ_ITEMS }: { after?: string; limit?: number },
   sinceNow: () => Promise<string>,
@@ -347,7 +353,7 @@ export async function listItems<K extends ItemKind>(
 }
 
 /** Whether the app reads this very thing through the place. */
-export async function readsItem(db: Executor, app: AppRef, place: BoundPlace, kind: ItemKind, id: string) {
+export async function readsItem(db: Executor, app: AppRef, place: AppPlace, kind: ItemKind, id: string) {
   const { table, as, reads } = KINDS[kind];
   const [found] = rowsOf(
     await db.execute(sql`select 1 from ${table} where ${as}.id = ${id}::uuid and ${reads(app, place)}`),
@@ -356,7 +362,7 @@ export async function readsItem(db: Executor, app: AppRef, place: BoundPlace, ki
 }
 
 /** A page of the wiki with its text. Null: none that the app reads. */
-export async function readPage(db: Executor, app: AppRef, place: BoundPlace, id: string) {
+export async function readPage(db: Executor, app: AppRef, place: AppPlace, id: string) {
   const [row] = rowsOf<PlacePage & { text: string }>(
     await db.execute(sql`select w.id, w.title, w.folder, w.tags, w.version, w.updated_at as at, w.body as text
       from ${KINDS.page.table} where w.id = ${id}::uuid and ${KINDS.page.reads(app, place)}`),

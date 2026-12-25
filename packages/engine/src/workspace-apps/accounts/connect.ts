@@ -49,6 +49,7 @@ import { takesInSignIn } from "../sign-in/service";
 import { type AppState, appRefusal, assertAppCanWork, stateColumns, stateOf } from "../standing";
 import type { AppStateDeps } from "../states";
 import type { AppVersion } from "../versions";
+import { declaredView } from "../views/approved";
 import {
   accountsToApprove,
   approvedAccounts,
@@ -62,7 +63,18 @@ import {
   isServed,
   readsField,
 } from "./approved";
-import { agreesTo, answeredOf, auditOwn, dropOwn, levelWord, newHosts, noteAnswered, noteLent } from "./own";
+import {
+  agreesTo,
+  answeredOf,
+  auditOwn,
+  dropOwn,
+  levelWord,
+  newHosts,
+  noteAnswered,
+  noteLent,
+  ownAccount,
+  VIEW,
+} from "./own";
 import { itemsValue, misfit, partFor, readValue, sealField } from "./service";
 import { type HeldValue, makeStandIn, maskedOf, maskText } from "./stand-ins";
 import { type AccountBreak, breakAccount, mendAccount, pointerBreakSql, type VaultPart } from "./state";
@@ -171,7 +183,7 @@ interface Reader {
   standing: AppState;
 }
 /** The app, for whoever it is open to and whoever looks after it. To anyone else it isn't there. */
-async function reading(db: Executor, { orgId, userId, app }: AccountAsking): Promise<Reader> {
+export async function reading(db: Executor, { orgId, userId, app }: AccountAsking): Promise<Reader> {
   const membership = await requireActiveMembership(db, userId, orgId);
   const [found] = areAppsOn()
     ? await db
@@ -302,7 +314,7 @@ export async function listAppAccounts(
         ? {
             away: row?.away ?? false,
             newHosts: row && one ? newHosts(one, row) : [],
-            takenBackAt: (!row && answered.get(name)?.takenBackAt) || null,
+            takenBackAt: (!row && answered.get(ownAccount(name))?.takenBackAt) || null,
           }
         : null,
       state: row?.broken || broken > 0 ? "needs_reconnect" : row || total > 0 ? "connected" : "not_connected",
@@ -636,7 +648,7 @@ export async function connectAppAccount(
           })
       : (more: Record<string, unknown>) =>
           auditAccount(tx, reader.app, userId, now.row ? "replaced" : "connected", account, more);
-    if (own) await noteLent(tx, app, userId, account, null);
+    if (own) await noteLent(tx, app, userId, ownAccount(account), null);
     await audited({
       fields: filled.length,
       ...(filled.some(({ item }) => item) ? { vault: filled.filter(({ item }) => item).length } : {}),
@@ -682,7 +694,7 @@ async function letHold(
       broken: "unpaired",
       brokenAt: new Date(),
     });
-    await noteLent(tx, app, userId, account, null);
+    await noteLent(tx, app, userId, ownAccount(account), null);
     await auditOwn(tx, app, userId, "lent", account, { level: levelWord(lends.away), hosts: agreedHosts });
     await enqueueAppChanged(tx, app, { state: true });
     return app.id;
@@ -812,7 +824,7 @@ export async function takeBackOwnAccount(deps: ReachDeps, asking: AccountAsking,
     const { app } = await reading(tx, asking);
     const its = and(eq(accounts.appId, app.id), eq(accounts.account, account), eq(accounts.personUserId, userId));
     if ((await dropOwn(tx, its, userId)).length === 0) throw noAccount();
-    await noteLent(tx, app, userId, account, new Date());
+    await noteLent(tx, app, userId, ownAccount(account), new Date());
     return app.id;
   });
   await reachChanged(deps, orgId, appId);
@@ -822,7 +834,8 @@ export async function takeBackOwnAccount(deps: ReachDeps, asking: AccountAsking,
 export async function answerLending(
   deps: AppStateDeps,
   asking: AccountAsking,
-  names: readonly string[],
+  /** The accounts it asked for, and whether it asked for what they see. */
+  { accounts: names, view }: { accounts: readonly string[]; view: boolean },
 ): Promise<AppRef> {
   const { db } = deps;
   const { app } = await reading(db, asking);
@@ -830,12 +843,9 @@ export async function answerLending(
   const own = Object.entries(version?.declaration.accounts ?? {}).filter(
     ([name, one]) => isOwn(one) && names.includes(name),
   );
-  await noteAnswered(
-    db,
-    app,
-    asking.userId,
-    own.map(([name]) => name),
-  );
+  const asksView = view && version !== null && declaredView(version.declaration) !== null;
+  const asked = [...own.map(([name]) => ownAccount(name)), ...(asksView ? [VIEW] : [])];
+  await noteAnswered(db, app, asking.userId, asked);
   await tellOfAccounts(deps, app);
   return app;
 }

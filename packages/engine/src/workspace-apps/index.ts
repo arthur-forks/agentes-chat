@@ -123,5 +123,14 @@ export { type AppTable, type AppTables, appFolders, appTables } from "./tables";
 export { createAppToolSource } from "./tools";
 export * from "./usage";
 export * from "./versions";
+export { type AppViewState, appView, lendView, takeBackView, type ViewLends } from "./views/lend";
+export {
+  VIEW_READ_KINDS,
+  VIEW_STARTER_ENDS,
+  type ViewRead,
+  type ViewStarterEnd,
+  viewReads,
+} from "./views/read";
+export { forgetViewReads } from "./views/reads";
 export { type AppWatchers, createAppWatchers, type FollowedPage, type HeldWatch } from "./watchers";
 export * from "./webhooks";

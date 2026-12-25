@@ -7,7 +7,7 @@ import type { AppRef } from "../database/records";
 import { appLevelSql } from "../seen";
 import type { AppStateDeps } from "../states";
 import { putAwaySince, resolveOthers, untold } from "../telling";
-import { versionOf } from "../versions";
+import { type AppVersion, versionOf } from "../versions";
 import { isHeld } from "./approved";
 import { awaitingAnswers, awaitingHosts } from "./own";
 
@@ -15,8 +15,9 @@ const { notifications, workspaceAppAccounts: accounts, workspaceApps, workspaceA
 
 /** As `latest.reason`, beside the words of `ACCOUNT_BREAKS`: it would go to a host its person hasn't agreed to. */
 const NEW_HOST = "new_host";
-/** And: the app asks for another account of someone whose work goes on without them (ADR 0409 §8). */
+/** And: the app asks for another account of someone whose work goes on without them (ADR 0409 §8), or for what they see. */
 const NEW_ACCOUNT = "new_account";
+const NEW_VIEW = "new_view";
 
 const KIND = "workspace_app_account";
 /** Where it opens, beside the app: what the person lends in their settings, or a page of the app. */
@@ -58,7 +59,10 @@ export async function tellOfAccounts(deps: AppStateDeps, { id, orgId }: AppRef):
     app?.liveVersionId && !app.archivedAt
       ? await db.select().from(workspaceAppVersions).where(eq(workspaceAppVersions.id, app.liveVersionId))
       : [];
-  const declared = live ? versionOf(live).declaration.accounts : {};
+  const asking: Pick<AppVersion["declaration"], "accounts" | "lentView"> = live
+    ? versionOf(live).declaration
+    : { accounts: {} };
+  const declared = asking.accounts;
   /** The page of the app where one that it holds itself is signed in to. */
   const pageOf = (name: string): Where | null => {
     const one = Object.hasOwn(declared, name) ? declared[name] : undefined;
@@ -118,12 +122,12 @@ export async function tellOfAccounts(deps: AppStateDeps, { id, orgId }: AppRef):
       groupKey: accountGroup(id, `${row.id}:${NEW_HOST}:${[...hosts].sort().join(" ")}`),
       people: [row.personUserId as string],
     });
-  for (const { account, people } of await awaitingAnswers(db, id, declared))
+  for (const { account, people } of await awaitingAnswers(db, id, asking))
     now.push({
-      account,
+      account: account ?? "",
       where: { appHandle: app?.handle },
-      reason: NEW_ACCOUNT,
-      groupKey: accountGroup(id, `${NEW_ACCOUNT}:${account}`),
+      reason: account === null ? NEW_VIEW : NEW_ACCOUNT,
+      groupKey: accountGroup(id, account === null ? NEW_VIEW : `${NEW_ACCOUNT}:${account}`),
       people,
     });
   await resolveOthers(deps, orgId, KIND, accountGroup(id), [...now, ...collections.values()]);

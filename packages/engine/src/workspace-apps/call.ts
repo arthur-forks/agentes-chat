@@ -14,6 +14,7 @@ import { type AppStanding, isAppHeld, pauseReason } from "./standing";
 import { ACCOUNT_CHANGED } from "./standing-sandbox";
 import type { AppMeter } from "./usage/meter";
 import { type AppVersion, appVersionProgram } from "./versions";
+import { declaredView } from "./views/approved";
 
 export interface AppCallDeps extends AppAskDeps {
   db: Executor;
@@ -271,6 +272,7 @@ async function run(
     readOnly,
     hosts,
     places,
+    asksViews: declaredView(version.declaration) !== null,
     reads,
     shows,
     handling,

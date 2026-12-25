@@ -1,7 +1,8 @@
 /**
  * What of the workspace an app may read (ADR 0409 §6): the one rule, as SQL, that every way to read asks: lists, what
  * changed, one file or page, a copy, a search, `canSee`. What never reaches an app (direct conversations, confidential
- * threads, cards of approvals and the like, limited files, pages and tasks) is left out here and nowhere else.
+ * threads, cards of approvals and the like) is said in `never.ts`. Limited files, pages and tasks are left out here, and in
+ * `view.ts`, which is what a person's Lent view covers, they are read as far as that person may see them.
  *
  * The conditions of a row are functions of the database (the migration `workspace_apps`), which its triggers ask too.
  */
@@ -9,13 +10,11 @@ import { and, type Executor, eq, type SQL, schema, sql } from "@agenteschat/db";
 import type { AppRef } from "../database";
 import { refusal } from "../database/answers";
 import { type AppPlaceKind, type PlaceNeed, postsThereSql, readsThereSql } from "./approved";
+import { isFileSql, isMessageSql } from "./never";
+import { fileOfViewSql, messageSeenSql, pageOfViewSql, taskOfViewSql, type ViewPlace } from "./view";
 
-const { artifacts, channels, confidentialThreads, driveFolders, issues, messages, wikiPages } = schema;
+const { artifacts, channels, driveFolders, issues, messages, wikiPages } = schema;
 const { workspaceAppBoundPlaces: places, workspaceAppSharedFiles: sharedFiles } = schema;
-
-/** As whom an app reads. As itself, and in time as a person who lent it their view (ADR 0409 §7). */
-export type AsWhom = { type: "app" };
-export const AS_ITSELF: AsWhom = { type: "app" };
 
 /** One place of an app's, as it is bound now. */
 export interface BoundPlace {
@@ -29,9 +28,9 @@ export interface BoundPlace {
   reads: boolean;
   /** Of a channel: the app posts there (ADR 0409 §10). */
   posts: boolean;
-  /** Whose view of it is read: every rule below is handed the place, and narrows by this. */
-  as: AsWhom;
 }
+/** Where an app reads: as itself in a place it was given, or in the name of a person who lent it their view. */
+export type AppPlace = BoundPlace | ViewPlace;
 export type ItemKind = "message" | "task" | "file" | "page";
 
 const col = (name: string) => sql.raw(name);
@@ -53,19 +52,13 @@ const inTime = (
 ) => sql`(${at} >= (select case when p.with_history then '-infinity'::timestamptz
   else p.reads_from end from ${places} p where p.id = ${place.id}::uuid))`;
 
-/** Over `artifacts` as `a`: a file at all, for an app. */
-export const isFileSql = sql`workspace_app_is_file(a.org_id, a.id, a.kind::text, a.in_drive, a.thread_id, a.deleted_at)`;
 /** Over `artifacts` as `a`: one that everyone in the workspace sees. */
 const isOpenSql = sql`workspace_app_open_file(a.share, a.channel_id)`;
 
-/** Over `messages` as `m`: its thread is a confidential one. */
-export const isSealedSql = sql<boolean>`exists (select 1 from ${confidentialThreads} ct
-  where ct.org_id = m.org_id and ct.root_message_id = coalesce(m.thread_id, m.id))`;
 /** Over `messages` as `m`. */
 const messageSql = (app: AppRef, place: BoundPlace) => sql`(m.org_id = ${app.orgId}::uuid
   and m.channel_id = ${place.channelId}::uuid and ${inTime(place, sql`m.created_at`)} and ${standing(place)}
-  and workspace_app_reads_message(m.body, m.meta, m.deleted_at)
-  and not ${isSealedSql})`;
+  and ${isMessageSql})`;
 /** Over `issues` as `t`. */
 const taskSql = (app: AppRef, place: BoundPlace) => sql`(t.org_id = ${app.orgId}::uuid
   and t.channel_id = ${place.channelId}::uuid and not t.restricted and ${inTime(place, sql`t.created_at`)}
@@ -105,24 +98,40 @@ interface Kind {
   /** What the statements call the table. */
   as: SQL;
   /** Over a row of it: the app reads it through this place. */
-  reads: (app: AppRef, place: BoundPlace) => SQL;
+  reads: (app: AppRef, place: AppPlace) => SQL;
 }
 export const KINDS: Record<ItemKind, Kind> = {
-  message: { table: sql`${messages} m`, as: col("m"), reads: messageSql },
-  task: { table: sql`${issues} t`, as: col("t"), reads: taskSql },
-  page: { table: sql`${wikiPages} w`, as: col("w"), reads: pageSql },
+  message: {
+    table: sql`${messages} m`,
+    as: col("m"),
+    reads: (app, place) => (place.kind === "view" ? messageSeenSql(app, place) : messageSql(app, place)),
+  },
+  task: {
+    table: sql`${issues} t`,
+    as: col("t"),
+    reads: (app, place) => (place.kind === "view" ? taskOfViewSql(app, place) : taskSql(app, place)),
+  },
+  page: {
+    table: sql`${wikiPages} w`,
+    as: col("w"),
+    reads: (app, place) => (place.kind === "view" ? pageOfViewSql(app, place) : pageSql(app, place)),
+  },
   file: {
     table: sql`${artifacts} a`,
     as: col("a"),
-    reads: (app, place) => (place.kind === "folder" ? folderFileSql(app, place) : attachedFileSql(app, place)),
+    reads(app, place) {
+      if (place.kind === "view") return fileOfViewSql(app, place);
+      return place.kind === "folder" ? folderFileSql(app, place) : attachedFileSql(app, place);
+    },
   },
 };
 
 /** What each kind of place holds. */
-export const HOLDS: Record<AppPlaceKind, readonly ItemKind[]> = {
+export const HOLDS: Record<AppPlace["kind"], readonly ItemKind[]> = {
   channel: ["message", "file", "task"],
   folder: ["file"],
   wiki: ["page"],
+  view: ["message", "file", "task", "page"],
 };
 
 const boundRows = (db: Executor, app: AppRef, more?: SQL) =>
@@ -144,25 +153,24 @@ const boundRows = (db: Executor, app: AppRef, more?: SQL) =>
     .orderBy(places.need);
 
 /** The place a Need is bound to. Refused where it is bound to nothing, or to what the app may not read now. */
-export async function placeFor(db: Executor, app: AppRef, as: AsWhom, declared: PlaceNeed): Promise<BoundPlace> {
+export async function placeFor(db: Executor, app: AppRef, declared: PlaceNeed): Promise<BoundPlace> {
   const [found] = await boundRows(db, app, eq(places.need, declared.need));
   if (!found || found.kind !== declared.is) throw refusal("not_bound", { what: declared.need });
   const { stopped, stands, ...place } = found;
   if (!stands) throw refusal("not_bound", { what: declared.need, reason: stopped ?? "gone" });
-  return { ...place, as };
+  return place;
 }
 
 /** Every place an app reads now, of those the Version that runs declares. */
 export async function placesNow(
   db: Executor,
   app: AppRef,
-  as: AsWhom,
   declared: readonly PlaceNeed[],
 ): Promise<BoundPlace[]> {
   const rows = await boundRows(db, app);
   return rows.flatMap(({ stopped: _, stands, ...place }) =>
     stands && place.reads && declared.some(({ need, is }) => need === place.need && is === place.kind)
-      ? [{ ...place, as }]
+      ? [place]
       : [],
   );
 }

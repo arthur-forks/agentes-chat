@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { createDatabase, type Database, type DatabaseHandle, eq, schema, sql } from "@agenteschat/db";
 import { type Changed, changesOf, sinceNow } from "../../src/workspace-apps/places/changes";
-import { AS_ITSELF, type BoundPlace, placeFor } from "../../src/workspace-apps/places/readable";
+import { type BoundPlace, placeFor } from "../../src/workspace-apps/places/readable";
 
 const SERVER = process.env.APP_DATABASE_TEST_URL;
 const NAME = "apps_places";
@@ -40,7 +40,7 @@ afterAll(async () => {
 
 async function bind() {
   await db().insert(places).values({ orgId: app.orgId, appId: app.id, need: "room", kind: "channel", channelId });
-  place = await placeFor(db(), app, AS_ITSELF, { need: "room", is: "channel", label: "" });
+  place = await placeFor(db(), app, { need: "room", is: "channel", label: "" });
 }
 const said = (on: Pick<Database, "insert">, body: string) =>
   on.insert(messages).values({ orgId: app.orgId, channelId, authorType: "app", body }).returning();

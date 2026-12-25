@@ -431,7 +431,7 @@ describe("what a person is asked before the app's page", () => {
 
   test("a card, once: after an answer a strip, and nothing while it is lent", async () => {
     expect(await asked()).toEqual({ ...STRIP, shows: "card" });
-    await answerLending({ ...a.deps, pubsub: a.f.pubsub }, as(bia), ["drive", "nothing-of-the-app"]);
+    await answerLending({ ...a.deps, pubsub: a.f.pubsub }, as(bia), { accounts: ["drive", "nothing-of-the-app"], view: true });
     expect(await asked()).toEqual(STRIP);
     // Somebody else's answer is theirs alone.
     expect(await asked(caio)).toMatchObject({ shows: "card" });
@@ -457,7 +457,7 @@ describe("what a person is asked before the app's page", () => {
   });
 
   test("nothing of what they are asked, or answered, is the owner's to know", async () => {
-    await answerLending({ ...a.deps, pubsub: a.f.pubsub }, as(bia), ["drive"]);
+    await answerLending({ ...a.deps, pubsub: a.f.pubsub }, as(bia), { accounts: ["drive"], view: false });
     expect(await asked(ana)).toMatchObject({ shows: "card" });
     expect(JSON.stringify(await listAppAccounts(a.f.db, a.asking))).not.toContain(bia);
   });
@@ -500,7 +500,7 @@ describe("what a person is asked before the app's page", () => {
     expect(told[0]?.source).toMatchObject({ appHandle: "long-work" });
     expect(told[0]?.source.own).toBeUndefined();
     expect(await asked(ana)).toMatchObject({ shows: "card", account: "mail" });
-    await answerLending({ ...a.deps, pubsub: a.f.pubsub }, as(ana), ["mail"]);
+    await answerLending({ ...a.deps, pubsub: a.f.pubsub }, as(ana), { accounts: ["mail"], view: false });
     expect(await notices()).toEqual([]);
     await settle();
     expect(await notices()).toEqual([]);

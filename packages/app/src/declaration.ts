@@ -124,6 +124,7 @@ export function declarationOf(app: App | undefined): { declaration: unknown } | 
           one.need === "channel" && (one.read || one.post) ? name : [],
         )
       : [],
+    lentView: of.lentView && { ...of.lentView, hears: of.on?.message !== undefined },
     takenBack: of.on?.takenBack !== undefined,
   };
   return problems.length > 0 ? { problems } : { declaration };

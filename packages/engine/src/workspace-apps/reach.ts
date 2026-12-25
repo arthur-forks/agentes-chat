@@ -28,6 +28,7 @@ import type { AppLevel } from "./seen";
 import { type SignInClient, type SignInView, signInView } from "./sign-in/clients";
 import { withSignIn } from "./sign-in/service";
 import type { AppVersion } from "./versions";
+import type { ViewAsk } from "./views/approved";
 import { approvedWebhooks, type WebhookToApprove, webhookOf } from "./webhooks/approved";
 import { type AppWebhookCheck, checkOf } from "./webhooks/check";
 
@@ -40,6 +41,7 @@ const {
   workspaceAppHosts,
   workspaceAppListenerReach,
   workspaceAppNoticeOutsiders,
+  workspaceAppViewReach,
   workspaceAppWebhooks,
 } = schema;
 
@@ -105,6 +107,12 @@ export interface ListenerPiece {
   kind: "listener";
   listener: string;
 }
+/** The app may ask each person who uses it to lend it what they see of the workspace (ADR 0409 §7). `label`: what for. */
+export interface ViewPiece {
+  id: string;
+  kind: "view";
+  label: string;
+}
 /** The app may read any public site. */
 export interface WebPiece {
   id: string;
@@ -125,6 +133,7 @@ export type ReachPiece = (
   | WebhookPiece
   | PlacePiece
   | ListenerPiece
+  | ViewPiece
 ) & {
   anywhere?: true;
 };
@@ -175,6 +184,7 @@ export type ReachPieceView = (
   | WebPiece
   | WebhookPieceView
   | ListenerPieceView
+  | ViewPiece
 ) & {
   anywhere?: true;
 };
@@ -364,6 +374,16 @@ const KINDS: { [K in ReachPiece["kind"]]: ReachKind<PieceOf<K>> } = {
       return true;
     },
   },
+  view: {
+    view: (piece) => piece,
+    async approve(tx, _, { app, by }) {
+      await tx
+        .insert(workspaceAppViewReach)
+        .values({ orgId: app.orgId, appId: app.id, approvedByUserId: by })
+        .onConflictDoNothing();
+      return true;
+    },
+  },
 };
 const kindOf = <P extends ReachPiece>(piece: P) => KINDS[piece.kind] as unknown as ReachKind<P>;
 
@@ -478,6 +498,10 @@ export const listenerPiece = (listener: string): ListenerPiece => ({
   kind: "listener",
   listener,
 });
+
+/* What people see of the workspace. */
+
+export const personsViewPiece = ({ label }: ViewAsk): ViewPiece => ({ id: "view", kind: "view", label });
 
 /* The places of the workspace. */
 

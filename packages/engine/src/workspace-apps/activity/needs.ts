@@ -7,6 +7,7 @@ import type { AppHaltedWhy } from "../executions/halted";
 import { executions } from "../executions/state";
 import { haltedSql, listeners } from "../listeners/state";
 import { failingTakenBack, pausedMessages } from "../messages/halted";
+import { whoseLost } from "../messages/state";
 import { schedules } from "../schedules/state";
 import { calls, webhooks } from "../webhooks/state";
 import { type AppFailureShown, failureShown } from "./reader";
@@ -37,11 +38,12 @@ export interface AppScheduleNeed {
 }
 /**
  * A place was taken back and the app's code never took that, so it may keep what it copied of it: it is told no more until
- * a person has it told again or another Version goes live. `need`: its name in the app.
+ * a person has it told again or another Version goes live. `need`: its name in the app. Null: what somebody lent it of what
+ * they see, and whose is theirs alone to know.
  */
 export interface AppTakenBackNeed {
   kind: "taken_back";
-  need: string;
+  need: string | null;
   since: Date;
   failure: AppFailureShown | null;
 }
@@ -155,7 +157,11 @@ async function messagesPaused(db: Database, app: AppRef, readsAll: boolean): Pro
 }
 
 async function lostPlaces(db: Database, app: AppRef, readsAll: boolean): Promise<Found> {
-  const rows = (await failingTakenBack(db, app)).filter(({ isSpent }) => isSpent);
+  const spent = (await failingTakenBack(db, app)).filter(({ isSpent }) => isSpent);
+  const rows = spent
+    .map((one) => ({ ...one, need: whoseLost(one.need) === null ? one.need : null }))
+    // However many people's, it is one thing to have told again.
+    .filter(({ need }, at, all) => need !== null || all.findIndex((one) => one.need === null) === at);
   return {
     rows: rows.map(({ need, failedAt: since, error }) => ({
       ...{ kind: "taken_back", need, since },

@@ -13,6 +13,7 @@ import { getMembership, requireActiveMembership } from "../organizations";
 import type { AppAccountChanges } from "./account-changes";
 import { waitAnew } from "./account-changes/state";
 import { settleOwn } from "./accounts/own";
+import { settleViews } from "./views/lend";
 import { tellOfAccounts } from "./accounts/tell";
 import { requireAppRoom } from "./apps";
 import { type AppNews, allOfAppChanged, enqueueAppChanged } from "./database/changes";
@@ -272,6 +273,7 @@ export async function appChanged(
 ): Promise<void> {
   await allOfAppChanged(deps.db, deps.pubsub, app);
   await settleAppNotices(deps, app);
+  await settleViews(deps.db, app);
   await settleOwn(deps.db, app);
   await tellOfAccounts(deps, app);
   if (!state) return;

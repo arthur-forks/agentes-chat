@@ -9,6 +9,17 @@ import { hasNoJob, NO_PLACE } from "../handlers";
 import { actsSql } from "../standing";
 import { type AppMessageDeps, heard, hearingSql, isHeardSql, workspaceApps } from "./state";
 
+/**
+ * `waiting`: each app and channel with something that waits, of the rows `h` that `which` takes. From one to the next by the
+ * index, however many messages wait in each.
+ */
+const waitingSql = (which: SQL) => {
+  const next = (after: SQL) => sql`(select h.app_id, h.channel_id from ${heard} h
+    where h.queued_at is null and ${which} and ${after} order by h.app_id, h.channel_id limit 1)`;
+  return sql`waiting(app_id, channel_id) as (${next(sql`true`)}
+    union all select n.* from waiting w, lateral ${next(sql`(h.app_id, h.channel_id) > (w.app_id, w.channel_id)`)} n)`;
+};
+
 /** Fills the app's places in the outbox, with all that was said before the call. */
 export const fillMessages = shared(fill);
 
@@ -32,8 +43,9 @@ async function fill(deps: AppMessageDeps, app: AppRef): Promise<number> {
     // One that a write changes right now is taken on the next look: whoever changes several messages waits for no line.
     const next = rowsOf<{ id: string }>(
       await tx.execute(sql`select h.message_id as id from ${heard} h where h.app_id = ${app.id}::uuid and h.queued_at is null
-        and h.message_id in (select next.message_id from (select distinct hears.channel_id from ${hearingSql} hears
-            where hears.app_id = ${app.id}::uuid) c,
+        and h.message_id in (with recursive ${waitingSql(sql`h.app_id = ${app.id}::uuid`)}
+          select next.message_id from (select w.channel_id from waiting w where exists (select 1 from ${hearingSql} hears
+            where hears.app_id = ${app.id}::uuid and hears.channel_id = w.channel_id)) c,
           lateral (select h.message_id, h.at from ${heard} h where h.app_id = ${app.id}::uuid and h.channel_id = c.channel_id
             and ${isDue(now)} order by h.at limit ${free}) next
           order by next.at, next.message_id limit ${free})
@@ -64,16 +76,12 @@ async function fill(deps: AppMessageDeps, app: AppRef): Promise<number> {
 }
 
 /**
- * The apps with a message to be told of now: a new one, one that is tried again, or one a server that ended left. From one
- * app and channel with something waiting to the next, by the index, however many wait in each. The messages of an app that
+ * The apps with a message to be told of now: a new one, one that is tried again, or one a server that ended left. The messages of an app that
  * is stopped are never read: `able` is worked out first, which PostgreSQL would otherwise do last.
  */
 export const appsWithMessages = async ({ db }: AppMessageDeps, now: Date): Promise<AppRef[]> => {
-  const next = (after: SQL) => sql`(select h.app_id, h.channel_id from ${heard} h where h.queued_at is null and ${after}
-    order by h.app_id, h.channel_id limit 1)`;
   return rowsOf<AppRef>(
-    await db.execute(sql`with recursive waiting(app_id, channel_id) as (${next(sql`true`)}
-        union all select n.* from waiting w, lateral ${next(sql`(h.app_id, h.channel_id) > (w.app_id, w.channel_id)`)} n),
+    await db.execute(sql`with recursive ${waitingSql(sql`true`)},
       able as materialized (select w.app_id, w.channel_id, ${workspaceApps.orgId} as org_id
         from waiting w join ${workspaceApps} on ${workspaceApps.id} = w.app_id and ${actsSql()}
         where exists (select 1 from ${hearingSql} hears where hears.app_id = w.app_id and hears.channel_id = w.channel_id))

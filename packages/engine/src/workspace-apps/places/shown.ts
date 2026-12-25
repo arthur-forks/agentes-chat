@@ -2,7 +2,7 @@
  * What people read, where they are, of the apps that read or post there (ADR 0409 §6): the "Apps here" of a channel, and the apps
  * one file of the Drive is shared with, which whoever may share it changes.
  */
-import { and, type Database, eq, inArray, rowsOf, schema, sql } from "@agenteschat/db";
+import { and, type Database, eq, inArray, rowsOf, type SQL, schema, sql } from "@agenteschat/db";
 import { type ArtifactDeps, readableTitles, sharableFile } from "../../artifacts";
 import { recordAudit } from "../../audit";
 import { UUID } from "../../authority";
@@ -12,10 +12,12 @@ import { requirePermission } from "../../organizations";
 import { seesAppSql } from "../seen";
 import { actsSql, assertAppCanWork } from "../standing";
 import { postsHereSql, readsHereSql } from "./approved";
-import { isFileSql, standsSql } from "./readable";
+import { isFileSql, isRoomSql } from "./never";
+import { standsSql } from "./readable";
+import { viewLentSql } from "./view";
 
-const { artifacts, users, workspaceApps } = schema;
-const { workspaceAppBoundPlaces: places, workspaceAppSharedFiles: sharedFiles } = schema;
+const { artifacts, channelMembers, channels, users, workspaceApps, workspaceAppVersions } = schema;
+const { workspaceAppBoundPlaces: places, workspaceAppSharedFiles: sharedFiles, workspaceAppViews: views } = schema;
 
 export interface AppHere {
   id: string;
@@ -31,6 +33,8 @@ export interface AppHere {
   history: boolean;
   /** It posts there. */
   posts: boolean;
+  /** Who has it read there in their name also while they are away (ADR 0409 §8), by name. */
+  lentBy: string[];
   /** It is paused, and neither reads nor posts until it is resumed. */
   paused: boolean;
 }
@@ -43,15 +47,23 @@ export async function appsInChannel(
   channelId: string,
 ): Promise<AppHere[]> {
   await requireChannelAccess(db, userId, orgId, channelId);
+  /** What a view reads there, whoever's it is: only of a channel, and while the app still asks for one. */
+  const lentHere = (what: SQL) => sql`select ${what} from ${views} lv join ${users} u on u.id = lv.user_id
+    join ${channelMembers} cm on cm.user_id = lv.user_id and cm.channel_id = ${channelId}::uuid
+    join ${channels} c on c.id = cm.channel_id and ${isRoomSql("c")}
+    where lv.app_id = workspace_apps.id and lv.away and ${viewLentSql} and exists (select 1 from ${workspaceAppVersions} v
+      where v.id = workspace_apps.live_version_id and v.declaration->'lentView' is not null)`;
   return rowsOf<AppHere>(
     await db.execute(sql`select workspace_apps.id, workspace_apps.handle, workspace_apps.name,
         (select u.name from ${users} u where u.id = workspace_apps.owner_user_id) as owner,
-        ${seesAppSql(userId)} as opens, bool_or(p.with_history) as history,
-        bool_or(${readsHereSql}) as messages, bool_or(${postsHereSql}) as posts,
+        ${seesAppSql(userId)} as opens, coalesce(bool_or(p.with_history), false) as history,
+        coalesce(bool_or(${readsHereSql}), false) as messages, coalesce(bool_or(${postsHereSql}), false) as posts,
+        coalesce((${lentHere(sql`json_agg(u.name order by lower(u.name), u.id)`)}), '[]') as "lentBy",
         not ${actsSql()} as paused
-      from ${workspaceApps} join ${places} p on p.app_id = workspace_apps.id
-      where p.org_id = ${orgId}::uuid and p.channel_id = ${channelId}::uuid and workspace_apps.archived_at is null
-        and ${standsSql}
+      from ${workspaceApps} left join ${places} p on p.app_id = workspace_apps.id
+        and p.channel_id = ${channelId}::uuid and ${standsSql}
+      where workspace_apps.org_id = ${orgId}::uuid and workspace_apps.archived_at is null and workspace_apps.deleted_at is null
+        and (p.id is not null or exists (${lentHere(sql`1`)}))
       group by workspace_apps.id order by lower(workspace_apps.name), workspace_apps.id`),
   );
 }
