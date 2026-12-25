@@ -54,6 +54,7 @@ import {
   settleShape,
 } from "./migrations";
 import { forgetAppGrants, offeredTools, settleAppOffers } from "./offers";
+import { feedLive } from "./operator-feed";
 import { placeOf, placesToApprove } from "./places/approved";
 import { trackLive } from "./product-events";
 import { auditedAs, type ReachActor } from "./reach";
@@ -464,6 +465,7 @@ export async function putLive(
     },
   });
   await trackLive(tx, live, by.userId, before === null);
+  await feedLive(tx, live, by.userId, version.number, before?.number ?? null);
   await moveExecutions(tx, version, chosen?.moving ?? null);
   const halts = await haltUndeclared(tx, version, now);
   const settled = await settleSchedules(tx, version, now);

@@ -18,6 +18,10 @@ export const AppStanding = z
     by: z.object({ name: z.string().nullable(), at: z.date() }).nullable().openapi({
       description: "The person who paused or archived it, and when. `name` is null once their account is gone.",
     }),
+    ownerTold: z.boolean().openapi({
+      description:
+        "With `app_hold`, agentes.chat's own pause, which nobody here ends: whether the app's owner was told",
+    }),
   })
   .openapi("WorkspaceAppStanding");
 

@@ -3,6 +3,7 @@ import type { Config } from "@agenteschat/config";
 import type { Database } from "@agenteschat/db";
 import {
   type AppDatabases,
+  type AppOutbound,
   type CallsEngine,
   type JevKey,
   type MachineHub,
@@ -24,6 +25,7 @@ import { createSurfaceApp } from "../surface/app";
 import { createVoiceBridgeApp, VOICE_PREFIX } from "../voice-bridge/app";
 import { registerOperatorAccess } from "./access";
 import { registerOperatorAnalytics } from "./analytics";
+import { registerOperatorApps } from "./apps";
 import { registerOperatorCaptcha } from "./captcha";
 import { registerOperatorClaudeAuth } from "./claude-auth";
 import { registerOperatorClis } from "./clis";
@@ -68,8 +70,10 @@ export interface OperatorDeps {
   eventLoopLag?: () => EventLoopLag | null;
   /** This process's last reading of the App sandbox, reported by `/health`; absent: Workspace apps are off. */
   appSandbox?: Pick<AppSandboxWatch, "latest">;
-  /** Ends the code of a suspended workspace's apps; null or absent: apps are off. */
-  standingSandbox?: Pick<StandingSandbox, "suspend"> | null;
+  /** Ends the code of a suspended workspace's apps, or of one app that is held; null or absent: apps are off. */
+  standingSandbox?: Pick<StandingSandbox, "suspend" | "endApp"> | null;
+  /** The sockets apps hold to outside services through this process; null or absent: apps are off. */
+  appSockets?: Pick<AppOutbound["sockets"], "numbers" | "orgs"> | null;
   /** Where apps keep their data, reported by `/health`; null or absent with no App sandbox. */
   appDatabases?: Pick<AppDatabases, "status"> | null;
   /** Counts the reveal door's calls a minute; absent: this process counts its own. */
@@ -128,6 +132,7 @@ export function createOperatorApp(deps: OperatorDeps, token: string, readToken?:
   });
   registerOperatorOrgs(api, deps);
   registerOperatorStanding(api, deps);
+  registerOperatorApps(api, deps);
   registerOperatorLimits(api, deps);
   registerOperatorOutsideAccess(api, deps);
   registerOperatorEvents(api, deps);
@@ -152,7 +157,7 @@ export function createOperatorApp(deps: OperatorDeps, token: string, readToken?:
       title: "agentes.chat operator API",
       version: deps.version,
       description:
-        "Each server process's memory and event loop delay and how long runs wait to be claimed, workspace and account lookups, what a run did and why a message started one or none, what a workspace connected, recorded, asked and scheduled, what a person was notified of and reaches, the messages no run answered, the job queue, the emails queued to an address and what model calls spent, the times a member asked for help, one piece of what a workspace wrote read with a reason and a member's support request answered by email (the reveal door), a workspace told afterwards that its content was read to investigate suspected abuse, workspace standing, billing holds and limits (ADR 0079), a workspace's logo and accent color (ADR 0193), the extra hostnames this server answers on with their look (ADR 0194), outside collaborators (ADR 0191), the events feed and review blocks, the workspaces' computers from an external provisioner, who may sign up (the waiting list and early-access invitations, ADR 0078), how new Claude sign-ins for all agents are made (ADR 0150), and how connectors are used (ADR 0103), for the people who run this instance (ADR 0056).",
+        "Each server process's memory and event loop delay and how long runs wait to be claimed, workspace and account lookups, what a run did and why a message started one or none, what a workspace connected, recorded, asked and scheduled, what a person was notified of and reaches, the messages no run answered, the job queue, the emails queued to an address and what model calls spent, the times a member asked for help, one piece of what a workspace wrote read with a reason and a member's support request answered by email (the reveal door), a workspace told afterwards that its content was read to investigate suspected abuse, workspace standing, the apps a workspace made (Workspace apps) with what each may reach, what its work came to and what it used, the hold of one that does harm and the sockets they keep open (ADR 0414), billing holds and limits (ADR 0079), a workspace's logo and accent color (ADR 0193), the extra hostnames this server answers on with their look (ADR 0194), outside collaborators (ADR 0191), the events feed and review blocks, the workspaces' computers from an external provisioner, who may sign up (the waiting list and early-access invitations, ADR 0078), how new Claude sign-ins for all agents are made (ADR 0150), and how connectors are used (ADR 0103), for the people who run this instance (ADR 0056).",
     },
     servers: [{ url: OPERATOR_API_PREFIX }],
     security: [{ operator: [] }],

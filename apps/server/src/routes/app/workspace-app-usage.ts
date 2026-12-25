@@ -98,5 +98,6 @@ export function workspaceAppUsageRoutes(deps: AppDeps) {
 }
 
 type Count = Awaited<ReturnType<typeof appUsage>>["counts"][number];
-/** What an app keeps is no count: it has a place of its own. */
-const countOf = ({ measure, ...one }: Count) => (measure === "bytes" ? [] : [{ ...one, measure }]);
+/** What an app keeps is no count: it has a place of its own. What its processes held is the operator's to read. */
+const countOf = ({ measure, ...one }: Count) =>
+  measure === "bytes" || measure === "memory" ? [] : [{ ...one, measure }];

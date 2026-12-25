@@ -23,6 +23,7 @@ import { enqueueAppChanged } from "./database/changes";
 import { dropAppDatabases } from "./database/records";
 import { appHandles, handleStarts, isReservedHandle, lockHandles } from "./handles";
 import { dropAppGrants, forgetAppGrants, renameAppGrants } from "./offers";
+import { feedCreated, feedOrgLimit } from "./operator-feed";
 import { trackCreated } from "./product-events";
 import { appArchived, tellOfRequests } from "./requests";
 import { editsAppSql, isDraftSql } from "./seen";
@@ -157,6 +158,7 @@ export async function requireAppRoom(
       "workspace_app.apps_limit",
       { count: apps, limit },
     );
+  if (limit !== null && apps + 1 === limit) await feedOrgLimit(tx, orgId, "apps");
   if (!app.ownerUserId || (app.id && !(await isDraft(tx, { id: app.id, orgId })))) return;
   if ((await tx.$count(workspaceApps, draftsOf(orgId, app.ownerUserId))) >= APP_DRAFTS)
     throw new ConflictError(
@@ -223,6 +225,7 @@ export async function createWorkspaceApp(
       details: { app: name, handle },
     });
     await trackCreated(tx, app, ownerUserId);
+    await feedCreated(tx, app, ownerUserId, agentId);
     return app;
   });
 }

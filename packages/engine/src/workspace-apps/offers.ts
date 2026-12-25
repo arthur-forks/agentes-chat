@@ -14,6 +14,7 @@ import { areAppsOn, grantKey, isAllowed, toolAccess, toolAllowScope, toolDenySco
 import type { WorkspaceApp } from "./apps";
 import { appToolName } from "./call";
 import { isUpdating } from "./migrations";
+import { feedReach } from "./operator-feed";
 import { trackReachApproved } from "./product-events";
 import { auditedAs, type ReachApp, toolPieceId } from "./reach";
 import { appArchived, dropAsked } from "./requests";
@@ -322,7 +323,8 @@ export async function settleAppOffers(
       .delete(workspaceAppTools)
       .where(and(eq(workspaceAppTools.appId, app.id), inArray(workspaceAppTools.tool, ended)));
     await takeBack(tx, app, ended);
-    for (const tool of ended)
+    for (const tool of ended) {
+      await feedReach(tx, app, by.userId, "taken_back", "tool");
       await recordAudit(tx, {
         orgId: app.orgId,
         ...auditedAs(by),
@@ -330,6 +332,7 @@ export async function settleAppOffers(
         target: { type: "workspace_app", id: app.id },
         details: { app: app.name, handle: app.handle, tool, reason: "version" },
       });
+    }
   }
   // One that came to do less is held to that from now on.
   for (const { tool, kind } of offers) {
@@ -575,20 +578,23 @@ export interface AppToolDecision {
 const offerRow = (appId: string, tool: string) =>
   and(eq(workspaceAppTools.appId, appId), eq(workspaceAppTools.tool, tool));
 
-const auditTool = (
+const auditTool = async (
   tx: Executor,
   app: ReachApp,
   userId: string,
   action: "tool_offered" | "tool_withdrawn" | "tool_approval_set",
   details: { tool: string } & Record<string, unknown>,
-) =>
-  recordAudit(tx, {
+) => {
+  await recordAudit(tx, {
     orgId: app.orgId,
     actor: { type: "person", id: userId },
     action: `workspace_app.${action}`,
     target: { type: "workspace_app", id: app.id },
     details: { app: app.name, handle: app.handle, ...details },
   });
+  if (action !== "tool_approval_set")
+    await feedReach(tx, app, userId, action === "tool_offered" ? "approved" : "taken_back", "tool");
+};
 
 const toolChanged = () =>
   new ConflictError(

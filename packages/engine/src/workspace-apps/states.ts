@@ -25,6 +25,7 @@ import { hearAnew } from "./messages/forget";
 import { pausedMessages } from "./messages/halted";
 import { settleAppNotices } from "./notices/deliver";
 import { forgetAppGrants } from "./offers";
+import { feedPaused } from "./operator-feed";
 import { trackArchived } from "./product-events";
 import { type Asking, appArchived, forgetTold, managedApp, tellOfRequests } from "./requests";
 import type { AppSchedules } from "./schedules";
@@ -87,6 +88,7 @@ export async function changeAppState(
       target: { type: "workspace_app", id: app.id },
       details: { app: app.name, handle: app.handle },
     });
+    if (act === "pause") await feedPaused(tx, app, "person", userId);
     if (act === "archive") await trackArchived(tx, app, userId);
     if (act === "restore") {
       await haltAll(tx, app, new Date());

@@ -56,8 +56,13 @@ export function standingSandbox(
 
   const suspendedOf = async (which: SQL | undefined): Promise<string[]> =>
     (await db.select({ id: organizations.id }).from(organizations).where(and(suspendedOrg, which))).map(({ id }) => id);
-  const heldOf = async (which?: SQL): Promise<string[]> =>
-    (await db.select({ id: workspaceApps.id }).from(workspaceApps).where(and(heldSql, which))).map(({ id }) => id);
+  /** Of these, or of every app. They are few, and an index holds them alone. */
+  const heldOf = async (appIds?: readonly string[]): Promise<string[]> => {
+    const which = appIds && inArray(sql`${workspaceApps.id}::text`, [...new Set(appIds)]);
+    return (await db.select({ id: workspaceApps.id }).from(workspaceApps).where(and(heldSql, which))).map(
+      ({ id }) => id,
+    );
+  };
 
   /** What runs here first: that needs nobody. */
   const cutOff = (why: Why, isTheirs: (run: Run) => boolean) => {
@@ -86,8 +91,7 @@ export function standingSandbox(
     const runs = [...running];
     const suspended = await suspendedOf(inArray(organizations.id, [...new Set(runs.map(({ orgId }) => orgId))]));
     if (suspended.length > 0) await suspend(suspended);
-    for (const id of await heldOf(inArray(workspaceApps.id, [...new Set(runs.map(({ appId }) => appId))])))
-      await endApp(id);
+    for (const id of await heldOf(runs.map(({ appId }) => appId))) await endApp(id);
   }
 
   async function whileOpen<T>(
@@ -102,10 +106,7 @@ export function standingSandbox(
     endLooking ??= keepLooking(look);
     try {
       // As they stand now, never as they are remembered.
-      const [suspended, held] = await Promise.all([
-        suspendedOf(eq(organizations.id, orgId)),
-        heldOf(eq(workspaceApps.id, appId)),
-      ]);
+      const [suspended, held] = await Promise.all([suspendedOf(eq(organizations.id, orgId)), heldOf([appId])]);
       if (suspended.length > 0) return stopped("suspended");
       if (held.length > 0) return stopped("paused");
       return await call(signal ? AbortSignal.any([signal, cut.signal]) : cut.signal);
@@ -129,7 +130,7 @@ export function standingSandbox(
       );
       // The App sandbox ended it as another server told it to, and says no more than that.
       const wasEnded = !answer.ok && answer.error.code === "stopping" && answer.error.reason === "suspended";
-      return wasEnded && (await heldOf(eq(workspaceApps.id, appId))).length > 0 ? stoppedCall("paused") : answer;
+      return wasEnded && (await heldOf([appId])).length > 0 ? stoppedCall("paused") : answer;
     },
     build: (build) => whileOpen(build, build.signal, stoppedBuild, (signal) => sandbox.build({ ...build, signal })),
     retire: (appId, keep) => sandbox.retire(appId, keep),

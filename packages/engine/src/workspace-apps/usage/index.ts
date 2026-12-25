@@ -20,6 +20,7 @@ export {
 export { APP_LIMIT_JOB, type AppMeasure, type AppUse, addUse, forgetAppUsage, readAppBytes } from "./store";
 export { computedMs, countedApps } from "./sums";
 export { tellOfLimit } from "./told";
+export { APP_REFUSAL_CODES, APP_REFUSAL_LIMITS, APP_WAYS } from "./words";
 
 export interface AppUsageKeeper {
   /** Every few seconds: what the App sandbox counted, and the limits of the workspaces it is of. */

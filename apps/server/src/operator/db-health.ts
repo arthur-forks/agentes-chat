@@ -8,6 +8,7 @@ import { Time } from "./runs";
 
 const tags = ["Operator"];
 const Pids = z.array(z.number().int()).openapi({ description: "The sessions it waits for (`pg_blocking_pids`)." });
+const AppId = z.uuid().nullable().openapi({ description: "The Workspace app whose table or index it is on." });
 const Seconds = z.number().nullable();
 
 const DbHealth = z
@@ -28,8 +29,9 @@ const DbHealth = z
             .string()
             .nullable()
             .openapi({
-              description: `Its statement with every string and number a \`?\` and every comment gone, ${FINGERPRINT_CHARS} characters at most; null where it can't be read so (a comment inside another) or the role may not see it.`,
+              description: `Its statement with every string and number a \`?\` and every comment gone, ${FINGERPRINT_CHARS} characters at most; null where it can't be read so (a comment inside another), the role may not see it, or it is on a Workspace app's tables, whose names its code chose.`,
             }),
+          appId: AppId,
         }),
       )
       .openapi({
@@ -42,7 +44,10 @@ const DbHealth = z
           blockedBy: Pids,
           lockType: z.string(),
           mode: z.string(),
-          relation: z.string().nullable().openapi({ description: "The table's or index's name, for a lock on one." }),
+          relation: z.string().nullable().openapi({
+            description: "The table's or index's name, for a lock on one; null for a Workspace app's.",
+          }),
+          appId: AppId,
           waitSeconds: Seconds,
         }),
       )

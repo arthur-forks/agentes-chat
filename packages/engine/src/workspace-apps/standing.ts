@@ -9,6 +9,7 @@ import { recordAudit } from "../audit";
 import { ForbiddenError } from "../errors";
 import { appsPauseSql, standingRefusal } from "../standing";
 import { enqueueAppChanged } from "./database/changes";
+import { feedPaused } from "./operator-feed";
 import { isDraftSql } from "./seen";
 
 const { workspaceApps } = schema;
@@ -210,20 +211,15 @@ export async function notePauses(tx: Executor, which: SQL | undefined): Promise<
     .for("no key update");
   for (const { noted, now, name, handle, ...app } of changed) {
     await tx.update(workspaceApps).set({ notedPauses: now }).where(eq(workspaceApps.id, app.id));
+    // All the workspace's apps at once, which the workspace has one entry of, and the operator one event.
+    const own = <R extends string>(reasons: R[]) => reasons.filter((reason) => reason !== "computing");
+    const begun = own(now.filter((one) => !noted.includes(one)));
+    for (const reason of begun) await feedPaused(tx, app, reason);
     const told = (action: "paused" | "resumed", reasons: string[]) =>
-      reasons
-        // All the workspace's apps at once, which the workspace has one entry of.
-        .filter((reason) => reason !== "computing")
-        .map((reason) => ({ action: `workspace_app.${action}`, reason }));
+      reasons.map((reason) => ({ action: `workspace_app.${action}`, reason }));
     for (const { action, reason } of [
-      ...told(
-        "paused",
-        now.filter((one) => !noted.includes(one)),
-      ),
-      ...told(
-        "resumed",
-        noted.filter((one) => !(now as string[]).includes(one)),
-      ),
+      ...told("paused", begun),
+      ...told("resumed", own(noted.filter((one) => !(now as string[]).includes(one)))),
     ])
       await recordAudit(tx, {
         orgId: app.orgId,

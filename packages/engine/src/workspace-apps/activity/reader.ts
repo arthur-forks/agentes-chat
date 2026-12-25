@@ -80,14 +80,14 @@ const CAUSES: Record<string, AppFailureCause> = {
   too_many_sockets: "limit",
 };
 /** How a `fetch` that nothing came back to reads in the log of what threw. */
-const NO_ANSWER = /^\s*(?:Uncaught )?TypeError: fetch failed/;
+export const NO_ANSWER = /^\s*(?:Uncaught )?TypeError: fetch failed/;
 
 export interface AppFailureShown {
   cause: AppFailureCause;
   /** What it failed with, the app's own words among it. Null: for the reader to be let in first. */
   error: schema.WorkspaceAppStepError | null;
 }
-function causeOf({ code, reason, message }: schema.WorkspaceAppStepError): AppFailureCause {
+export function causeOf({ code, reason, message }: schema.WorkspaceAppStepError): AppFailureCause {
   if (code === "failed" && NO_ANSWER.test(message ?? "")) return "outside_call";
   if (code === "unreachable" && reason === "database") return "database";
   return Object.hasOwn(CAUSES, code) ? (CAUSES[code] as AppFailureCause) : "platform";

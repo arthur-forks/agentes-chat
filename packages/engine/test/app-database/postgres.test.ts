@@ -27,6 +27,7 @@ import {
   dropAppDatabases,
   makeVersionLive,
   openAppDatabases,
+  operatorDbHealth,
   setAppsOn,
   submitAppVersion,
   type ToolContext,
@@ -1196,4 +1197,45 @@ describe.skipIf(!SERVER)("a server whose database user", () => {
       for (const one of [admin, root]) await one.end({ timeout: 1 });
     }
   }, 120_000);
+});
+
+describe.skipIf(!SERVER)("what the operator reads of the database's health", () => {
+  test("says an app by its id, and nothing that its code named", async () => {
+    const world = worlds.superuser;
+    const databases = await serve(world);
+    await databases.start();
+    const app = await appOf(world);
+    await databases.changeTables(app, ["create table secret_cards (secret_number text)"]);
+    const name = await nameOf(world, app);
+    const table = `"${name}".secret_cards`;
+    const [locked, over] = [Promise.withResolvers<void>(), Promise.withResolvers<void>()];
+    const lock = world.admin.begin(async (tx) => {
+      await tx.unsafe(`lock table ${table} in access exclusive mode`);
+      locked.resolve();
+      await over.promise;
+    });
+    await locked.promise;
+    // The app's own statement, and one of the server's that reads its tables: both wait.
+    const waiting = [
+      write(databases, app, "select secret_number from secret_cards"),
+      world.admin.unsafe(`select secret_number from ${table}`).execute(),
+    ];
+    const read = async () => {
+      for (let i = 0; i < 40; i++) {
+        const health = await operatorDbHealth(world.db);
+        if (health.locks.length === 2) return health;
+        await Bun.sleep(50);
+      }
+      throw new Error("they never waited");
+    };
+    const { sessions, locks } = await read().finally(over.resolve);
+    await Promise.all([lock, ...waiting]);
+    expect(locks.map(({ appId, relation }) => ({ appId, relation }))).toEqual([
+      { appId: app.id, relation: null },
+      { appId: app.id, relation: null },
+    ]);
+    const its = sessions.filter(({ appId }) => appId === app.id);
+    expect(its.map(({ fingerprint }) => fingerprint)).toEqual([null, null, null]);
+    expect(JSON.stringify([sessions, locks])).not.toMatch(/secret_|app_[0-9a-f]{32}/);
+  }, 60_000);
 });

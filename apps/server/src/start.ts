@@ -1055,6 +1055,7 @@ async function boot(
         eventLoopLag,
         appSandbox: appSandboxWatch,
         standingSandbox: appSandbox,
+        appSockets: engine.appOutbound?.sockets,
         appDatabases,
         rateLimiter: adapters.rateLimiter,
         sessions: engine.sessions,

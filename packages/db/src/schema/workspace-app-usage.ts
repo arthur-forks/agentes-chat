@@ -15,7 +15,9 @@ export type WorkspaceAppMeasure =
   | "kills"
   | "refusals"
   /** Not a sum: what it kept as it was last read that day. */
-  | "bytes";
+  | "bytes"
+  /** Not a sum either: the most memory, in bytes, that one process of its code held that day. */
+  | "memory";
 
 /**
  * What each app used in a day (UTC), a row for each count that isn't zero: numbers, and words of lists in the code, never

@@ -7,6 +7,7 @@ import {
   addUse,
   appUsage,
   changeAppState,
+  countsOf,
   createAppMeter,
   createAppUsage,
   createWorkspaceApp,
@@ -81,6 +82,20 @@ describe("what the App sandbox counts", () => {
   afterEach(async () => {
     await sandbox.close();
     await f.close();
+  });
+
+  test("of the memory its processes held, a day keeps the most, and no person's screen counts it", async () => {
+    const { id: appId } = await makes("orders");
+    const app = { orgId: f.org.id, appId };
+    const usage = createAppUsage({ db: f.db, appSandbox: sandbox });
+    for (const held of [30_000_000, 90_000_000, 50_000_000]) {
+      sandbox.compute(app, 10, held);
+      await usage.tick();
+    }
+    expect(await counted()).toEqual({ cpu_ms: 30, memory: 90_000_000 });
+    const today = new Date().toISOString().slice(0, 10);
+    const counts = await countsOf(f.db, { ...app, from: today, to: today });
+    expect(counts.map(({ measure }) => measure)).toEqual(["cpu_ms"]);
   });
 
   test("each second is added once, with two servers that ask, one that ends in between, and a sandbox that restarts", async () => {

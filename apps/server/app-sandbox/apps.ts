@@ -148,7 +148,8 @@ export class Apps {
 
   /** What was used since the last batch that is kept, by what runs too: a Listener's copy may run for days. */
   takeUsed(kept: UsedKept | null): UsedBatch {
-    for (const process of this.processes) this.used.add(process, { cpuMs: process.computedMs() });
+    for (const process of this.processes)
+      this.used.add(process, { cpuMs: process.computedMs(), memoryBytes: process.mostHeld() });
     return this.used.take(kept);
   }
 
@@ -295,7 +296,7 @@ export class Apps {
         this.processes.delete(process);
         if (place.current === process) place.current = undefined;
         this.tidy(place);
-        this.used.add(process, { cpuMs: process.computedMs() });
+        this.used.add(process, { cpuMs: process.computedMs(), memoryBytes: process.mostHeld() });
         this.count(place, process, how);
       },
       this.broke,
@@ -387,14 +388,16 @@ export class Apps {
    * one that only finishes its calls too (ADR 0414 §3, §6). Back once they are gone.
    */
   async suspend({ orgIds, appIds = [] }: SuspendMessage): Promise<void> {
-    const isTheirs = ({ orgId, appId }: AppVersionRef) => orgIds.includes(orgId) || appIds.includes(appId);
+    const isTheirs = ({ orgId, appId }: { orgId: string; appId: string }) =>
+      orgIds.includes(orgId) || appIds.includes(appId);
     for (const { version, start } of this.places.values()) {
       if (!start || !isTheirs(version)) continue;
       start.suspended = true;
       start.dropped.abort(suspendedCall());
     }
-    const theirs = [...this.processes].filter(({ version }) => isTheirs(version));
-    if (theirs.length > 0) this.say("info", "suspended workspaces' or deleted apps' processes were ended", { times: theirs.length });
+    const theirs = [...this.processes].filter(isTheirs);
+    if (theirs.length > 0)
+      this.say("info", "suspended workspaces' or deleted apps' processes were ended", { times: theirs.length });
     await Promise.all(theirs.map((process) => process.end("suspended")));
   }
 
