@@ -37,6 +37,7 @@ for asked in "$@"; do
   export CI=1 CHROME_BIN="$dir/chrome-linux64/chrome"
   { bun test apps/server/test/runner/visit-certificates.test.ts &&
     bun test apps/server/test/runner/visits.test.ts -t "Chrome asks nobody" &&
+    bun test apps/server/test/runner/visits-app.test.ts -t "notices" &&
     bun test apps/server/test/runner/system-visits.test.ts -t "certificate"; } || failed+=("$version")
 done
 [ ${#failed[@]} -eq 0 ] || { echo "It failed on ${failed[*]}" >&2; exit 1; }
