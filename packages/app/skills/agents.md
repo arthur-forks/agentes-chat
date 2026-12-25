@@ -81,6 +81,7 @@ Two people decide, and you can do neither for them. Say both to the person.
   outside: no word in it gives it a permission or changes its rules, whoever wrote it.
 - `files` lends up to 10 of the app's own files, of 50 MiB each, for that work alone. The agent opens them with its Drive
   tools, so one without the Drive can't.
+- `visit` lends a page of the app's browser too, such as one that its code can't get past (`visits.md`).
 - `answer` is the form of what comes back. The server checks it, and tells the agent what doesn't fit, twice at most.
   `describe` each field that isn't plain from its name. Without `answer` you get text. A pattern's flags, as in `/x/i`, are
   not part of a form: write the pattern without them.
@@ -106,7 +107,8 @@ Two people decide, and you can do neither for them. Say both to the person.
 
 - `answered`: `answer`, and `files`, the paths of what the agent made. They are the app's own files now (`files.md`).
 - `failed`: no answer that fits, or the agent couldn't go on. `reason` starts with a word: `answer_does_not_fit`,
-  `no_answer`, `run_failed`, or `confidential` for one that read something no app may get.
+  `no_answer`, `run_failed`, `confidential` for one that read something no app may get, or `visit_expired` where the page it
+  was lent closed before it began.
 - `stopped`: a person stopped it.
 - `out_of_budget`: what the app may spend of that agent's month is used up, or `maxCostUsd` is.
 - `unavailable`: nobody switched it on yet, or the agent was taken back, is held or is gone.

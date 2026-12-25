@@ -217,8 +217,9 @@ export interface ChannelHandle {
     changes(since: string): Promise<Changes<ChannelTask>>;
   };
 }
+/** `need.person` asks somebody to come to a page of the app's browser (`Visit.handTo`). */
 export interface PersonHandle {
-  readonly id: string;
+  readonly id: NotServedYet;
 }
 export interface FolderHandle {
   /** The files that everyone in the workspace sees, in its folders too, and the ones a person shared with the app. */

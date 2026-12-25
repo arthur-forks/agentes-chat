@@ -43,6 +43,12 @@ const accountOf = (
  * `resume` and `keep` are the Visit's own, the rest go to the open one. What each came to is its result, a refusal by its
  * code. `portal`: it has that account. `fails`: the Step fails the first time, once it did all of that.
  */
+/** The examples of the Building guide's topic on Visits that hold this text. */
+export const guideOf = async (text: string) => {
+  const guide = await Bun.file(new URL("../../app/skills/visits.md", import.meta.url)).text();
+  return [...guide.matchAll(/```ts\n([\s\S]*?)```/g)].flatMap(([, code = ""]) => (code.includes(text) ? [code] : []));
+};
+
 export const visiting = ({
   sites = [SHOP],
   more = "",

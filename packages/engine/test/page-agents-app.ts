@@ -102,9 +102,16 @@ export async function pageAgentsApp(
   {
     level = "act",
     computer = standInComputer(),
+    files = FILES,
     solving,
     ...workspace
-  }: { level?: AppAgentLevel; computer?: StandIn; solving?: Solving; machines?: boolean } = {},
+  }: {
+    level?: AppAgentLevel;
+    computer?: StandIn;
+    files?: Record<string, string>;
+    solving?: Solving;
+    machines?: boolean;
+  } = {},
 ) {
   computer.does = ({ verb }) => ({ value: verb === "text" ? "Orders" : null });
   computer.drives = () => ({ screen: { url: `https://${SHOP}/orders`, text: PAGE } });
@@ -120,7 +127,7 @@ export async function pageAgentsApp(
   let source: ToolSource | undefined;
   const late: ToolSource = { name: "browser", tools: async (ctx, run) => (await source?.tools(ctx, run)) ?? [] };
   const a = await visitsApp(sandbox, {
-    files: FILES,
+    files,
     computer,
     binds: async (f, { kind }) => (kind === "agent" ? { agent: { id: f.agent.id, level } } : {}),
     workspace: { ...atWork.workspace, ...workspace, toolSources: [...atWork.workspace.toolSources, late] },

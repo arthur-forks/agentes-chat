@@ -173,7 +173,77 @@ twice, such as sending a form: look first whether it was sent, since a Step that
 
 Be ready for `visit_expired` there, and start over with `open`. A kept browser closes after 10 minutes without a command,
 15 minutes in all or 1,000 commands, when an agent or a person needs its place on the computer, and when the computer
-starts again. Never keep one while the app waits for a person.
+starts again. Where a page waits for a person or an agent, hand it over as below: only then does it stay open longer.
+
+## When a page needs a person
+
+A captcha, a code sent to somebody's phone, a question that only they can answer: `handTo` asks a person to come to that very
+page. The next Step goes on where they left it.
+
+```ts
+const statement = durable({ input: z.object({ client: z.string() }) }, async (step, { client }) => {
+  const page = await step.do("open the statement", async (ctx) => {
+    const visit = await ctx.needs.shop.open({ profile: client });
+    await visit.goto("https://shop.example.com/statement");
+    const { rows } = await visit.all("#captcha");
+    if (rows.length === 0) return { visit: await visit.keep(), handOff: null };
+    return visit.handTo("desk", { doing: `Solve the captcha that asks before the statement of ${client}` });
+  });
+  if (page.handOff !== null) {
+    const { status } = await step.waitFor(page, { timeout: "4 hours" });
+    // Nobody came, or they couldn't: the app shows it as one to do by hand.
+    if (status !== "done") return { read: null, status };
+  }
+  return step.do("read it", async (ctx) => {
+    const visit = await ctx.needs.shop.resume(page.visit);
+    await visit.waitFor("#statement");
+    return { read: await visit.text("#statement"), status: "done" };
+  });
+});
+```
+
+- `desk` is a Need of the app: `need.channel({ label, post: true })`, whose members may all come, or `need.person({ label })`,
+  one person whom whoever approves the app picks. The channel gets a card, and each of them a notification.
+- `doing` says what they have to do, in at most 500 characters. Everyone in the channel reads it, so no secret goes there.
+- They have the `timeout` of `step.waitFor`, and 24 hours at most. One of them has the page at a time.
+- `status` comes once: `done`, `given_up`, `out_of_time` or `stopped`. After the first two the page is the app's again, for
+  10 minutes. After the others it is closed.
+- They see the page and type in it. What `fillSecret` typed shows dots, and a file the site sends them goes nowhere.
+- The Step's own `visit` refuses from `handTo` on (`no_browser`, with the `reason` `handed_over`). Return what it gave.
+
+## When a page needs an agent
+
+For a page that changed, or one whose way through needs reading, give it to an agent of the workspace (`agents.md`).
+
+```ts
+const send = durable({ input: z.object({ client: z.string() }) }, async (step, { client }) => {
+  const failure = { to: "helper", doing: `Sends the month's form of ${client}: the button is Send, once` };
+  try {
+    return await step.do("send the form", { failure }, async (ctx) => {
+      const visit = await ctx.needs.shop.open({ profile: client });
+      await visit.goto("https://shop.example.com/form");
+      const { rows } = await visit.all("#receipt");
+      if (rows.length === 0) await visit.click({ role: "button", name: "Send" });
+      await visit.waitFor("#receipt");
+      return visit.text("#receipt");
+    });
+  } catch (error) {
+    if (!(error instanceof PlatformError) || !error.handedTo) throw error;
+    const { visit } = error.handedTo;
+    const said = await step.waitFor(error.handedTo, { timeout: "1 hour" });
+    if (said?.status !== "answered") throw error;
+    return step.do("read the receipt", async (ctx) => (await ctx.needs.shop.resume(visit)).text("#receipt"));
+  }
+});
+```
+
+- `failure` is for a Step that failed for good, after its retries. The agent of the Need `to` gets the page as it was then,
+  the error, a picture and `doing`. The Step fails all the same, so catch it: `handedTo` is there only if a page was open.
+- To give it one yourself, keep the page and lend it with the brief:
+  `ctx.needs.helper.assign({ brief, visit: await visit.keep() })`. Return what that answers: it has the `visit` to resume.
+- The agent works on that page alone, on this browser's `sites`, until its work ends. It can have the platform type the
+  account's fields, and reads none of them. One that may **only look and tell** reads the page and presses nothing.
+- Look at what it left before you go on: its answer is its word, and the page is the proof.
 
 ## When it refuses
 
@@ -183,6 +253,7 @@ A `PlatformError` is thrown, and `code` says which.
 | --- | --- | --- |
 | `not_bound` | nobody approved the browser, or it was taken back | let it through: a person decides |
 | `no_browser` | none was free within 5 minutes, or the computer opens none now. `reason`: `profile_in_use`, `offline`, `computer_paused`, `switched_off`, `old_runner`, or `test` in a test of a Version | let the Step retry, with minutes between |
+| `no_browser` with the reason `handed_over` | a person or an agent has the page | wait for them in the body, then `resume` it |
 | `navigation_stalled` | the page didn't load in 30 seconds. `what` is its address | let the Step retry |
 | `navigation_stalled` with the reason `download`, or `download_failed` | `goto` met a file, or one took too long; the site cut it off | `download` it; let the Step retry |
 | `element_not_found` | it isn't there. `reason`: `hidden`, `covered` by something else, or `no_download`: pressing it sent no file | the page may have changed: read `what`, and mend the app |
@@ -205,5 +276,4 @@ element, how long it took and what failed. What was typed and read isn't shown.
 
 ## What can't be done yet
 
-A site that asks for a certificate, and handing the browser to a person. The types say `NotServedYet`, and a build
-refuses them. If the site asks for a code by phone or for a captcha, say so to the person: this app can't get past that yet.
+A site that asks for a certificate: say so to the person, since this app can't get past that yet.

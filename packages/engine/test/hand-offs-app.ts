@@ -55,11 +55,12 @@ export type HandOffsApp = Awaited<ReturnType<typeof handOffsApp>>;
 export async function handOffsApp(
   sandbox: ReturnType<typeof executionsSandbox>,
   computer: StandIn = standInComputer(),
+  files: Record<string, string> = FILES,
 ) {
   computer.does = ({ verb }) => ({ value: verb === "text" ? "R$ 912,00" : null });
   const bound = { desk: "", quiet: "", ana: "" };
   const a = await visitsApp(sandbox, {
-    files: FILES,
+    files,
     computer,
     binds: async (f, { id, kind }) => {
       bound.ana ||= (await addMember(f.db, f.org.id, "member", "Ana")).id;

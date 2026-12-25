@@ -17,7 +17,7 @@ import { executionsSandbox, MINUTE } from "./executions-app";
 import { addMember } from "./fixtures";
 import { connectedComputer } from "./machine-fixtures";
 import { lastSaid, PASSWORD, type PageAgentsApp, pageAgentsApp } from "./page-agents-app";
-import { SHOP } from "./visits-app";
+import { guideOf, SHOP } from "./visits-app";
 
 setDefaultTimeout(60_000);
 const sandbox = executionsSandbox();
@@ -551,4 +551,39 @@ describe("a server that ended", () => {
     const [row] = await f.db.select().from(schema.workspaceAppVisits).where(eq(schema.workspaceAppVisits.kept, true));
     expect(row).toBeUndefined();
   });
+});
+
+test("the Building guide's own example has an agent send the form its code couldn't, and reads the receipt", async () => {
+  const [send] = await guideOf("const send");
+  const index = `import { defineApp, durable, mutation, need, PlatformError, z } from "@agenteschat/app";
+${send}
+export default defineApp({
+  name: "Forms", description: "Sends each month's form.", language: "en",
+  needs: {
+    shop: need.browser({ label: "Sends the form", sites: ["${SHOP}"] }),
+    helper: need.agent({ label: "Sends the form where the page changed" }),
+  },
+  durable: { send },
+  tools: {
+    begin: mutation({ description: "Sends one", input: z.object({ client: z.string() }) }, async (ctx, { client }) =>
+      (await ctx.durable.send.start({ client })).id),
+  },
+});
+`;
+  await open({ files: { "index.ts": index } });
+  const rows = { rows: [], cut: false };
+  let isSent = false;
+  app.computer.does = ({ verb }) => {
+    if (verb === "click") return { refused: { code: "element_not_found", what: "Send", seconds: 10 } };
+    return { value: verb === "all" ? rows : isSent ? "Receipt 31" : null };
+  };
+  app.works(() => {
+    isSent = true;
+    return handIn("Sent. The receipt is 31.");
+  });
+  const id = (await app.a.call("begin", { client: "ana" })) as string;
+  for (let i = 0; i < 4; i++) await app.later(MINUTE);
+  await app.settle();
+  expect((await app.given()).brief).toContain("Sends the month's form of ana: the button is Send, once");
+  expect((await app.a.row(id)).result).toBe("Receipt 31");
 });

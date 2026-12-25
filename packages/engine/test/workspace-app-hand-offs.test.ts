@@ -12,7 +12,7 @@ import {
 import { executionsSandbox, MINUTE } from "./executions-app";
 import { addMember, everyoneWithout } from "./fixtures";
 import { DOING, type HandOffsApp, handOffsApp, LONG } from "./hand-offs-app";
-import { SHOP, standInComputer } from "./visits-app";
+import { guideOf, SHOP, standInComputer } from "./visits-app";
 
 setDefaultTimeout(60_000);
 const sandbox = executionsSandbox();
@@ -298,4 +298,47 @@ describe("watching", () => {
     await everyoneWithout(f.db, f.org.id, "control_browsers");
     await expect(watches(app.rui, visitId)).rejects.toMatchObject({ code: "workspace_app.no_visit" });
   });
+});
+
+test("the Building guide's own example leaves the captcha to the channel, and reads the statement once it is solved", async () => {
+  const [statement] = await guideOf("const statement");
+  const index = `import { defineApp, durable, mutation, need, z } from "@agenteschat/app";
+${statement}
+export default defineApp({
+  name: "Statements", description: "Reads each client's statement.", language: "en",
+  needs: {
+    shop: need.browser({ label: "Reads each client's statement", sites: ["${SHOP}"] }),
+    desk: need.channel({ label: "Solves captchas", post: true }),
+  },
+  durable: { statement },
+  tools: {
+    read: mutation({ description: "Reads one", input: z.object({ client: z.string() }) }, async (ctx, { client }) =>
+      (await ctx.durable.statement.start({ client })).id),
+  },
+});
+`;
+  await app.a.close();
+  computer = standInComputer();
+  app = await handOffsApp(sandbox, computer, { "index.ts": index });
+  let captchas = 1;
+  computer.does = ({ verb }) => ({
+    value: verb === "all" ? { rows: Array(captchas).fill({ text: "", attributes: {} }), cut: false } : "Nothing to pay",
+  });
+  const read = async () => {
+    const id = (await app.a.call("read", { client: "ana" })) as string;
+    await app.settle();
+    return id;
+  };
+  const id = await read();
+  expect((await app.cards())[0]?.card.doing).toBe("Solve the captcha that asks before the statement of ana");
+  await app.people.take(await app.by(id, app.ana));
+  await app.people.end(await app.by(id, app.ana), "done");
+  await app.settle();
+  expect(await result(id)).toEqual({ read: "Nothing to pay", status: "done" });
+  const left = await read();
+  await app.later(5 * HOUR);
+  expect(await result(left)).toEqual({ read: null, status: "out_of_time" });
+  captchas = 0;
+  expect(await result(await read())).toEqual({ read: "Nothing to pay", status: "done" });
+  expect(await app.cards()).toHaveLength(2);
 });
