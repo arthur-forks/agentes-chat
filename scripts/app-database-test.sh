@@ -25,13 +25,13 @@ trap finish EXIT
 
 port_of() { docker port "$1" "$2" | sed -n 's/^127.0.0.1://p' | head -1; }
 
-# The lock room is docker-compose.yml's. Its data is in memory: nothing here is kept. `small` is a tablespace one test
-# makes in /small (999 is the image's own user), for a statement that fills the disk it works in. Until then, and after,
-# PostgreSQL works beside its data.
+# The lock room is docker-compose.yml's. Its data is in memory, so its log is kept short: nothing here is kept. `small` is
+# a tablespace one test makes in /small (999 is the image's own user), for a statement that fills the disk it works in.
+# Until then, and after, PostgreSQL works beside its data.
 docker run --rm --detach --name "$prefix-pg" --memory 1500m --memory-swap 1500m --cpus 2 --shm-size 256m \
   --tmpfs /var/lib/postgresql:size=900m --tmpfs /small:size=64m,uid=999,mode=700 \
   -e POSTGRES_USER=agentes -e POSTGRES_PASSWORD=$password -p 127.0.0.1::5432 \
-  "$image" postgres -c max_locks_per_transaction=256 -c fsync=off -c temp_tablespaces=small > /dev/null
+  "$image" postgres -c max_locks_per_transaction=256 -c fsync=off -c max_wal_size=128MB -c temp_tablespaces=small > /dev/null
 address=$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$prefix-pg")
 
 # Where the restores start PostgreSQL servers of their own (packages/engine/test/app-database/servers.ts).

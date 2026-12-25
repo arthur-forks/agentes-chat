@@ -126,6 +126,7 @@ beforeAll(async () => {
 }, 60_000);
 afterEach(async () => {
   for (const close of closing.splice(0)) await close();
+  if (SERVER) await stopClusters(first.own);
 });
 afterAll(async () => {
   if (!SERVER) return;

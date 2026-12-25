@@ -113,6 +113,8 @@ afterAll(async () => {
   await one?.close();
   await second?.close();
   await handle?.close();
+  // All of the tests' data is in memory, and this one's is large.
+  await admin?.db.execute(sql.raw(`drop database if exists ${NAME} with (force)`));
   await admin?.close();
 });
 
