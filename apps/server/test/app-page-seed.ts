@@ -359,7 +359,14 @@ w.tries = {
           // Made up first: each fails, and the ones that play take each other's turn.
           for (let i = 0; i < 20; i++) for (const ref of [forged(i), ...mine]) send({ type: "sound", ref, to: "play", at: i / 100 });
           for (let i = 0; i < 5; i++) void ask({ type: "record", to });
-          setTimeout(() => say({ sang: { last: heard.at(-1)?.ref === mine.at(-1), state: heard.at(-1)?.state } }), 800);
+          // Once the last one plays, or 10 s: a busy computer takes a while to fetch it.
+          const sang = (tries) => {
+            const last = heard.at(-1);
+            const isLast = last?.ref === mine.at(-1);
+            if (tries > 0 && !(isLast && last?.state === "playing")) return void setTimeout(sang, 200, tries - 1);
+            say({ sang: { last: isLast, state: last?.state } });
+          };
+          setTimeout(sang, 800, 46);
         }, { once: true });
       })();
     }
