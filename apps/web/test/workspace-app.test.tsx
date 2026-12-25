@@ -358,7 +358,10 @@ describe("what a page may do of the product", () => {
     await say(ask);
     await settle(6);
     expect(at()).toBe("/orders");
-    fireEvent.pointerOver(frame() as HTMLIFrameElement);
+    const page = frame() as HTMLIFrameElement;
+    fireEvent.pointerOver(page);
+    // Just after the page appears, Chrome hands the press on it to the frame's element out here.
+    fireEvent.pointerDown(page);
     await say(ask);
     await settle(6);
     expect(router.history.location.pathname).toBe(`/org/${ORG_ID}/c/00000000-0000-4000-8000-0000000000c1`);

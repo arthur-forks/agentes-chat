@@ -35,6 +35,8 @@ export function useFrameFocus(
       if (target !== iframe.current) field = typingInField(target) ? (target as HTMLElement) : null;
     };
     const onInput = (event: Event) => {
+      // Chrome hands a press on a frame it has only just shown to the frame's own element: that is no press out here.
+      if (event.type === "pointerdown" && event.target === iframe.current) return;
       // Tab is how the keyboard walks into the frame.
       last.current.outside = event instanceof KeyboardEvent && event.key === "Tab" ? NEVER : performance.now();
     };
