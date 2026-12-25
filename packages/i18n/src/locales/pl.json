@@ -22319,7 +22319,12 @@
         "browserDeclined": "Nie pozwolono aplikacji przestrzeni roboczej {{app}} otwierać w przeglądarce: {{host}}",
         "browserTakenBack": "Cofnięto aplikacji przestrzeni roboczej {{app}} zgodę na otwieranie w przeglądarce: {{host}}",
         "profilesDeleted": "Usunięto profile przeglądarki aplikacji {{app}} na: {{computer}}",
-        "browserOpened": "Otwarto przeglądarkę na: {{computer}}, dla: {{host}}"
+        "browserOpened": "Otwarto przeglądarkę na: {{computer}}, dla: {{host}}",
+        "personRequested": "Prośba o pozwolenie aplikacji przestrzeni roboczej {{app}} na wezwanie do przeglądarki: {{who}}",
+        "personApproved": "Pozwolono aplikacji przestrzeni roboczej {{app}} wzywać do przeglądarki: {{who}}",
+        "personDeclined": "Nie pozwolono aplikacji przestrzeni roboczej {{app}} wzywać do przeglądarki: {{who}}",
+        "personTakenBack": "Aplikacja przestrzeni roboczej {{app}} nie może już wzywać do przeglądarki: {{who}}",
+        "browserTaken": "Przejęto kontrolę nad przeglądarką aplikacji przestrzeni roboczej {{app}} na komputerze {{computer}}"
       },
       "workspaceAppFile": {
         "shared": "Udostępniono aplikacji przestrzeni roboczej {{app}} plik {{file}}",
@@ -30984,6 +30989,15 @@
       "olderLog": "Pokaż starsze wiersze",
       "all": "Wszystkie jej Listenery"
     },
+    "handOff": {
+      "title": "{{name}} potrzebuje człowieka w przeglądarce",
+      "done": "Gotowe o {{time}}: {{name}}",
+      "gaveUp": "Rezygnacja o {{time}}: {{name}}",
+      "missed": "Nikt nie zrobił tego na czas.",
+      "closed": "Przeglądarka została zamknięta, więc nikt już nie jest potrzebny.",
+      "since": "Od {{time}} kontrolę ma {{name}}",
+      "typed": "To, co wpisała aplikacja, pozostaje ukryte i nikt nie może tego zmienić."
+    },
     "sockets": {
       "open": "Otwarte połączenia",
       "closed": "Zamknięte połączenia",
@@ -31258,6 +31272,7 @@
         "nth": "{{name}} ({{nth}})",
         "waitsFor": "Koniec innego wykonania",
         "waitsForAgent": "Odpowiedź agenta",
+        "waitsForPerson": "Człowiek w przeglądarce",
         "work": {
           "unfit": "Odpowiedź nie pasowała do tego, o co prosiła aplikacja",
           "confidential": "Agent przeczytał coś poufnego, więc aplikacja nic nie dostaje",
@@ -31564,6 +31579,9 @@
       "agent": "Może zlecać pracę agentowi, do czego: {{label}}",
       "agentLine": "Agent czyta to, co pisze aplikacja, i oddaje jedną odpowiedź. Włącza to osoba, która zarządza agentem.",
       "pickAgent": "Wybierz agenta",
+      "person": "Może wezwać człowieka do swojej przeglądarki, cel: {{label}}",
+      "personLine": "Ta osoba widzi stronę i używa jej, aż skończy. To, co wpisała aplikacja, pozostaje ukryte.",
+      "pickPerson": "Wybierz osobę",
       "browser": "Może otwierać {{hosts}} w przeglądarce na komputerze",
       "browserLine": "To pełna przeglądarka. Sprawdzany jest tylko adres samej strony.",
       "browserOff": "Właściciel komputera nie pozwala żadnej aplikacji otwierać tam przeglądarki.",
@@ -31712,6 +31730,8 @@
           "post_delete": "Usunięta wiadomość",
           "notice": "Powiadomienie",
           "notice_resolve": "Załatwione powiadomienie",
+          "hand_off": "Przeglądarka potrzebuje człowieka",
+          "handOffIn": "Przeglądarka potrzebuje człowieka, prośba w {{place}}",
           "files": {
             "make": "Nowy plik",
             "make_change": "Zmieniony plik",

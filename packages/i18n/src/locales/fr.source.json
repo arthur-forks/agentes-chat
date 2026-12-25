@@ -51233,6 +51233,21 @@
   "audit.change.workspaceAppReach.browserOpened": {
     "value": "Opened a browser on {{computer}} for {{host}}"
   },
+  "audit.change.workspaceAppReach.personRequested": {
+    "value": "Asked to let the Workspace app {{app}} call {{who}} to its browser"
+  },
+  "audit.change.workspaceAppReach.personApproved": {
+    "value": "Let the Workspace app {{app}} call {{who}} to its browser"
+  },
+  "audit.change.workspaceAppReach.personDeclined": {
+    "value": "Did not let the Workspace app {{app}} call {{who}} to its browser"
+  },
+  "audit.change.workspaceAppReach.personTakenBack": {
+    "value": "Stopped letting the Workspace app {{app}} call {{who}} to its browser"
+  },
+  "audit.change.workspaceAppReach.browserTaken": {
+    "value": "Took control of a browser of the Workspace app {{app}} on {{computer}}"
+  },
   "audit.change.workspaceAppFile.shared": {
     "value": "Shared {{file}} with the Workspace app {{app}}"
   },
@@ -71100,6 +71115,27 @@
   "workspaceApps.listeners.all": {
     "value": "All its Listeners"
   },
+  "workspaceApps.handOff.title": {
+    "value": "{{name}} needs a person in its browser"
+  },
+  "workspaceApps.handOff.done": {
+    "value": "{{name}} did it at {{time}}"
+  },
+  "workspaceApps.handOff.gaveUp": {
+    "value": "{{name}} gave up at {{time}}"
+  },
+  "workspaceApps.handOff.missed": {
+    "value": "Nobody did it in time."
+  },
+  "workspaceApps.handOff.closed": {
+    "value": "The browser closed, so nobody is needed."
+  },
+  "workspaceApps.handOff.since": {
+    "value": "In the hands of {{name}} since {{time}}"
+  },
+  "workspaceApps.handOff.typed": {
+    "value": "What the app typed stays hidden, and nobody can change it."
+  },
   "workspaceApps.sockets.open": {
     "value": "Open connections"
   },
@@ -71729,6 +71765,9 @@
   },
   "workspaceApps.activity.step.waitsForAgent": {
     "value": "An agent's answer"
+  },
+  "workspaceApps.activity.step.waitsForPerson": {
+    "value": "A person in its browser"
   },
   "workspaceApps.activity.step.work.unfit": {
     "value": "Its answer didn't fit what the app asked for"
@@ -72471,6 +72510,15 @@
   "workspaceApps.reach.pickAgent": {
     "value": "Pick an agent"
   },
+  "workspaceApps.reach.person": {
+    "value": "It can call a person to its browser for {{label}}"
+  },
+  "workspaceApps.reach.personLine": {
+    "value": "They see the page and use it until they are done. What the app typed stays hidden."
+  },
+  "workspaceApps.reach.pickPerson": {
+    "value": "Pick a person"
+  },
   "workspaceApps.reach.browser": {
     "value": "It can open {{hosts}} in a browser on a computer"
   },
@@ -72830,6 +72878,12 @@
   },
   "workspaceApps.test.runs.what.notice_resolve": {
     "value": "Settled notification"
+  },
+  "workspaceApps.test.runs.what.hand_off": {
+    "value": "Browser that needs a person"
+  },
+  "workspaceApps.test.runs.what.handOffIn": {
+    "value": "Browser that needs a person, asked in {{place}}"
   },
   "workspaceApps.test.runs.what.files.make": {
     "value": "New file"

@@ -101,6 +101,7 @@ export const strings: Partial<PushStrings> = {
   appMessagesSkippedTitle: (app, n) => `${app} melewati ${n} pesan`,
   appPlaceLostTitle: (app) => `${app} mungkin masih menyimpan salinan dari tempat yang sudah diambil darinya`,
   appAccountTitle: (account, app) => `Akun ${account} di ${app} perlu dihubungkan ulang`,
+  appHandOffTitle: (app) => `${app} butuh seseorang di browsernya`,
   appAccountsTitle: (app, n) => `${n} akun di ${app} perlu dihubungkan ulang`,
   appAccountHostTitle: (account, app) => `${app} meminta memakai akun ${account} kamu di alamat baru`,
   appAccountNewTitle: (account, app) => `${app} meminta memakai akun ${account} kamu juga`,

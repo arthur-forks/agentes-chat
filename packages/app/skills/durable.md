@@ -98,6 +98,8 @@ was recorded. So the body has to go the same way every time, and everything it d
 - A tool sends the event: `ctx.durable.review.send({ key }, "decided", payload)`. One that comes before the wait is kept
   for it. Sent to an execution that ended, or never was, it is refused with `not_running`.
 - The app asks the person: the server shows nobody a question. Put what waits on the app's page.
+- A page left to a person, and work an agent was given, end the same way: return what `handTo` or `assign` answered from the
+  Step, and wait for it in the body (`visits.md`, `agents.md`).
 - For an execution that a Step started: return what `start` answered from the Step, then
   `await step.waitFor(started)` in the body gives `{ state: "done", result }`, or `{ state: "cancelled" }`.
 

@@ -651,7 +651,7 @@ export function requestTimeoutMs(request: MachineRequest) {
   if (request.op === "visit.do" && request.command.verb === "waitFor")
     return (request.command.timeoutMs ?? 0) + 120_000;
   // So has a file, on its way from the site or between the computer and here.
-  if (request.op === "visit.do" && isOfServer(request.command) && !/^(?:fillSecret|look)$/.test(request.command.verb))
+  if (request.op === "visit.do" && isOfServer(request.command) && request.command.verb !== "fillSecret")
     return ("timeoutMs" in request.command ? (request.command.timeoutMs ?? 0) : 0) + APP_VISIT_FILE_MS + 120_000;
   if (request.op === "visit.send") return APP_VISIT_FILE_MS + 30_000;
   return 120_000;
@@ -713,6 +713,10 @@ export function isNewWork(request: MachineRequest) {
     case "phone.pair.cancel":
     // A Visit that is open goes on until its Step ends, and closing one is no work (ADR 0411).
     case "visit.do":
+    case "visit.hold":
+    case "visit.look":
+    case "visit.hand":
+    case "visit.drive":
     case "visit.send":
     case "visit.close":
     // Pausing or resuming the computer itself: a resume must reach a paused one.

@@ -2,6 +2,7 @@ import type { NotificationKind } from "@agenteschat/client";
 import {
   appPageTarget,
   appStateTarget,
+  handOffTarget,
   INBOX_FILTERS,
   type InboxFilter,
   isAppStateNotice,
@@ -201,6 +202,7 @@ export function fallbackTarget(data: PushOpenData): OpenTarget | null {
   if (kind === "device.folder_request")
     return { to: "/org/$orgId/settings/$section", params: { section: "computers" } };
   if (kind && ROUTINE_TROUBLE.has(kind as NotificationKind)) return { to: "/org/$orgId/routines" };
+  if (kind === "workspace_app_hand_off") return data.handoffId ? handOffTarget(data.handoffId) : null;
   if (kind === "workspace_app_account" && data.own && data.workspaceAppId) return lentTarget(data.workspaceAppId);
   if (kind === "workspace_app_account" && data.appHandle) return appPageTarget(data.appHandle, data.appRoute);
   // A Workspace app that was paused or passed on (ADR 0401): its page among the workspace's, or their list.

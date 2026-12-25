@@ -286,6 +286,9 @@ function renderOne(locale: PushLocale, input: PushTextInput): { title: string; b
             : s.appAccountTitle)(what, input.label?.trim() ?? ""),
         s.appPausedBody,
       );
+    case "workspace_app_hand_off":
+      // What they are to do, in the app's words: taking control happens in the app, never from the notification.
+      return out(s.appHandOffTitle(what), text || s.appPausedBody);
     case "workspace_app_notice": {
       // The app's name over its own words. One for all past the day's count has none.
       const said = [input.title?.trim(), text].filter(Boolean);

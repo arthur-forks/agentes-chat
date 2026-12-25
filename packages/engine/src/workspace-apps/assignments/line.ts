@@ -9,6 +9,7 @@ import {
   asc,
   eq,
   inArray,
+  isNotNull,
   isNull,
   not,
   or,
@@ -34,7 +35,7 @@ import type { AssignmentMark } from "./behind";
 import { assignmentRunOver, type RunOver, setWait } from "./settle";
 import { APP_WORK_OVER, assignments, byId, endAssignments, given, isOpen, lockAgentLine, shares } from "./state";
 
-const { agentRuns, agents, channels, messages, workspaceApps } = schema;
+const { agentRuns, agents, channels, messages, workspaceApps, workspaceAppVisits: visits } = schema;
 
 export interface AssignmentDeps extends AppExecutionDeps {
   pubsub?: PubSub;
@@ -59,7 +60,7 @@ export async function appsWithAssignments({ db }: Pick<AssignmentDeps, "db">): P
     .where(or(isOpen, eq(assignments.isCleared, false)));
 }
 
-/** Nobody takes them any more: taken back, switched off, or the agent is gone, put away or held (ADR 0409 §13). */
+/** Nobody takes them any more: taken back, switched off, or the agent is gone, put away or held (ADR 0409 §13). Or what it was to work on closed. */
 async function endUntaken({ db, now }: AssignmentDeps, its: SQL): Promise<void> {
   const at = now?.() ?? new Date();
   const taken = sql`exists (select 1 from ${given}
@@ -72,6 +73,10 @@ async function endUntaken({ db, now }: AssignmentDeps, its: SQL): Promise<void> 
     and (${workspaceApps.archivedAt} is not null or ${workspaceApps.deletedAt} is not null))`;
   await db.transaction((tx) => endAssignments(tx, and(its, gone), { state: "stopped", why: "archived" }, at));
   await db.transaction((tx) => endAssignments(tx, and(its, not(taken)), { state: "unavailable" }, at));
+  const closed = sql`exists (select 1 from ${visits} where ${visits.id} = ${assignments.visitId}
+    and ${visits.endedAt} is not null)`;
+  const waits = and(its, eq(assignments.state, "waiting"), closed);
+  await db.transaction((tx) => endAssignments(tx, waits, { state: "failed", why: "visit_expired" }, at));
 }
 
 /** A run ended and nothing was told: the server that ran it ended just then. */
@@ -164,7 +169,7 @@ async function beginOf(tx: Transaction, app: AppRef, agentId: string, now: Date)
   const room = await openHiddenRoom(tx, {
     ...{ orgId, agentId, dmKey: assignmentRoomKey(agentId, app.id), name: "assignment" },
   });
-  for (const { id, personUserId, waitMs, cutAt } of next) {
+  for (const { id, personUserId, waitMs, cutAt, visitId } of next) {
     const mark: AssignmentMark = { id, appId: app.id, personId: personUserId };
     // The brief isn't in it: nothing that reads messages learns from what an app says.
     const [message] = await tx
@@ -183,10 +188,18 @@ async function beginOf(tx: Transaction, app: AppRef, agentId: string, now: Date)
       .update(assignments)
       .set({ state: "running", runId: run.id, startedAt: now, cutAt: null, begun: sql`${assignments.begun} + 1` })
       .where(byId(id));
+    if (visitId) await theirs(tx, visitId, now);
     if (cutAt) await setWait(tx, id, waitMs === null ? null : new Date(now.getTime() + waitMs));
   }
   return next.map(({ executionId }) => executionId);
 }
+
+/** The page it is done on is the agent's from here. One that closed meanwhile it finds closed, and says so in its answer. */
+const theirs = (tx: Transaction, visitId: string, now: Date) =>
+  tx
+    .update(visits)
+    .set({ held: "agent", usedAt: now })
+    .where(and(eq(visits.id, visitId), isNull(visits.endedAt), isNotNull(visits.held)));
 
 /** What was lent goes once nobody works with it, and what the agent made beside its answer (ADR 0415 §8). */
 async function clearFiles(deps: AssignmentDeps, app: AppRef): Promise<void> {

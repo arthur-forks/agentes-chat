@@ -29,7 +29,7 @@ export default defineApp({
     box: account({ scope: "app", hosts: ["files.example.com"], auth: oauth2({
       authorizationUrl: "https://login.example.com/authorize", tokenUrl: "https://login.example.com/token", scopes: ["read"] }) }),
   },
-  lentView: { label: "What waits on you" }, needs: { papers: need.folder({ label: "The papers" }), reader: need.agent({ label: "Reads them" }), bank: need.browser({ label: "Reads the bank", sites: ["bank.example.com"] }) },
+  lentView: { label: "What waits on you" }, needs: { papers: need.folder({ label: "The papers" }), reader: need.agent({ label: "Reads them" }), bank: need.browser({ label: "Reads the bank", sites: ["bank.example.com"] }), helper: need.person({ label: "Helps" }) },
   tools: {
     list: query({ description: "Lists the orders", input: none }, async () => []),
     add: mutation({ description: "Adds an order", input: none }, async () => null),
@@ -82,6 +82,18 @@ const TABLE: Record<string, Row> = {
   [`GET ${ORG}/workspace-app-computers`]: READ,
   [`GET ${ORG}/machines/{machineId}/workspace-apps`]: READ,
   [`GET ${ORG}/machines/{machineId}/workspace-app-profiles`]: READ,
+  // A page that waits for a person, and one they have control of.
+  [`GET ${ORG}/workspace-app-hand-offs/{handOff}`]: READ,
+  [`POST ${ORG}/workspace-app-hand-offs/{handOff}/take`]: { waits: [{}] },
+  [`GET ${ORG}/workspace-app-hand-offs/{handOff}/look`]: { waits: [{ at: { handOff: "leaves" } }] },
+  [`POST ${ORG}/workspace-app-hand-offs/{handOff}/use`]: {
+    waits: [{ json: { events: [] }, at: { handOff: "leaves" } }],
+  },
+  [`POST ${ORG}/workspace-app-hand-offs/{handOff}/leave`]: { opens: [{ at: { handOff: "leaves" } }] },
+  [`POST ${ORG}/workspace-app-hand-offs/{handOff}/end`]: {
+    opens: [{ json: { how: "done" }, at: { handOff: "ends" } }],
+  },
+  [`GET ${APP}/visits/{visit}/look`]: { waits: [{}] },
   [`GET ${ORG}/workspace-app-data`]: READ,
   [`GET ${ORG}/workspace-app-usage`]: READ,
   [`GET ${ORG}/workspace-app-executions`]: READ,
@@ -221,6 +233,7 @@ const TABLE: Record<string, Row> = {
       { json: { hostsOut: ["elsewhere.example.com"] } },
       { json: { placesOut: ["papers"] } },
       { json: { browsersOut: ["bank"] } },
+      { json: { peopleOut: ["helper"] } },
       { json: { accountsOut: ["drive"] } },
       { json: { changes: [{ who: { type: "everyone" }, level: null }] } },
     ],
@@ -345,7 +358,9 @@ async function seed(databases: AppDatabases) {
           ? { id, agent: { id: at.agentId } }
           : kind === "browser"
             ? { id, computer: at.machineId }
-            : { id },
+            : kind === "person"
+              ? { id, person: ownerUserId }
+              : { id },
     ),
   });
   await db.insert(schema.workspaceAppAudience).values({ orgId, appId, level: "use" }).onConflictDoNothing();
@@ -418,6 +433,53 @@ async function seed(databases: AppDatabases) {
     execution: execution?.id,
     step: step?.id,
   });
+  await handOver(ownerUserId);
+}
+
+/** Pages of its browser that wait for the owner: one nobody has yet, and two they have. */
+async function handOver(ownerUserId: string) {
+  const { db } = t;
+  const [appId, executionId] = [at.appId as string, at.execution as string];
+  for (const [name, state] of [
+    ["handOff", "waiting"],
+    ["leaves", "held"],
+    ["ends", "held"],
+  ] as const) {
+    const [now, held] = [new Date(), state === "held"];
+    const [visit] = await db
+      .insert(schema.workspaceAppVisits)
+      .values({
+        ...{
+          orgId,
+          appId,
+          executionId,
+          stepId: at.step as string,
+          claim: crypto.randomUUID(),
+          need: "bank",
+          machineId: at.machineId as string,
+          sites: ["bank.example.com"],
+        },
+        ...{ openedAt: now, usedAt: now, held: held ? "person" : "waiting", heldAt: now, isThere: true },
+      })
+      .returning();
+    const [row] = await db
+      .insert(schema.workspaceAppHandOffs)
+      .values({
+        ...{
+          orgId,
+          appId,
+          executionId,
+          visitId: visit?.id as string,
+          need: "helper",
+          personUserId: ownerUserId,
+          state,
+        },
+        ...{ doing: "Solve it", dueAt: new Date(now.getTime() + 86_400_000) },
+        ...(held ? { controllerUserId: ownerUserId, takenAt: now, seenAt: now } : {}),
+      })
+      .returning();
+    Object.assign(at, { visit: visit?.id, [name]: row?.id });
+  }
 }
 
 /** Two go and sign in at a service: one comes back with a no, and one waits for the app it was started in. */
@@ -568,6 +630,8 @@ test("held by the operator, nothing adds to an app or shows it, and whoever look
 }, 60_000);
 
 test("on hold, whatever adds to an app waits, and people read on, take away and take its data out", async () => {
+  // A browser closes with whatever stops its app.
+  await handOver((await t.db.select().from(schema.users))[0]?.id as string);
   await stand("hold");
   const refused = new Set(["org.paused", PAUSED, "not_allowed"]);
   expect(await unlike(tries("waits"), (_, code) => refused.has(code ?? ""))).toEqual([]);

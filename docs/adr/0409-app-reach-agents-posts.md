@@ -101,7 +101,8 @@
   and `features/agents/AppWorkSection.tsx`. The Building guide's topic is `packages/app/skills/agents.md`, whose example a test
   builds and runs. Tests: `packages/engine/test/workspace-app-{assignments,assignment-rules,assignment-limits,assignment-after,answer-fit}.test.ts`
   (their app: `assignments-app.ts`), on a real PostgreSQL `packages/engine/test/app-database/assignments.test.ts`. A Test run's
-  mark on one is in `prompt.ts` (ADR 0412 §6). Not written: a kept Visit in a brief (ADR 0411).
+  mark on one is in `prompt.ts` (ADR 0412 §6). A kept Visit in a brief is `visits/by-agent.ts` and `visits/agent-tools.ts` (ADR
+  0411 §10).
 - Code of what an app makes (§9): `packages/engine/src/workspace-apps/made/`. `ask.ts` answers `ctx.makes`
   (`packages/app/src/makes.ts`), `files.ts`, `pages.ts` and `tasks.ts` write, `state.ts` holds what the three share (the limits,
   the receipt of a Step and the row that says whose a thing is), `audience.ts` and `settle.ts` say who sees it,

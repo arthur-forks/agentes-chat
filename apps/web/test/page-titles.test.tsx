@@ -22,6 +22,7 @@ import {
   seedState,
 } from "./fake-api";
 import { fakeExecution, fakeTestRun } from "./fakes/workspace-app-executions";
+import { fakeHandOff } from "./fakes/workspace-app-hand-offs";
 import { fakeListener } from "./fakes/workspace-app-listeners";
 import { fakeSchedule } from "./fakes/workspace-app-schedules";
 import { fakeAppVersions } from "./fakes/workspace-app-versions";
@@ -169,6 +170,11 @@ const PAGES: Record<string, Titled | Keeps | Elsewhere> = {
     path: at("app-versions/orders/8"),
     state: () => seedState({ appVersions: [fakeAppVersions()] }),
     title: "Versão 8 · Orders · Acme",
+  },
+  "/org/$orgId/app-hand-offs/$handOff": {
+    path: at("app-hand-offs/hand-1"),
+    state: () => seedState({ appHandOffs: { pages: [{ ...fakeHandOff(), mine: false }] } }),
+    title: "Orders precisa de uma pessoa no navegador · Acme",
   },
   "/org/$orgId/app-tests/$app/$version/$": {
     path: at("app-tests/orders/8"),

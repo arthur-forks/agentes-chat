@@ -32,7 +32,14 @@ export type NoticeCategory = (typeof NOTICE_CATEGORIES)[number];
  * agent wrote is `agentMentions`, unless a person sent it through the agent (`noticeCategoryOf`).
  */
 export const NOTICE_KINDS: Record<NoticeCategory, readonly NotificationKind[]> = {
-  waiting: ["approval", "agent_question", "browser_handoff", "secret_request", "join_request"],
+  waiting: [
+    "approval",
+    "agent_question",
+    "browser_handoff",
+    "workspace_app_hand_off",
+    "secret_request",
+    "join_request",
+  ],
   waitingEmail: [],
   replies: ["agent_reply", "run_failed"],
   mentions: ["mention", "dm", "call_incoming", "call_missed"],

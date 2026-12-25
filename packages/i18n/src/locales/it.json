@@ -21641,7 +21641,12 @@
         "browserDeclined": "Non ha permesso all'app dello spazio di lavoro {{app}} di aprire {{host}} in un browser",
         "browserTakenBack": "Non permette più all'app dello spazio di lavoro {{app}} di aprire {{host}} in un browser",
         "profilesDeleted": "Ha eliminato profili del browser di {{app}} su {{computer}}",
-        "browserOpened": "Ha aperto un browser su {{computer}} per {{host}}"
+        "browserOpened": "Ha aperto un browser su {{computer}} per {{host}}",
+        "personRequested": "Ha chiesto di permettere all'app dello spazio di lavoro {{app}} di chiamare {{who}} nel suo browser",
+        "personApproved": "Ha permesso all'app dello spazio di lavoro {{app}} di chiamare {{who}} nel suo browser",
+        "personDeclined": "Non ha permesso all'app dello spazio di lavoro {{app}} di chiamare {{who}} nel suo browser",
+        "personTakenBack": "Non permette più all'app dello spazio di lavoro {{app}} di chiamare {{who}} nel suo browser",
+        "browserTaken": "Ha preso il controllo di un browser dell'app dello spazio di lavoro {{app}} su {{computer}}"
       },
       "workspaceAppFile": {
         "shared": "Ha condiviso {{file}} con l'app dello spazio di lavoro {{app}}",
@@ -30162,6 +30167,15 @@
       "olderLog": "Mostra le righe più vecchie",
       "all": "Tutti i suoi Listener"
     },
+    "handOff": {
+      "title": "{{name}} ha bisogno di una persona nel suo browser",
+      "done": "Fatto da {{name}} alle {{time}}",
+      "gaveUp": "{{name}} ha rinunciato alle {{time}}",
+      "missed": "Nessuno l'ha fatto in tempo.",
+      "closed": "Il browser si è chiuso, quindi non serve più nessuno.",
+      "since": "Nelle mani di {{name}} dalle {{time}}",
+      "typed": "Quello che l'app ha digitato resta nascosto e nessuno può cambiarlo."
+    },
     "sockets": {
       "open": "Connessioni aperte",
       "closed": "Connessioni chiuse",
@@ -30420,6 +30434,7 @@
         "nth": "{{name}} ({{nth}})",
         "waitsFor": "La fine di un'altra esecuzione",
         "waitsForAgent": "La risposta di un agente",
+        "waitsForPerson": "Una persona nel suo browser",
         "work": {
           "unfit": "La sua risposta non corrispondeva a ciò che l'app chiedeva",
           "confidential": "Ha letto qualcosa di riservato, quindi l'app non riceve nulla",
@@ -30713,6 +30728,9 @@
       "agent": "Può affidare lavoro a un agente per {{label}}",
       "agentLine": "L'agente legge ciò che scrive l'app e consegna una sola risposta. Lo attiva chi gestisce l'agente.",
       "pickAgent": "Scegli un agente",
+      "person": "Può chiamare una persona nel suo browser per {{label}}",
+      "personLine": "Questa persona vede la pagina e la usa finché non ha finito. Quello che l'app ha digitato resta nascosto.",
+      "pickPerson": "Scegli una persona",
       "browser": "Può aprire {{hosts}} in un browser su un computer",
       "browserLine": "È un browser completo. Viene controllato solo l'indirizzo della pagina stessa.",
       "browserOff": "Il proprietario del computer non lascia aprire un browser a nessuna app.",
@@ -30856,6 +30874,8 @@
           "post_delete": "Messaggio eliminato",
           "notice": "Notifica",
           "notice_resolve": "Notifica risolta",
+          "hand_off": "Browser che ha bisogno di una persona",
+          "handOffIn": "Browser che ha bisogno di una persona, chiesta in {{place}}",
           "files": {
             "make": "Nuovo file",
             "make_change": "File modificato",

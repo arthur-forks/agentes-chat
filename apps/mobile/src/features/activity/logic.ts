@@ -42,7 +42,14 @@ export const improvementHistory = (rows: readonly Proposal[]) =>
  * agent's question, my turn at the table, an approval, then someone asking to join (nobody's work waits on it);
  * newest first within a kind.
  */
-const WAITING_ORDER: string[] = ["browser_handoff", "secret_request", "agent_question", "approval", "join_request"];
+const WAITING_ORDER: string[] = [
+  "browser_handoff",
+  "workspace_app_hand_off",
+  "secret_request",
+  "agent_question",
+  "approval",
+  "join_request",
+];
 
 export const isVisible = (n: Pick<AppNotification, "doneAt" | "snoozedUntil">, now = Date.now()) =>
   !n.doneAt && !(n.snoozedUntil && new Date(n.snoozedUntil).getTime() > now);

@@ -280,6 +280,7 @@ export function workspaceHeadline(
   if (n.kind === "workspace_app_request") return "workspaceApps.reach.notice" as const;
   if (n.kind === "workspace_app_decided") return "workspaceApps.reach.noticeDecided" as const;
   if (n.kind === "workspace_app_passed") return "workspaceApps.passedNotice" as const;
+  if (n.kind === "workspace_app_hand_off") return "workspaceApps.handOff.title" as const;
   if (n.kind === "workspace_app_account")
     return n.latest.reason === "new_host"
       ? ("workspaceApps.lending.noticeHost" as const)
@@ -565,6 +566,8 @@ export type OpenTarget =
       search: { tab: "accounts" | "usage" | "people" } | { person: string };
     }
   | { to: "/org/$orgId/settings/$section"; params: { section: "skills" }; search?: { skill: string } }
+  /** A page of an app's browser that waits for a person (ADR 0411 §10). */
+  | { to: "/org/$orgId/app-hand-offs/$handOff"; params: { handOff: string } }
   | { to: "/org/$orgId/app-manage/$app"; params: { app: string }; search?: { tab: "activity" | "usage" } }
   | { to: "/org/$orgId/app-manage/$app/executions/$execution"; params: { app: string; execution: string } }
   | {
@@ -614,6 +617,7 @@ export function openTarget(n: AppNotification): OpenTarget | null {
   if (n.kind === "change_request" && !isCardAsk(n)) return null;
   // What a Workspace app asks to reach (ADR 0401), and how it was answered: its card is in the inbox, under the row.
   if (isAppRequestNotice(n.kind)) return { to: "/org/$orgId/notifications", search: { item: n.id } };
+  if (n.kind === "workspace_app_hand_off") return s.handoffId ? handOffTarget(s.handoffId) : null;
   // An account of the reader's own: they alone lend it, in their settings. One the app asks for is on the card before its page.
   if (n.kind === "workspace_app_account" && s.own && s.workspaceAppId) return lentTarget(s.workspaceAppId);
   if (n.kind === "workspace_app_account" && s.appHandle) return appPageTarget(s.appHandle, s.appRoute);
@@ -921,6 +925,9 @@ export function waitingCardOf(n: Pick<AppNotification, "kind" | "count" | "lates
   // So do its Halted executions and Listeners, until a person decides on them.
   if (n.kind === "workspace_app_paused" || n.kind === "workspace_app_halted")
     return { kind: "question", title: "", expiresAt: null, action: "open" };
+  // A page of an app's browser that waits for a person: what they are to do there. The headline names the app.
+  if (n.kind === "workspace_app_hand_off")
+    return { kind: "question", title: l.text ?? "", expiresAt: null, action: "open" };
   // An account of an app's to connect again, on the app's page: which one it is.
   if (n.kind === "workspace_app_account")
     return { kind: "question", title: l.title ?? "", expiresAt: null, action: "open" };
@@ -972,6 +979,12 @@ export const appPageTarget = (app: string, route?: string): OpenTarget => ({
   to: "/org/$orgId/apps/$app/$",
   params: { app },
   route: appRoute(route) ?? "/",
+});
+
+/** A page of an app's browser that waits for a person. */
+export const handOffTarget = (handOff: string): OpenTarget => ({
+  to: "/org/$orgId/app-hand-offs/$handOff",
+  params: { handOff },
 });
 
 /** What that app holds of the reader's, in their own settings. */

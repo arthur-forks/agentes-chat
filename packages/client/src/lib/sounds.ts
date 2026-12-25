@@ -136,6 +136,8 @@ const BY_KIND: Partial<Record<NotificationKind, SoundName>> = {
   workspace_app_paused: "error",
   // An account of one waits on you to connect it again.
   workspace_app_account: "attention",
+  // A page of its browser waits on you.
+  workspace_app_hand_off: "attention",
   workspace_app_passed: "done",
   // Its Halted executions wait on you, and one cancelled after 30 days is over.
   workspace_app_halted: "attention",

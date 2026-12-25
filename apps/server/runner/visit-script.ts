@@ -56,7 +56,7 @@ export const VISIT_SCRIPT = String.raw`async function (part, given, ...handed) {
   // Of these, full are the ones an app's own words haven't taken the place of since.
   const { typed, full, guard } = (globalThis.agentesTyped ??= {
     ...{ typed: new Set(), full: new Set() },
-    guard: { on: new WeakSet(), secrets: [], own: null, isMet: false, covered: null },
+    guard: { on: new WeakSet(), secrets: [], own: null, isMet: false, byPerson: false, covered: null },
   });
   const isUnder = (e, some) => {
     for (let up = e; up; up = up.parentElement ?? up.getRootNode().host ?? null) if (some(up)) return true;
@@ -79,10 +79,33 @@ export const VISIT_SCRIPT = String.raw`async function (part, given, ...handed) {
     if (field === guard.own || !holds(field)) return;
     if (event.type === "keydown") {
       // These have arrows and digits of their own that no beforeinput tells of.
-      if (field.tagName !== "INPUT" || /^(text|search|email|url|tel|password)$/.test(field.type)) return;
+      if (hasKeys(field)) return;
       if (/^(Tab|Enter|Escape|Shift|Control|Alt|Meta)$/.test(event.key)) return;
     } else if (field.tagName === "INPUT" && /^insert(LineBreak|Paragraph)$/.test(event.inputType)) return;
     event.preventDefault();
+    guard.isMet = true;
+  };
+  const hasKeys = (field) => field.tagName !== "INPUT" || /^(text|search|email|url|tel|password)$/.test(field.type);
+  // What a person's hand could do that no key does: turn a number's wheel, or drag a piece of a value to where it can be
+  // read. A list opens in a window of Chrome's own that no picture has: it takes the arrows in place of that.
+  const keepFromHand = (event) => {
+    if (!guard.byPerson) return;
+    const e = event.composedPath()[0];
+    if (event.type === "dragstart") {
+      const isPlain = e.nodeType === 1 && !fieldOf(e) && (getSelection()?.isCollapsed ?? true) && (e.ownerDocument.getSelection()?.isCollapsed ?? true);
+      if (!isPlain && (guard.secrets.length > 0 || typed.size > 0)) event.preventDefault();
+      return;
+    }
+    const list = e?.closest?.("select");
+    if (list && !list.multiple && list.size < 2) {
+      if (event.type === "wheel" || (event.type === "keydown" && event.key !== " " && event.key !== "Enter")) return;
+      event.preventDefault();
+      if (event.type === "mousedown") list.focus();
+      return;
+    }
+    if (event.type === "keydown" || !holds(e) || hasKeys(e)) return;
+    event.preventDefault();
+    if (event.type === "mousedown") e.focus();
     guard.isMet = true;
   };
   // Whether a selector asks of an attribute that has a typed value in it: answered, it would tell the value piece by piece.
@@ -106,11 +129,23 @@ export const VISIT_SCRIPT = String.raw`async function (part, given, ...handed) {
       ),
     );
   };
+  // The innermost of what holds it whole: a value may lie over several elements.
+  const inmost = (e, has, found) => {
+    if (!has(e.textContent)) return false;
+    if ([...e.children].filter((its) => inmost(its, has, found)).length === 0 || [...e.childNodes].some((one) => one.nodeType === 3 && has(one.data))) found(e);
+    return true;
+  };
+  const hasOf = (secrets) => (text) => typeof text === "string" && secrets.some((secret) => text.toLowerCase().includes(secret));
+  const everything = () => {
+    const roots = [...documents()];
+    for (const root of roots) for (const e of root.querySelectorAll("*")) if (e.shadowRoot) roots.push(e.shadowRoot);
+    return roots.flatMap((root) => [...root.querySelectorAll("*")]);
+  };
   // For a picture or a print: whatever shows a typed value shows dots, and what can't is left out. A PDF keeps a link's
   // address and the page's title too.
   const cover = (secrets) => {
     const undo = (guard.covered = []);
-    const has = (text) => typeof text === "string" && secrets.some((secret) => text.toLowerCase().includes(secret));
+    const has = hasOf(secrets);
     const styled = (e, name, value) => {
       const [old, how] = [e.style.getPropertyValue(name), e.style.getPropertyPriority(name)];
       const whole = e.getAttribute("style");
@@ -122,12 +157,6 @@ export const VISIT_SCRIPT = String.raw`async function (part, given, ...handed) {
       const isButton = e.tagName === "INPUT" && !/^(text|search|email|url|tel|password|number)$/.test(e.type);
       if (isDrawn || isButton) styled(e, "visibility", "hidden");
       else styled(e, "-webkit-text-security", "disc");
-    };
-    // The innermost of what holds it whole: a value may lie over several elements.
-    const under = (e) => {
-      if (!has(e.textContent)) return false;
-      if ([...e.children].filter(under).length === 0 || [...e.childNodes].some((one) => one.nodeType === 3 && has(one.data))) hide(e);
-      return true;
     };
     for (const one of documents()) {
       if (has(one.title)) {
@@ -143,7 +172,7 @@ export const VISIT_SCRIPT = String.raw`async function (part, given, ...handed) {
             // A text of its own there is in no element of it.
             if (has(e.shadowRoot.textContent) && ![...e.shadowRoot.children].some((its) => has(its.textContent))) hide(e);
           }
-          if (e.parentNode === root) under(e);
+          if (e.parentNode === root) inmost(e, has, hide);
           if (fieldOf(e) || e.tagName === "INPUT" ? isTyped(e) || has(e.value) || has(e.placeholder) : typed.has(e)) hide(e);
           for (const { name, value } of [...e.attributes]) {
             if (!has(value)) continue;
@@ -270,15 +299,81 @@ export const VISIT_SCRIPT = String.raw`async function (part, given, ...handed) {
       guard.secrets = given[0];
       guard.isMet = false;
       guard.own = null;
+      guard.byPerson = given[1] === true;
       for (const one of documents()) {
         if (guard.on.has(one)) continue;
         guard.on.add(one);
         for (const type of ["beforeinput", "keydown"]) one.addEventListener(type, keepWhole, true);
+        for (const type of ["mousedown", "keydown", "wheel", "dragstart"])
+          one.addEventListener(type, keepFromHand, { capture: true, passive: false });
       }
       return null;
     }
+    // What an agent isn't told of: the fields, and what has a value in pieces, which no mask finds in one of them.
+    case "veiled": {
+      const has = hasOf(given[0]);
+      const its = [...typed].filter((e) => e.isConnected);
+      if (given[0].length === 0) return its;
+      const inPieces = (e) => [...e.childNodes].some((one) => one.nodeType === 3 && has(one.data)) || its.push(e);
+      for (const e of everything()) {
+        if (!e.parentElement) inmost(e, has, inPieces);
+        const root = e.shadowRoot;
+        if (root && has(root.textContent) && ![...root.children].some((one) => has(one.textContent))) its.push(e);
+      }
+      return its;
+    }
+    // What is pressed though it doesn't say so.
+    case "pointers": {
+      const isPointed = (e) => styleOf(e).cursor === "pointer";
+      const its = [];
+      for (const e of everything()) {
+        if (e.closest("a, button, input, select, textarea, label, option") || !isSeen(e)) continue;
+        if (!e.hasAttribute("onclick") && (!isPointed(e) || (e.parentElement && isPointed(e.parentElement)))) continue;
+        if (its.push(e) >= given[0]) break;
+      }
+      return its;
+    }
+    // A box or a choice is often out of sight, with its label in its place.
+    case "labels":
+      return [...(element?.labels ?? [])];
+    case "checked": {
+      if (!element) return null;
+      if (/^(checkbox|radio)$/.test(element.type)) return element.checked;
+      const its = element.getAttribute("aria-checked") ?? element.getAttribute("aria-pressed");
+      return its === null ? null : its === "true";
+    }
+    case "scroll": {
+      const [x, y] = given;
+      const from = element ?? document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+      const goes = (e) => {
+        const [left, top] = [e.scrollLeft, e.scrollTop];
+        e.scrollBy({ left: x, top: y, behavior: "instant" });
+        return e.scrollLeft !== left || e.scrollTop !== top;
+      };
+      for (let up = from; up; up = up.parentElement ?? up.getRootNode().host ?? null) if (goes(up)) return true;
+      return goes((element?.ownerDocument ?? document).scrollingElement ?? document.documentElement);
+    }
+    // Once nothing of it changed for a moment, or after a while. A press may have its answer a little later.
+    case "quiet": {
+      const [late] = given;
+      const started = performance.now();
+      let last = null;
+      const watch = new MutationObserver(() => (last = performance.now()));
+      const kinds = { subtree: true, childList: true, attributes: true, characterData: true };
+      for (const one of documents()) watch.observe(one, kinds);
+      for (;;) {
+        await new Promise((done) => setTimeout(done, 20));
+        const now = performance.now();
+        if (now - started > 2000 || (last === null ? now - started >= Math.max(late, 120) : now - last >= 120)) break;
+      }
+      watch.disconnect();
+      return null;
+    }
+    case "about":
+      return { title: document.title, width: innerWidth, height: innerHeight };
     case "guarded":
       guard.own = null;
+      guard.byPerson = false;
       return guard.isMet;
     case "take": {
       // The press may have put the focus elsewhere: a label's field, a calendar.
@@ -369,17 +464,17 @@ export const VISIT_SCRIPT = String.raw`async function (part, given, ...handed) {
       return /^(SCRIPT|IFRAME|FRAME|FRAMESET|OBJECT|EMBED|TEMPLATE)$/.test(copy.tagName) ? "" : cut(copy.outerHTML, given[1]);
     }
     case "rows": {
-      const [names, most, bytes] = given;
+      const [names, most, bytes, from = 0] = given;
       if (elements.some(hasTyped)) return { masked: true };
       const rows = [];
       let left = bytes - 2;
-      for (const one of elements.slice(0, most)) {
+      for (const one of elements.slice(from, from + most)) {
         const row = { text: textOf(one), attributes: Object.fromEntries(names.map((name) => [name, one.getAttribute(name)])) };
         left -= new TextEncoder().encode(JSON.stringify(row)).length + 1;
         if (left < 0) break;
         rows.push(row);
       }
-      return { rows, cut: rows.length < elements.length };
+      return { rows, cut: from + rows.length < elements.length };
     }
   }
 }`;

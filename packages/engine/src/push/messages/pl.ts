@@ -104,6 +104,7 @@ export const strings: Partial<PushStrings> = {
     n === 1 ? `Pominięto wiadomość dla aplikacji ${app}` : `Pominięte z rzędu wiadomości dla aplikacji ${app}: ${n}`,
   appPlaceLostTitle: (app) => `Aplikacja ${app} może nadal mieć kopie z odebranego jej miejsca`,
   appAccountTitle: (account, app) => `Konto ${account} aplikacji ${app} wymaga ponownego połączenia`,
+  appHandOffTitle: (app) => `${app} potrzebuje człowieka w przeglądarce`,
   appAccountsTitle: (app, n) => `Konta aplikacji ${app} do ponownego połączenia: ${n}`,
   appAccountHostTitle: (account, app) => `${app} prosi o użycie Twojego konta ${account} pod nowym adresem`,
   appAccountNewTitle: (account, app) => `${app} prosi o użycie także Twojego konta ${account}`,

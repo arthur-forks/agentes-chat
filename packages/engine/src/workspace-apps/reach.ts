@@ -18,6 +18,7 @@ import type { WorkspaceApp } from "./apps";
 import type { AgentToApprove } from "./assignments/approved";
 import { type AgentChoice, bindAgent } from "./assignments/bind";
 import { appToolName } from "./call";
+import { bindPerson, type PersonToApprove } from "./hand-offs/people";
 import { ANY_SITE, type AppHost, declaredHosts, hostsToApprove } from "./hosts";
 import { listenerOf } from "./listeners/approved";
 import { approveMakes, type MakesAsk } from "./made/approved";
@@ -139,6 +140,11 @@ export interface BrowserPiece extends BrowserToApprove {
   id: string;
   kind: "browser";
 }
+/** The app may ask a person to come to a page of its browser (ADR 0411 §10): whom, whoever approves it chooses. */
+export interface PersonPiece extends PersonToApprove {
+  id: string;
+  kind: "person";
+}
 /** The app may read any public site. */
 export interface WebPiece {
   id: string;
@@ -162,6 +168,7 @@ export type ReachPiece = (
   | ViewPiece
   | AgentPiece
   | BrowserPiece
+  | PersonPiece
   | MakesPiece
 ) & {
   anywhere?: true;
@@ -220,6 +227,7 @@ export type ReachPieceView = (
   | ViewPiece
   | AgentPiece
   | BrowserPieceView
+  | PersonPiece
   | MakesPiece
 ) & {
   anywhere?: true;
@@ -234,6 +242,8 @@ export interface ReachChoice {
   agent?: AgentChoice;
   /** Of a browser: the id of the computer it runs on. Left out: the one the app has. */
   computer?: string;
+  /** Of a person it may ask to come: whom, by their id. */
+  person?: string;
   /** Of whom it opens to: they were told of the private channels the app reads. Of a place: that the channel is private. */
   knowsPrivate?: boolean;
 }
@@ -440,6 +450,13 @@ const KINDS: { [K in ReachPiece["kind"]]: ReachKind<PieceOf<K>> } = {
       return { machineId: id, computer: name };
     },
   },
+  person: {
+    view: (piece) => piece,
+    async approve(tx, { need }, { app, by, choice }) {
+      const { id, name } = await bindPerson(tx, app, need, choice.person, by);
+      return { personId: id, name };
+    },
+  },
   makes: {
     view: (piece) => piece,
     async approve(tx, { what }, { app, by }) {
@@ -571,6 +588,14 @@ export const agentPiece = (one: AgentToApprove): AgentPiece => ({ id: `agent:${o
 export const browserPiece = (one: BrowserToApprove): BrowserPiece => ({
   id: `browser:${one.need}`,
   kind: "browser",
+  ...one,
+});
+
+/* The people it asks to come to a page. */
+
+export const personPiece = (one: PersonToApprove): PersonPiece => ({
+  id: `person:${one.need}`,
+  kind: "person",
   ...one,
 });
 

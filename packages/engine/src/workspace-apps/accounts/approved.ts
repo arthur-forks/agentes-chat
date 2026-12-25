@@ -5,6 +5,7 @@
 import { hostOf, hostTakesIn } from "@agenteschat/adapters";
 import { asc, type Executor, eq, schema } from "@agenteschat/db";
 import { type ApprovedAgent, approvedAgents } from "../assignments/approved";
+import { type ApprovedPerson, approvedPeople } from "../hand-offs/people";
 import { type AppHost, approvedHosts } from "../hosts";
 import { approvedListeners } from "../listeners/approved";
 import { type ApprovedMakes, approvedMakes } from "../made/approved";
@@ -112,9 +113,11 @@ export interface ApprovedReach {
   makes: ApprovedMakes[];
   /** The browsers it may drive, and on which computer (ADR 0411 §2). */
   browsers: ApprovedBrowser[];
+  /** Whom it may ask to come to a page (ADR 0411 §10). */
+  people: ApprovedPerson[];
 }
 export async function approvedReach(db: Executor, appId: string): Promise<ApprovedReach> {
-  const [hosts, accounts, webhooks, places, listeners, view, agents, makes, browsers] = await Promise.all([
+  const [hosts, accounts, webhooks, places, listeners, view, agents, makes, browsers, people] = await Promise.all([
     approvedHosts(db, appId),
     approvedAccounts(db, appId),
     approvedWebhooks(db, appId),
@@ -124,8 +127,9 @@ export async function approvedReach(db: Executor, appId: string): Promise<Approv
     approvedAgents(db, appId),
     approvedMakes(db, appId),
     approvedBrowsers(db, appId),
+    approvedPeople(db, appId),
   ]);
-  return { hosts, accounts, webhooks, places, listeners, view, agents, makes, browsers };
+  return { hosts, accounts, webhooks, places, listeners, view, agents, makes, browsers, people };
 }
 
 /** An account nobody approved as it is declared. `adds`: what is new of one that was approved for less. */

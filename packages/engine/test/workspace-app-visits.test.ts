@@ -122,7 +122,12 @@ describe("an app's code drives a browser", () => {
     });
     const wrong = (what: string) => ({ error: expect.stringContaining(what) });
     expect(said).toEqual([
-      ...[wrong("a browser profile is named by"), null, wrong("copies or pastes"), wrong("handTo is not served")],
+      ...[
+        wrong("a browser profile is named by"),
+        null,
+        wrong("copies or pastes"),
+        wrong("handTo takes the name of a Need"),
+      ],
       null,
     ]);
     // Whatever it was given goes as the text it is: the computer says that it's no address.

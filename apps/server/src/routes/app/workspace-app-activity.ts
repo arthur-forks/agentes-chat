@@ -242,7 +242,8 @@ export const Visits = z.array(
 export const AppNotReached = z
   .object({
     what: z.enum(TEST_NOT_REACHED).openapi({
-      description: "`notice_resolve`: a notice taken back. `make…`: a file, a wiki page or a task, by `kind`",
+      description:
+        "`notice_resolve`: a notice taken back. `hand_off`: a page of its browser, left to a person. `make…`: a file, a wiki page or a task, by `kind`",
     }),
     at: z.date(),
     kind: z.enum(["files", "pages", "tasks"]).nullable(),
@@ -312,6 +313,22 @@ const Execution = z
       count: z.number().int(),
       notDone: z.number().int().openapi({ description: "Those that aren't plainly done" }),
     }),
+    browsers: z
+      .array(
+        z.object({
+          id: z.uuid(),
+          computer: z.string(),
+          openedAt: z.date(),
+          held: z.enum(["waiting", "person", "agent"]).nullable().openapi({
+            description: "Who has it in place of the app's code. `waiting`: somebody was asked, and nobody came yet",
+          }),
+          waitsFor: z.enum(["person", "agent"]).nullable().openapi({ description: "Whom, while it is `waiting`" }),
+          heldBy: z.string().nullable().openapi({ description: "The name of who has it, where you may know it" }),
+          heldAt: z.date().nullable(),
+        }),
+      )
+      .openapi({ description: "The browsers it has open" }),
+    watch: z.boolean().openapi({ description: "You may see what those browsers show (`…/visits/{visit}/look`)" }),
     acts: z
       .object({
         cancel: z.boolean(),
@@ -327,12 +344,13 @@ const StepLine = {
   name: z
     .string()
     .nullable()
-    .openapi({ description: "`null`: a wait for another execution to end, or for an agent's answer" }),
+    .openapi({ description: "`null`: a wait for another execution to end, an agent's answer, or a person" }),
   nth: z.number().int().openapi({ description: "How many of its name came before it" }),
   state: z.enum(["running", "queued", "again", "sleeping", "waiting", "done", "failed", "left"]).openapi({
     description: "`again`: it failed and is tried again from `dueAt` on. `left`: the execution ended without it.",
   }),
   forAgent: z.boolean().openapi({ description: "It waits for an agent's answer" }),
+  forPerson: z.boolean().openapi({ description: "It waits for a person to come to a page of its browser" }),
   aside: z.boolean().openapi({ description: "A retry took back what brought the execution to it" }),
   tries: z.number().int(),
   dueAt: z.date().nullable(),
@@ -370,7 +388,7 @@ const Step = z
             .openapi({ description: "`waiting`: in line, for the agent works on others of the app's first" }),
           why: z
             .enum([
-              ...(["answer_does_not_fit", "no_answer", "run_failed", "confidential"] as const),
+              ...(["answer_does_not_fit", "no_answer", "run_failed", "confidential", "visit_expired"] as const),
               ...(["person", "timed_out", "cancelled", "ended", "archived"] as const),
             ])
             .nullable()

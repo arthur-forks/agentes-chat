@@ -69,6 +69,11 @@ export type Need = AgentNeed | ChannelNeed | PersonNeed | BrowserNeed | FolderNe
 /** Work given to an agent. The body of the Durable function whose Step made it waits for its answer with `step.waitFor`. */
 export interface Assignment<A> {
   assignment: string;
+  /**
+   * The page the agent works on, to `resume` once it ended. Repeated by the Step it is the first one still, whichever page
+   * that try opened.
+   */
+  visit?: string;
   /** Never there: it carries the answer's type. */
   answers?: A;
 }
@@ -91,6 +96,11 @@ export interface WorkGiven {
    * agent on a plan costs nothing by the call: its plan's own limits hold, and this one doesn't.
    */
   maxCostUsd?: number;
+  /**
+   * The handle of a browser this app kept open (`keep`). The agent works on that very page, on this browser's sites alone, and
+   * the app's code has it again once the work ended. It types a field of the browser's account without seeing it.
+   */
+  visit?: string;
 }
 export interface AgentHandle {
   /** Only in a Step. Repeated by the Step, it is still one Assignment. Without an `answer`, the agent answers in text. */
@@ -207,8 +217,9 @@ export interface ChannelHandle {
     changes(since: string): Promise<Changes<ChannelTask>>;
   };
 }
+/** `need.person` asks somebody to come to a page of the app's browser (`Visit.handTo`). */
 export interface PersonHandle {
-  readonly id: string;
+  readonly id: NotServedYet;
 }
 export interface FolderHandle {
   /** The files that everyone in the workspace sees, in its folders too, and the ones a person shared with the app. */
@@ -282,7 +293,26 @@ export interface Visit {
   download(from: Target | { url: string }, options?: { path?: string; timeout?: Duration }): Promise<FileRef>;
   /** Puts the app's file at `path` in a field of the page that takes files, or in the one its label is for. */
   upload(target: Target, path: string): Promise<void>;
-  handTo: NotServedYet;
+  /**
+   * Asks a person to come to this page and do what only a person can, such as a captcha: `need` is a channel the app posts
+   * in, whose members may come, or a person. `doing` tells them what, in their language. The browser stays open, for at most 24
+   * hours, and the Step's work in it ends here. Hand back what this answers: the body waits for it with `step.waitFor`, and a
+   * later Step goes on with `resume(visit)`.
+   */
+  handTo(need: string, options: { doing: string }): Promise<HandOff>;
+}
+/** A page that waits for a person. */
+export interface HandOff {
+  handOff: string;
+  /** What `resume` takes, once they are done or gave up. */
+  visit: string;
+}
+/**
+ * How it ended. `done`: they finished, and `given_up`: they couldn't. The browser is the app's again in both. In time nobody
+ * came, or whoever did went away, for `out_of_time`. `stopped`: the browser ended under it. In these two it is closed.
+ */
+export interface HandOffOutcome {
+  status: "done" | "given_up" | "out_of_time" | "stopped";
 }
 /** A browser on the computer that whoever approved the app chose, for a Step of a Durable function. */
 export interface BrowserHandle {
@@ -493,6 +523,12 @@ export interface StepOptions {
   retries?: { limit: number; delay?: Duration; backoff?: "constant" | "linear" | "exponential" };
   /** 5 minutes by default, 30 at most. */
   timeout?: Duration;
+  /**
+   * For a Step that works in a browser: once it failed for good, the page it was on goes to the agent of the Need `to`, with
+   * the error, a picture of the page and `doing`, what the Step does there. It fails all the same: the `PlatformError` the
+   * body catches has `handedTo`, to wait for and to `resume`.
+   */
+  failure?: { to: string; doing: string };
 }
 export interface StepCtx extends Ctx {
   /** `key` is the same on every attempt: send it to an outside service, so that it ignores a repeat. */
@@ -505,6 +541,8 @@ export interface Step {
   do<T>(name: string, options: StepOptions, run: (ctx: StepCtx) => Promise<T> | T): Promise<T>;
   sleep(name: string, duration: Duration): Promise<void>;
   sleepUntil(name: string, date: Date | string): Promise<void>;
+  /** How a page that was handed to a person ended. In no time given, that is 24 hours after it was. */
+  waitFor(what: HandOff, options?: { timeout?: Duration }): Promise<HandOffOutcome>;
   /** Null once the time is up. */
   waitFor<A>(what: Assignment<A>, options?: { timeout?: Duration }): Promise<Outcome<A> | null>;
   /** The end of an execution a Step started. */

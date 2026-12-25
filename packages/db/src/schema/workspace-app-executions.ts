@@ -47,6 +47,8 @@ export interface WorkspaceAppStepError {
   reason?: string;
   appCode?: string;
   message?: string;
+  /** The work of an agent that goes on in the page the Step failed on, and that page's handle (ADR 0411 §10). */
+  handedTo?: { assignment: string; visit: string };
   /** The Version whose code threw it: `message` names places of what was built of it, until somebody reads it. */
   builtAs?: string;
 }
@@ -182,6 +184,8 @@ export type WorkspaceAppStepState = "open" | "done" | "failed" | "left";
 export interface WorkspaceAppStepOptions {
   retries: { limit: number; delayMs: number; backoff: "constant" | "linear" | "exponential" };
   timeoutMs: number;
+  /** The Need of the agent that the page it fails on goes to, and what the Step does there, in the app's words. */
+  failure?: { to: string; doing: string };
 }
 /** One try of a Step: how it ended, and whether it counts against its retries. */
 export interface WorkspaceAppStepTry {
@@ -225,6 +229,8 @@ export const workspaceAppExecutionSteps = pgTable(
     waitsFor: uuid(),
     /** The work an agent was given, whose answer it waits for (`workspace_app_assignments`). */
     waitsForAssignment: uuid(),
+    /** The person asked to come to a browser of its, how that ends (`workspace_app_hand_offs`). */
+    waitsForHandOff: uuid(),
     /** A Step's result, or what a wait was sent. */
     result: text(),
     error: jsonb().$type<WorkspaceAppStepError>(),
@@ -254,6 +260,9 @@ export const workspaceAppExecutionSteps = pgTable(
     index("workspace_app_execution_steps_waits_for_assignment")
       .on(t.waitsForAssignment)
       .where(sql`${t.state} = 'open' and ${t.waitsForAssignment} is not null`),
+    index("workspace_app_execution_steps_waits_for_hand_off")
+      .on(t.waitsForHandOff)
+      .where(sql`${t.state} = 'open' and ${t.waitsForHandOff} is not null`),
     index("workspace_app_execution_steps_org").on(t.orgId),
   ],
 );

@@ -20304,7 +20304,12 @@
         "browserDeclined": "未允许工作区应用 {{app}} 在浏览器中打开 {{host}}",
         "browserTakenBack": "不再允许工作区应用 {{app}} 在浏览器中打开 {{host}}",
         "profilesDeleted": "删除了 {{app}} 在 {{computer}} 上的浏览器配置文件",
-        "browserOpened": "在 {{computer}} 上为 {{host}} 打开了浏览器"
+        "browserOpened": "在 {{computer}} 上为 {{host}} 打开了浏览器",
+        "personRequested": "请求允许工作区应用 {{app}} 叫 {{who}} 到它的浏览器",
+        "personApproved": "允许工作区应用 {{app}} 叫 {{who}} 到它的浏览器",
+        "personDeclined": "未允许工作区应用 {{app}} 叫 {{who}} 到它的浏览器",
+        "personTakenBack": "不再允许工作区应用 {{app}} 叫 {{who}} 到它的浏览器",
+        "browserTaken": "接管了工作区应用 {{app}} 在 {{computer}} 上的浏览器"
       },
       "workspaceAppFile": {
         "shared": "将 {{file}} 共享给工作区应用 {{app}}",
@@ -28509,6 +28514,15 @@
       "olderLog": "显示更早的行",
       "all": "它的所有 Listener"
     },
+    "handOff": {
+      "title": "{{name}} 的浏览器需要有人操作",
+      "done": "{{name}} 于 {{time}} 完成",
+      "gaveUp": "{{name}} 于 {{time}} 放弃",
+      "missed": "没有人及时处理。",
+      "closed": "浏览器已关闭，不再需要任何人。",
+      "since": "{{name}} 自 {{time}} 起控制",
+      "typed": "应用输入的内容保持隐藏，任何人都无法更改。"
+    },
     "sockets": {
       "open": "打开的连接",
       "closed": "已关闭的连接",
@@ -28735,6 +28749,7 @@
         "nth": "{{name}}（{{nth}}）",
         "waitsFor": "另一个执行的结束",
         "waitsForAgent": "智能体的回答",
+        "waitsForPerson": "有人操作它的浏览器",
         "work": {
           "unfit": "它的回答不符合应用的要求",
           "confidential": "它读取了机密内容，所以应用什么也收不到",
@@ -29002,6 +29017,9 @@
       "agent": "它可以把工作交给一个智能体，用于{{label}}",
       "agentLine": "智能体读取应用写的内容，并提交一个回答。由管理智能体的人来开启。",
       "pickAgent": "选择智能体",
+      "person": "它可以为 {{label}} 叫一个人到它的浏览器",
+      "personLine": "此人可以看到并使用页面，直到完成。应用输入的内容保持隐藏。",
+      "pickPerson": "选择一个人",
       "browser": "它可以在一台电脑的浏览器中打开 {{hosts}}",
       "browserLine": "这是一个完整的浏览器。只检查页面本身的地址。",
       "browserOff": "电脑的主人不允许任何应用在上面打开浏览器。",
@@ -29135,6 +29153,8 @@
           "post_delete": "已删除的消息",
           "notice": "通知",
           "notice_resolve": "已处理的通知",
+          "hand_off": "需要有人操作的浏览器",
+          "handOffIn": "需要有人操作的浏览器（在 {{place}} 中请求）",
           "files": {
             "make": "新文件",
             "make_change": "修改过的文件",

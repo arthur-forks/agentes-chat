@@ -23,6 +23,7 @@ import {
   tryRows,
 } from "@agenteschat/client/lib/workspace-app-activity";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
+import { heldLine } from "@agenteschat/client/lib/workspace-app-hand-offs";
 import { managedAppNamed } from "@agenteschat/client/lib/workspace-app-manage";
 import { appActs, appStandingLine } from "@agenteschat/client/lib/workspace-app-states";
 import { useState } from "react";
@@ -45,7 +46,7 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
-import { appExecutionHref, appPageHref, appTestHref } from "../links/logic";
+import { appExecutionHref, appPageHref, appTestHref, appWatchHref } from "../links/logic";
 import { Gap, SettingsPage } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
@@ -93,7 +94,20 @@ export function AppExecutionScreen({ app, id }: { app: string; id: string }) {
 
 function Head({ execution }: { execution: WorkspaceAppExecution }) {
   const { t, i18n } = useTranslation();
-  const { app, state, version, readsAll, link, input, result, log, isTest, notReached } = execution;
+  const {
+    app,
+    state,
+    version,
+    readsAll,
+    link,
+    input,
+    result,
+    log,
+    isTest,
+    notReached,
+    browsers = [],
+    watch,
+  } = execution;
   const halted = haltedNotice(t, i18n.language, execution);
   const said = (key: "input" | "result" | "log") => t(`workspaceApps.activity.execution.${key}`);
   const texts = [
@@ -154,6 +168,34 @@ function Head({ execution }: { execution: WorkspaceAppExecution }) {
           />
         ) : null}
       </GroupedList>
+      {browsers.length > 0 ? (
+        <>
+          <GroupedHeader>{t("browser.title")}</GroupedHeader>
+          <GroupedList>
+            {browsers.map((one) => {
+              const line = heldLine(t, i18n.language, one);
+              const see = t("browser.card.watch");
+              return (
+                <GroupedRow
+                  key={one.id}
+                  label={one.computer}
+                  labelLines={0}
+                  {...(line ? { sub: line, subLines: 0 } : {})}
+                  {...(watch
+                    ? {
+                        action: {
+                          label: see,
+                          said: `${see}: ${one.computer}`,
+                          onPress: () => router.push(appWatchHref(app.handle, execution.id, one.id)),
+                        },
+                      }
+                    : {})}
+                />
+              );
+            })}
+          </GroupedList>
+        </>
+      ) : null}
       {texts.map(({ key, title, ...text }) => (
         <View key={key}>
           <GroupedHeader>{title}</GroupedHeader>

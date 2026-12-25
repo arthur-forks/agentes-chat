@@ -11,7 +11,7 @@ import type { AppRef } from "../database";
 import { actsSql } from "../standing";
 import { endCancelled } from "./cancel";
 import { afterwards } from "./decide";
-import { tellAnswers, tellEnds, withExecution } from "./events";
+import { tellAnswers, tellEnds, tellHandOffs, withExecution } from "./events";
 import { forgetExecutions } from "./forget";
 import { cancelForgotten, sweepHalted, tellOfHalted } from "./halted";
 import { appsInLine, feedLine, freePlaces } from "./line";
@@ -173,6 +173,7 @@ export function createAppExecutions(deps: AppExecutionDeps): AppExecutions {
       await freePlaces(deps, now);
       await tellEnds(deps);
       await tellAnswers(deps);
+      await tellHandOffs(deps);
       await haltOld(now);
       for (const { app, cancelled } of await cancelForgotten(deps, now)) await afterwards(deps, app, cancelled);
       await sweepHalted(deps, now);

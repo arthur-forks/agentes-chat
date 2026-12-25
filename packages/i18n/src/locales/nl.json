@@ -21022,7 +21022,12 @@
         "browserDeclined": "Niet toegestaan dat de werkruimte-app {{app}} {{host}} in een browser opent",
         "browserTakenBack": "De werkruimte-app {{app}} mag {{host}} niet meer in een browser openen",
         "profilesDeleted": "Browserprofielen van {{app}} op {{computer}} verwijderd",
-        "browserOpened": "Heeft op {{computer}} een browser geopend voor {{host}}"
+        "browserOpened": "Heeft op {{computer}} een browser geopend voor {{host}}",
+        "personRequested": "Heeft gevraagd of de werkruimte-app {{app}} {{who}} naar zijn browser mag roepen",
+        "personApproved": "Heeft de werkruimte-app {{app}} toegestaan {{who}} naar zijn browser te roepen",
+        "personDeclined": "Heeft de werkruimte-app {{app}} niet toegestaan {{who}} naar zijn browser te roepen",
+        "personTakenBack": "Staat de werkruimte-app {{app}} niet meer toe {{who}} naar zijn browser te roepen",
+        "browserTaken": "Heeft een browser van de werkruimte-app {{app}} op {{computer}} overgenomen"
       },
       "workspaceAppFile": {
         "shared": "{{file}} gedeeld met de werkruimte-app {{app}}",
@@ -29391,6 +29396,15 @@
       "olderLog": "Oudere regels tonen",
       "all": "Al zijn Listeners"
     },
+    "handOff": {
+      "title": "{{name}} heeft iemand nodig in de browser",
+      "done": "Gedaan door {{name}} om {{time}}",
+      "gaveUp": "{{name}} gaf het op om {{time}}",
+      "missed": "Niemand deed het op tijd.",
+      "closed": "De browser is gesloten, dus er is niemand meer nodig.",
+      "since": "In handen van {{name}} sinds {{time}}",
+      "typed": "Wat de app heeft getypt blijft verborgen en niemand kan het wijzigen."
+    },
     "sockets": {
       "open": "Open verbindingen",
       "closed": "Gesloten verbindingen",
@@ -29633,6 +29647,7 @@
         "nth": "{{name}} ({{nth}})",
         "waitsFor": "Het einde van een andere uitvoering",
         "waitsForAgent": "Het antwoord van een agent",
+        "waitsForPerson": "Iemand in zijn browser",
         "work": {
           "unfit": "Het antwoord paste niet bij wat de app vroeg",
           "confidential": "De agent las iets vertrouwelijks, dus de app krijgt niets",
@@ -29913,6 +29928,9 @@
       "agent": "Hij kan een agent werk geven voor {{label}}",
       "agentLine": "De agent leest wat de app schrijft en levert één antwoord in. Wie de agent beheert, zet dit aan.",
       "pickAgent": "Kies een agent",
+      "person": "De app kan iemand naar zijn browser roepen voor {{label}}",
+      "personLine": "Diegene ziet de pagina en gebruikt die tot het klaar is. Wat de app heeft getypt blijft verborgen.",
+      "pickPerson": "Kies een persoon",
       "browser": "Hij kan {{hosts}} openen in een browser op een computer",
       "browserLine": "Het is een volledige browser. Alleen het adres van de pagina zelf wordt gecontroleerd.",
       "browserOff": "De eigenaar van de computer laat geen app daar een browser openen.",
@@ -30051,6 +30069,8 @@
           "post_delete": "Verwijderd bericht",
           "notice": "Melding",
           "notice_resolve": "Afgehandelde melding",
+          "hand_off": "Browser heeft iemand nodig",
+          "handOffIn": "Browser heeft iemand nodig, gevraagd in {{place}}",
           "files": {
             "make": "Nieuw bestand",
             "make_change": "Gewijzigd bestand",

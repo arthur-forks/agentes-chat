@@ -72,6 +72,15 @@ export * from "./download";
 export * from "./executions";
 export { AppFilesLostError, checkAppFiles, sweepLostAppFiles } from "./files";
 export { type BuildingGuide, buildingGuide, readBuildingGuide } from "./guide";
+export {
+  type AppHandOffs,
+  createAppHandOffs,
+  HAND_OFF_JOB,
+  type HandOffAsking,
+  type HandOffPage,
+  type HandOffShown,
+  type HandOffState,
+} from "./hand-offs";
 export { inSourceOf } from "./in-source";
 export * from "./list";
 export * from "./listeners";
@@ -155,6 +164,7 @@ export {
   viewReads,
 } from "./views/read";
 export { forgetViewReads } from "./views/reads";
+export { createPageToolSource } from "./visits/agent-tools";
 export {
   type AppOnComputer,
   appsOnComputer,
@@ -162,6 +172,7 @@ export {
   browserComputers,
   type NoAppsWhy,
 } from "./visits/bind";
+export { type AgentPages, PageRefusal } from "./visits/by-agent";
 export { takeVisitPart } from "./visits/files";
 export { type AppProfiles, appProfilesOn, deleteAppProfiles } from "./visits/kept";
 export { type AppVisits, createAppVisits } from "./visits/service";

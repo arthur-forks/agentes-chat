@@ -2,7 +2,19 @@ import type { AppFolderReply, AppFolderRequest } from "./app-folder";
 import type { MergeDone } from "./command-policy";
 import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout";
 import type { PageLook, PageLookRequest, PageLookState } from "./page-look";
-import type { VisitAnswer, VisitCommand, VisitFileTo, VisitOpened, VisitProfile } from "./visits";
+import type {
+  VisitAnswer,
+  VisitCommand,
+  VisitDrive,
+  VisitDriven,
+  VisitFileTo,
+  VisitHanded,
+  VisitHeld,
+  VisitHolder,
+  VisitOpened,
+  VisitProfile,
+  VisitSeen,
+} from "./visits";
 /**
  * The wire protocol between our server and the runner on a connected
  * computer (ADR 0025). JSON text frames over one WebSocket the runner opens
@@ -11,7 +23,7 @@ import type { VisitAnswer, VisitCommand, VisitFileTo, VisitOpened, VisitProfile 
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 130;
+export const MACHINE_PROTOCOL_VERSION = 131;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -1190,10 +1202,15 @@ export const VISITS_PROTOCOL = 128;
 export const APP_FOLDER_PROTOCOL = 129;
 /**
  * From this protocol on (ADR 0412 §6, §11): the builder of a Workspace app sees its page. `browser.look`, a page of the
- * server's own in a browser that nobody is signed in to, and the verb `look` of a Visit in a test. The server asks no older
- * runner, and tells the agent that its computer needs an update.
+ * server's own in a browser that nobody is signed in to. The server asks no older runner, and tells the agent that its
+ * computer needs an update.
  */
 export const APP_LOOK_PROTOCOL = 130;
+/**
+ * `visit.hold`, `visit.look`, `visit.hand` and `visit.drive`: a Visit's browser is handed to a person or an agent, or looked
+ * at (ADR 0411 §10). An older runner opens Visits still, and none of them can be handed over or seen.
+ */
+export const VISIT_HANDS_PROTOCOL = 131;
 /** A form summary's bounds: its fields, its submit controls and one label, in characters. */
 export const CAPTCHA_FORM_LIMITS = { fields: 24, submits: 8, label: 120 } as const;
 /** The most UTF-8 bytes one serialized CAPTCHA challenge takes. */
@@ -4503,6 +4520,14 @@ export type MachineRequest = (
   | { op: "visit.send"; visit: string; file: string; to?: VisitFileTo }
   /** `VISITS_PROTOCOL`: closes it, whatever it is doing. */
   | { op: "visit.close"; visit: string }
+  /** `VISIT_HANDS_PROTOCOL`: who has its browser from now on. Asked again it says whether that is there still. */
+  | { op: "visit.hold"; visit: string; by: VisitHolder }
+  /** `VISIT_HANDS_PROTOCOL`: what its page shows, once it is another picture than `not`. `words`: its text too. */
+  | { op: "visit.look"; visit: string; not?: string; words?: true }
+  /** `VISIT_HANDS_PROTOCOL`: what a person who has it does, or a step back in its page's history. */
+  | { op: "visit.hand"; visit: string; events: BrowserInputEvent[]; back?: true }
+  /** `VISIT_HANDS_PROTOCOL`: one thing an agent who has it does or reads. The runner reads it anew (`readVisitDrive`). */
+  | { op: "visit.drive"; visit: string; drive: VisitDrive }
   /** `VISITS_PROTOCOL`: a one-use key for a value that is typed in this Visit (`VisitSecretCommand`). */
   | { op: "visit.key"; visit: string }
   /** `VISITS_PROTOCOL`: the profiles an app keeps here, the last used first. */
@@ -4687,6 +4712,10 @@ export const MACHINE_OPS: readonly MachineOp[] = [
   "visit.do",
   "visit.send",
   "visit.close",
+  "visit.hold",
+  "visit.look",
+  "visit.hand",
+  "visit.drive",
   "visit.key",
   "visit.profiles",
   "visit.profile.delete",
@@ -4883,6 +4912,10 @@ export interface MachineReplies {
   "visit.send": { sent: boolean };
   /** False: there was none. */
   "visit.close": { closed: boolean };
+  "visit.hold": VisitHeld;
+  "visit.look": VisitSeen;
+  "visit.hand": VisitHanded;
+  "visit.drive": VisitDriven;
   "visit.key": { vaultKey: { keyId: string; publicKey: string; expiresAt: string } };
   "visit.profiles": { profiles: VisitProfile[] };
   /** False: there was none. */

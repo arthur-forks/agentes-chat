@@ -1,7 +1,17 @@
 import { readdirSync } from "node:fs";
 import { APP_WORKER_IDLE_MS } from "@agenteschat/adapters/app-guards";
 import type { MachineReplies, MachineRequest } from "@agenteschat/adapters/machine-protocol";
-import type { VisitAnswer, VisitEnd, VisitOpened } from "@agenteschat/adapters/visits";
+import {
+  VISIT_HOLDERS,
+  type VisitAnswer,
+  type VisitDriven,
+  type VisitEnd,
+  type VisitHanded,
+  type VisitHeld,
+  type VisitHolder,
+  type VisitOpened,
+  type VisitSeen,
+} from "@agenteschat/adapters/visits";
 import { type AgentUser, agentHome, isAppUser } from "./agent-users";
 import { RunnerError } from "./errors";
 import type { Supervisor } from "./supervisor";
@@ -35,6 +45,8 @@ interface Held {
   isUp: boolean;
   asked: number;
   lastUsed: number;
+  /** Who has it in place of its app's code: root knows it for which one goes first, and nothing of what they do. */
+  held?: { by: VisitHolder };
 }
 
 export interface SystemVisitsOptions {
@@ -142,6 +154,41 @@ export class SystemVisits implements VisitsHere {
     );
   }
 
+  async hold({ visit: id, by }: Asked): Promise<VisitHeld> {
+    const its = typeof id === "string" ? this.live.get(id) : undefined;
+    if (!its?.isUp) return this.ended.held(String(id));
+    const gone = () => this.ended.held(its.id);
+    const answer = await this.asks(its, () => this.ask(its.app, "visit.hold", { visit: id, by }), gone);
+    const held = VISIT_HOLDERS.find((one) => one === by);
+    if ("held" in answer && answer.held && held) its.held = held === "code" ? undefined : { by: held };
+    return answer;
+  }
+  look = ({ visit, not, words }: Asked) => this.toOpen<VisitSeen>(visit, "visit.look", { not, words });
+  hand = ({ visit, events, back }: Asked) => this.toOpen<VisitHanded>(visit, "visit.hand", { events, back });
+  drive = ({ visit, drive }: Asked) => this.toOpen<VisitDriven>(visit, "visit.drive", { drive });
+  private async toOpen<T>(
+    id: unknown,
+    op: "visit.look" | "visit.hand" | "visit.drive",
+    rest: Asked,
+  ): Promise<T | { gone: true }> {
+    const its = typeof id === "string" ? this.live.get(id) : undefined;
+    if (!its?.isUp) return { gone: true };
+    return this.asks<T | { gone: true }>(
+      its,
+      () => this.ask(its.app, op, { visit: id, ...rest }),
+      () => ({ gone: true }),
+    );
+  }
+  /** `gone`: its worker ended under it, and its browser with it. */
+  private async asks<T>(held: Held, asks: () => Promise<unknown>, gone: () => T): Promise<T> {
+    try {
+      return (await asks()) as T;
+    } catch (error) {
+      if (!this.live.has(held.id)) return gone();
+      throw error;
+    }
+  }
+
   /** The file goes from the app's worker through root, which alone has the token (`Supervisor`). */
   async send({ visit: id, file, to }: Asked): Promise<{ sent: boolean }> {
     const held = typeof id === "string" ? this.live.get(id) : undefined;
@@ -154,14 +201,11 @@ export class SystemVisits implements VisitsHere {
     );
   }
 
-  /** Asks something of an open one, which isn't idle meanwhile. `gone`: its worker ended under it, and its browser with it. */
+  /** The same of an open one that isn't idle meanwhile. */
   private async of<T>(held: Held, asks: () => Promise<T>, gone: () => T): Promise<T> {
     held.asked++;
     try {
-      return await asks();
-    } catch (error) {
-      if (!this.live.has(held.id)) return gone();
-      throw error;
+      return await this.asks(held, asks, gone);
     } finally {
       held.asked--;
       held.lastUsed = this.now();

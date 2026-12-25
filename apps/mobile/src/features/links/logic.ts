@@ -35,6 +35,8 @@ export const IMPROVEMENTS_HREF = APP_PAGES.proposals.phone;
 export type AppHref =
   | `/chat/${string}`
   | `/app-request/${string}`
+  | `/app-hand-off/${string}`
+  | `/app-watch/${string}`
   | `/app-access/${string}`
   | `/app-account/${string}`
   | `/app-lend/${string}`
@@ -260,6 +262,10 @@ export function pushAsNotification(p: PushPayload): Pick<AppNotification, "kind"
 /** What a Workspace app asks to reach (ADR 0401); `skill`, one of the App skills that come with it. */
 export const appRequestHref = (id: string, skill?: string): AppHref =>
   `/app-request/${encodeURIComponent(id)}${skill ? `?skill=${encodeURIComponent(skill)}` : ""}`;
+/** A page of an app's browser that waits for a person (ADR 0411 §10), and one of its browsers, view only. */
+export const appHandOffHref = (id: string): AppHref => `/app-hand-off/${encodeURIComponent(id)}`;
+export const appWatchHref = (app: string, execution: string, visit: string): AppHref =>
+  `/app-watch/${[app, execution, visit].map(encodeURIComponent).join("/")}`;
 /** An app's Versions, one of them, or a part of that one: what `live`, `told`, `packages` and `source` show, or a file. */
 export function appVersionHref(
   app: string,
@@ -519,6 +525,8 @@ export function notificationHref(
   if (n.kind === "join_request") return "/join-requests";
   // What a Workspace app asks to reach (ADR 0401), and how it was answered.
   if (isAppRequestNotice(n.kind)) return isSafeId(s.requestId) ? appRequestHref(s.requestId) : null;
+  // A page of an app's browser that waits for a person.
+  if (n.kind === "workspace_app_hand_off") return isSafeId(s.handoffId) ? appHandOffHref(s.handoffId) : null;
   // What an app tells people itself (ADR 0409 §11): the page it names. Several of one app's open to their list, and so
   // does one of an app that isn't open to me: its words are all there is.
   if (isAppNotice(n)) {

@@ -4,6 +4,7 @@ import type { AppLocale } from "@agenteschat/i18n/locale";
 import type { PlanModel } from "@agenteschat/providers/plans";
 import type { PackageCard, PackageChoices, PackageDetails } from "@agenteschat/tokens/agent-package";
 import type { DriveLinkMinutes } from "@agenteschat/tokens/files";
+import type { BrowserInputEvent } from "../browser/live";
 import type { CallsApi } from "../calls/api";
 import type { CodeApi } from "../code/api";
 import type { DashboardsApi } from "../dashboards/api";
@@ -501,6 +502,7 @@ import type {
   WorkspaceAppAccountOfKeyForm,
   WorkspaceAppActivity,
   WorkspaceAppAddedFile,
+  WorkspaceAppBrowserSeen,
   WorkspaceAppCallsDecision,
   WorkspaceAppComputer,
   WorkspaceAppConnector,
@@ -515,6 +517,7 @@ import type {
   WorkspaceAppFileAbout,
   WorkspaceAppFirings,
   WorkspaceAppFolders,
+  WorkspaceAppHandOffPage,
   WorkspaceAppLent,
   WorkspaceAppList,
   WorkspaceAppListener,
@@ -2056,6 +2059,22 @@ export interface ApiClient {
       app: string,
       asked: { kind?: WorkspaceAppViewReadKind; search?: string; after?: string },
     ): Promise<WorkspaceAppViewReads>;
+    /** A page of an app's browser that waits for me, or that I took (ADR 0411 §10). */
+    handOff(orgId: string, id: string): Promise<WorkspaceAppHandOffPage>;
+    takeHandOff(orgId: string, id: string): Promise<WorkspaceAppHandOffPage>;
+    /** I go, and it waits for somebody again. */
+    leaveHandOff(orgId: string, id: string): Promise<WorkspaceAppHandOffPage>;
+    endHandOff(orgId: string, id: string, how: "done" | "given_up"): Promise<WorkspaceAppHandOffPage>;
+    /** What it shows while I have control, once it is another picture than `not`. */
+    lookAtHandOff(orgId: string, id: string, not?: string): Promise<WorkspaceAppBrowserSeen>;
+    /** My presses and keys there. `kept`: some would have changed what the app typed, and did nothing. */
+    pressOnHandOff(
+      orgId: string,
+      id: string,
+      does: { events: BrowserInputEvent[]; back?: true },
+    ): Promise<{ kept: boolean }>;
+    /** What an app's browser shows, for whoever may watch it. */
+    lookAtVisit(orgId: string, app: string, visit: string, not?: string): Promise<WorkspaceAppBrowserSeen>;
     /** The computers an app's browser may run on, for whoever manages the workspace's apps. */
     computers(orgId: string): Promise<WorkspaceAppComputer[]>;
     /** The apps whose browsers run on a computer. */

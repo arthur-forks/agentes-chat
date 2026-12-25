@@ -238,6 +238,7 @@ import { micShown, ownText, voiceOf } from "@agenteschat/client/lib/voice";
 import { type ConversationWait, waitingOpen } from "@agenteschat/client/lib/waiting";
 import { barApp, barStep, makingImage, splitCanceled, type ToolLine } from "@agenteschat/client/lib/work";
 import { CodeConversation, useShowsWork } from "@agenteschat/client/lib/work-context";
+import { appHandOffOf } from "@agenteschat/client/lib/workspace-app-hand-offs";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
 import {
   AffixInput,
@@ -547,6 +548,7 @@ import { renderWikiLink } from "@/components/WikiLinks";
 import { BarPhrase, BarStep, ConsultClock, TypingMark } from "@/components/WorkingLine";
 import { WorkspaceAppCards } from "@/components/WorkspaceAppCards";
 import { ReplyWidgets } from "@/components/widgets/ReplyWidgets";
+import { HandOffCard } from "@/components/workspace-app/hand-offs/HandOffCard";
 import { isPosted, PostedAppPage, PostedAppTags, plainHandle } from "@/components/workspace-app/PostedApp";
 import { useChannelSearch } from "@/hooks/useChannelSearch";
 import { type DraftStore, useComposerDraft, useDraftText } from "@/hooks/useComposerDraft";
@@ -5808,6 +5810,8 @@ export const TimelineMessage = memo(function TimelineMessage({
     : [];
   const question = isQuestion(meta.question) ? meta.question : null;
   const secretRequest = isSecretRequest(meta.secretRequest) ? meta.secretRequest : null;
+  // A page of a Workspace app's browser that waits for a person (ADR 0411 §10).
+  const handOff = m.author.type === "app" ? appHandOffOf(meta) : null;
   // The agent needs a person in its browser (ADR 0040): the request card.
   const browserHandoff = m.author.type === "agent" ? browserHandoffOf(meta) : null;
   // Where it browsed (`meta.browser`) and what it did on its desktop (`meta.desktop`): each card stays
@@ -5987,6 +5991,8 @@ export const TimelineMessage = memo(function TimelineMessage({
       !callRecording &&
       // A secret request's card names the key itself: its fallback text ("Theo asked for a key") is for pushes.
       !secretRequest &&
+      // Its card says what the page waits for.
+      !handOff &&
       !codingCard &&
       !issueWork &&
       !waitNotice &&
@@ -6468,6 +6474,7 @@ export const TimelineMessage = memo(function TimelineMessage({
               )}
               {m.author.type === "agent" && !m.local && <ReplyWidgets meta={m.meta} />}
               {m.author.type === "agent" && !m.local && <WorkspaceAppCards meta={m.meta} />}
+              {handOff && !m.local && <HandOffCard handOff={handOff} />}
               {!captioned && attachments}
               {isPosted(app) && <PostedAppPage app={app} />}
               {timeUnder && <MessageTimeUnder />}

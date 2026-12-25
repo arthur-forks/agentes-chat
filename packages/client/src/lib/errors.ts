@@ -157,6 +157,13 @@ const KNOWN = {
   "workspace_app.places_full": "errors.workspaceApps.placesFull",
   "workspace_app.no_such_place": "errors.workspaceApps.placeGone",
   "workspace_app.no_such_agent": "errors.said.changed",
+  "workspace_app.no_such_person": "errors.said.changed",
+  // A page of its browser that waits for a person (ADR 0411 §10).
+  "workspace_app.no_hand_off": "errors.said.gone",
+  "workspace_app.hand_off_over": "errors.said.alreadyDone",
+  "workspace_app.hand_off_taken": "browser.card.busy",
+  "workspace_app.no_visit": "errors.said.gone",
+  "workspace_app.computer_away": "errors.machine.offline",
   "workspace_app.level": "errors.said.changed",
   "workspace_app.no_such_share": "errors.said.input",
   "workspace_app.not_in_drive": "errors.workspaceApps.notInDrive",

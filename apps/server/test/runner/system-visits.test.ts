@@ -237,6 +237,26 @@ describe.skipIf(!canVisit)("Visits where each app is a user of its own", () => {
     expect(seen.join("")).not.toContain("correct-horse");
   });
 
+  test("whoever has the page instead of the code does it in the app's worker too", async () => {
+    const { ask, open } = computer();
+    const { visit, run } = await open();
+    await run({ verb: "goto", url: `${SHOP}/who` });
+    const hold = (by: string) => ask({ op: "visit.hold", visit, by });
+    const see = () => ask({ op: "visit.drive", visit, drive: { does: "see" } });
+    expect(await errorCode(see)).toBe("bad_request");
+    expect(await hold("agent")).toEqual({ held: true });
+    expect(await see()).toMatchObject({ screen: { url: `${SHOP}/who`, text: expect.stringContaining("nobody") } });
+    expect(await ask({ op: "visit.look", visit })).toMatchObject({ look: { host: "shop.example.com" } });
+    expect(await errorCode(() => ask({ op: "visit.hand", visit, events: [] }))).toBe("bad_request");
+    await hold("person");
+    expect(await ask({ op: "visit.hand", visit, events: [] })).toEqual({ did: true });
+    await ask({ op: "visit.close", visit });
+    expect(await see()).toEqual({ gone: true });
+    expect(await ask({ op: "visit.hand", visit, events: [] })).toEqual({ gone: true });
+    expect(await ask({ op: "visit.look", visit })).toEqual({ gone: true });
+    expect(await hold("code")).toEqual({ held: false });
+  });
+
   test("a file goes through root, which alone has the computer's token, and nothing of it stays", async () => {
     const { ask, open, homeOf, workersOf } = computer();
     const { visit, run } = await open();

@@ -7,6 +7,7 @@ import { canonicalJson } from "../tools/json-schema";
 import { type DeclaredAccount, isHeld, isOwn, readsField } from "./accounts/approved";
 import { declaredAgents } from "./assignments/approved";
 import { appToolName } from "./call";
+import { declaredPeople } from "./hand-offs/people";
 import { ANY_SITE, declaredHosts } from "./hosts";
 import { listenerOf } from "./listeners/approved";
 import { declaredMakes, type Makes } from "./made/approved";
@@ -33,7 +34,7 @@ export interface Turned<T> {
  * outside address it declares, approved or not, by its name, and null for any public site. `account`: an App account it
  * declares, approved or not, with the hosts its credential goes to and the fields the app's code reads. `webhook`: an App
  * webhook, with the methods it is called with and whether the platform checks who calls. `schedule`: when code of its own
- * runs by itself. `view`: it asks people for what they see. `listener`: code of its own that the server keeps running, and whether it runs once for each key. `agent`: one it gives work to. `browser`: one it drives, changed where its sites did. `place`: one of the workspace that it reads, by the name its code has for it. `makes`: a kind of thing it makes there.
+ * runs by itself. `view`: it asks people for what they see. `listener`: code of its own that the server keeps running, and whether it runs once for each key. `agent`: one it gives work to. `person`: one it may ask to come to a page. `browser`: one it drives, changed where its sites did. `place`: one of the workspace that it reads, by the name its code has for it. `makes`: a kind of thing it makes there.
  */
 export type AppVersionChange =
   | { what: "name" | "description" | "language"; from: string; to: string }
@@ -96,7 +97,7 @@ export type AppVersionChange =
   | { what: "listener"; change: "added" | "removed"; name: string; keyed: boolean }
   | { what: "listener"; change: "changed"; name: string; keyed: Turned<boolean> }
   | { what: "view"; change: "added" | "removed" }
-  | { what: "agent"; change: "added" | "removed"; name: string }
+  | { what: "agent" | "person"; change: "added" | "removed"; name: string }
   | { what: "browser"; change: "added" | "removed" | "changed"; name: string }
   /** `name`: which kind of thing it makes in the workspace. */
   | { what: "makes"; change: "added" | "removed"; name: Makes }
@@ -288,10 +289,12 @@ function viewChanges(from: Declaration, to: Declaration): AppVersionChange[] {
   return was === now ? [] : [{ what: "view", change: now ? "added" : "removed" }];
 }
 
-function agentChanges(from: Declaration, to: Declaration): AppVersionChange[] {
-  const [was, now] = [from, to].map((one) => declaredAgents(one).map(({ need }) => need)) as [string[], string[]];
+/** The agents it gives work to, or the people it may ask to come. */
+function someoneChanges(what: "agent" | "person", from: Declaration, to: Declaration): AppVersionChange[] {
+  const declared = what === "agent" ? declaredAgents : declaredPeople;
+  const [was, now] = [from, to].map((one) => declared(one).map(({ need }) => need)) as [string[], string[]];
   const only = (these: string[], those: string[], change: "added" | "removed") =>
-    these.filter((name) => !those.includes(name)).map((name) => ({ what: "agent" as const, change, name }));
+    these.filter((name) => !those.includes(name)).map((name) => ({ what, change, name }));
   return [...only(now, was, "added"), ...only(was, now, "removed")];
 }
 function browserChanges(from: Declaration, to: Declaration): AppVersionChange[] {
@@ -352,7 +355,8 @@ export function versionChanges(from: Compared, to: Compared): AppVersionChange[]
     ...listenerChanges(before, now),
     ...placeChanges(before, now),
     ...viewChanges(before, now),
-    ...agentChanges(before, now),
+    ...someoneChanges("agent", before, now),
+    ...someoneChanges("person", before, now),
     ...browserChanges(before, now),
     ...makesChanges(before, now),
     ...toolChanges(before, now),

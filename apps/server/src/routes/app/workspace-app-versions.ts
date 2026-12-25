@@ -152,6 +152,9 @@ export const AppVersionChanges = z
     z.object({ what: z.literal("agent"), change: z.enum(["added", "removed"]), name: z.string() }).openapi({
       description: "An agent it gives work to",
     }),
+    z.object({ what: z.literal("person"), change: z.enum(["added", "removed"]), name: z.string() }).openapi({
+      description: "A person it may ask to come to a page of a browser it drives",
+    }),
     z.object({ what: z.literal("view"), change: z.enum(["added", "removed"]) }).openapi({
       description: "Whether it asks people to let it read in their name",
     }),

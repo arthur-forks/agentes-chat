@@ -193,6 +193,7 @@ import { createFakeWiki } from "./fakes/wiki";
 import type { FakeAgentAppWork } from "./fakes/workspace-app-agents";
 import type { FakeAppComputers } from "./fakes/workspace-app-browsers";
 import type { FakeAppActivity } from "./fakes/workspace-app-executions";
+import type { FakeHandOffs } from "./fakes/workspace-app-hand-offs";
 import { createFakeAppPackages, type FakeAppPackage } from "./fakes/workspace-app-packages";
 import type { FakeAppPlaces } from "./fakes/workspace-app-places";
 import type { FakeAppVersions } from "./fakes/workspace-app-versions";
@@ -619,6 +620,8 @@ export interface FakeState {
   agentAppWork?: FakeAgentAppWork;
   /** The computers an app's browser may run on. */
   appComputers?: FakeAppComputers;
+  /** The pages of apps' browsers that wait for a person. */
+  appHandOffs?: FakeHandOffs;
   /** The Vault items I may have an app's account use. */
   accountItems?: WorkspaceAppAccountItem[];
   /** Signing in at the services of their accounts (ADR 0408 §6): the workspace's clients there, and how each ended. */
@@ -5948,6 +5951,7 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
         () => state.appsUsage ?? fakeAppsUsage(),
         () => state.agentAppWork ?? {},
         () => state.appComputers ?? {},
+        () => state.appHandOffs ?? {},
       ),
     },
     sandbox: createFakeSandbox(ctx, (method, ...args) => state.calls.push({ method, args }), machines),

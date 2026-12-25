@@ -27,11 +27,12 @@ there happens: a payment is charged, an email is sent, a row is deleted. No serv
   for their yes. Better, give the tool an input that harms nobody: the service's own test customer, or their own address.
 - Read the list of real calls in the answer, and tell the person of any that did something.
 - Work the app gives an agent is really done by that agent, whose brief says that it is a test. It uses AI, and what it
-  changes is changed.
+  changes is changed. A page lent with it, by `visit` or a Step's `failure`, is the test's own, on the real site.
 
 **Everything people would get is written down and given to nobody.** Posts, notifications, and the files, pages and tasks of
 `ctx.makes` come back in the answer with their content. The app's code goes on as if they had it: it gets
 an id, and may edit or delete what it "posted". Nobody answers it, so send the answer yourself with `run: "message"`.
+`handTo` asks nobody to come either: its wait hears `out_of_time` at once and the page closes, so you see that way through.
 
 What it reads of the workspace is the real thing, in the places a person gave the app.
 

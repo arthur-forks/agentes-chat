@@ -100,6 +100,7 @@ const NOTHING_APPROVED: ApprovedReach = {
   agents: [],
   makes: [],
   browsers: [],
+  people: [],
 };
 
 async function assertMayImport(db: Database, { orgId, userId, agentId }: Importing) {

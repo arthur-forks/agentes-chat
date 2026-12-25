@@ -19,6 +19,7 @@ import { appItself } from "../database/records";
 import { holdApp, keepReceipt, receiptOf } from "../executions/state";
 import { type Copy, keepCopies, withCopies } from "../posts/copies";
 import { addUse, dayOf } from "../usage/store";
+import type { LentPage } from "../visits/service";
 import { assignments, assignmentsMoved, given, isOpen, lockAgentLine, shares } from "./state";
 
 const { agents, workspaceApps } = schema;
@@ -40,6 +41,8 @@ export interface WorkAsked {
   /** The JSON Schema of the answer, as JSON. Null: the answer is text. */
   answerSchema: string | null;
   capNanoUsd: number | null;
+  /** The page it is done on, for `giveWork` to leave to the agent as it takes the work. */
+  page?: LentPage;
 }
 export interface Giving {
   /** The Step that gives it. */
@@ -126,10 +129,12 @@ export async function giveWork(deps: GiveDeps, asks: AppRef, work: WorkAsked, gi
         ...{ id, orgId: app.orgId, appId: app.id, executionId: giving.executionId, stepId: once.step },
         ...{ need: work.need, agentId: agent?.id ?? null, personUserId: giving.personId, brief: work.brief },
         ...{ answerSchema: work.answerSchema, capNanoUsd: work.capNanoUsd, createdAt: at },
+        visitId: takes ? work.page?.visit : undefined,
         files: lent.map((file, i) => ({ ...fileValue(file), id: takes ? copies[i]?.id : undefined })),
         ...(takes ? { state: "waiting" as const } : { state: "unavailable" as const, endedAt: at, isCleared: true }),
       });
       if (takes) await lend(tx, app, copies, roomId);
+      if (takes) await work.page?.leave(tx, at);
       await addUse(tx, [{ orgId: app.orgId, appId: app.id, day: dayOf(at), measure: "assignments", amount: 1 }]);
       if (takes) await assignmentsMoved(tx, [app]);
       await auditGiven(tx, app, agent, {

@@ -2,9 +2,11 @@
 import { afterAll, afterEach, beforeEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { and, eq, isNotNull, isNull, rowsOf, schema, sql } from "@agenteschat/db";
 import {
+  type AppVisits,
   appActivity,
   appExecutions,
   changeAppState,
+  createAppHandOffs,
   deleteWorkspaceApp,
   drainOutbox,
   getOperatorApp,
@@ -13,11 +15,14 @@ import {
   makeVersionLive,
   managedApps,
   sweepTests,
+  type ToolSource,
 } from "../src/index";
-import { agentAtWork, handIn } from "./assignments-app";
+import { profileDigest } from "../src/workspace-apps/visits/profiles";
+import { agentAtWork, handIn, use } from "./assignments-app";
 import { workOffDeletion } from "./deletion-work";
 import { DAY, executionsSandbox, MINUTE } from "./executions-app";
 import { addMember } from "./fixtures";
+import { pageTools } from "./page-agents-app";
 import { file as placed } from "./places-app";
 import { answered, code, everything, outsideService, type TestedApp, testedApp } from "./tested-app";
 
@@ -28,6 +33,8 @@ const SIGNS_IN = code(
 );
 const KEEPS = code(`await ctx.sql.exec("insert into notes (what) values ('x')"); await ctx.files.write("a.txt", "x");
     await ctx.needs.desk.post({ text: "x" }); await ctx.durable.sleeps.start({})`);
+const KEEPS_OPEN = code(`const visit = await ctx.needs.site.open();
+    await visit.goto("https://shop.example.com/orders"); return visit.keep()`);
 const FAILS = code("throw new Error('no')");
 const STARTS_LINE = code("await ctx.listeners.line.start()");
 const RESTARTS_LINE = code("await ctx.listeners.line.stop(); await ctx.listeners.line.start()");
@@ -40,14 +47,22 @@ afterAll(async () => {
 });
 let t: TestedApp;
 const briefs: string[] = [];
+/** The page that the run of an Assignment was given, once a test says so. */
+let pages: ToolSource | null = null;
+const page: ToolSource = { name: "browser", tools: async (ctx, run) => (await pages?.tools(ctx, run)) ?? [] };
 const atWork = agentAtWork((request) => {
   if (!request.tools?.some(({ name }) => name === "hand_in_answer")) return { chunks: ["Nothing to do."] };
   briefs.push(JSON.stringify(request));
+  if (pages && briefs.length === 1) return use("browser_read", {});
   return handIn("Read it.");
 });
 beforeEach(async () => {
   briefs.length = 0;
-  t = await testedApp(sandbox, { outside: service.outside, workspace: atWork.workspace });
+  pages = null;
+  t = await testedApp(sandbox, {
+    outside: service.outside,
+    workspace: { ...atWork.workspace, toolSources: [...atWork.workspace.toolSources, page] },
+  });
 });
 afterEach(() => t.close());
 /** Executions of the app or of a test that sleep since an hour ago. */
@@ -110,6 +125,80 @@ test("an agent that a test gives work really does it, and is told that it is a t
   const kept = await db.select().from(schema.artifacts).where(isNull(schema.artifacts.deletedAt));
   expect(kept.map((one) => one.id)).toContain(changed);
   expect(kept.map((one) => one.id)).not.toContain(made);
+});
+
+describe("a page of a test's browser that an agent is lent", () => {
+  const HERE = "https://shop.example.com/orders";
+  /** The agent does the app's work, with the browser tools it has. */
+  const agent = async () => {
+    const { jobs, share } = atWork.of(t.l);
+    await share({ isOn: true });
+    pages = await pageTools(t.f, (t.deps.appVisits as AppVisits).agents);
+    t.computer.does = ({ verb }) => ({ value: verb === "text" ? "Orders" : null });
+    t.computer.drives = () => ({ screen: { url: HERE, text: '- heading "Orders" [ref=e1]' } });
+    return async () => {
+      for (let i = 0; i < 12; i++) {
+        await t.l.executions.tick();
+        await drainOutbox(t.f.db, jobs, { now: new Date(Math.max(Date.now(), t.l.now().getTime()) + 1000) });
+      }
+    };
+  };
+  const { workspaceAppVisits: visits } = schema;
+
+  test("is the test's own, at the approved sites, and the code goes on in it", async () => {
+    const works = await agent();
+    await t.next();
+    const { id } = answered(
+      await t.test({ run: "tool", name: "start", input: { name: "hands", input: { to: "helper" } } }),
+    );
+    await works();
+    expect(briefs[0]).toContain("# This is a test");
+    expect(briefs[0]).toContain("It goes to shop.example.com and nowhere else");
+    expect(briefs[1]).toContain(HERE);
+    expect((await t.test({ name: id })).content).toMatch(/"status":"answered".*"after":"Orders"/);
+    const [its] = await tests();
+    expect((await t.f.db.select().from(visits)).map(({ appId }) => appId)).toEqual([its?.id as string]);
+    expect(t.computer.profiles).toEqual([profileDigest({ id: its?.id as string }, "client-1")]);
+  });
+
+  test("goes with a Step that failed, and the brief names the line of the source", async () => {
+    const works = await agent();
+    await t.next();
+    const { id } = answered(await t.test({ run: "tool", name: "start", input: { name: "breaks", input: {} } }));
+    await works();
+    expect(briefs[0]).toContain("# This is a test");
+    expect(briefs[0]).toMatch(/Error: the total moved.*[( ]index\.ts:\d+:\d+/);
+    expect(briefs[0]).not.toContain("app.js:");
+    expect((await t.test({ name: id })).content).toMatch(/"status":"answered".*"after":"Orders"/);
+  });
+
+  test("is never the live app's, and nobody watches a test's", async () => {
+    await agent();
+    const live = await t.l.start("steps", KEEPS_OPEN);
+    await t.l.settle();
+    expect(await t.l.states([live])).toEqual(["done"]);
+    const [open] = await t.f.db.select().from(visits);
+    await t.next();
+    const ofTest = async (name: string, input: unknown) =>
+      answered(await t.test({ run: "tool", name: "start", input: { name, input } })).id;
+    const lends = await ofTest("hands", { to: "helper", visit: open?.id });
+    const keeps = await ofTest("steps", KEEPS_OPEN);
+    await t.l.settle();
+    expect((await t.test({ name: lends })).content).toContain("visit_expired");
+    expect(await t.f.db.$count(schema.workspaceAppAssignments)).toBe(0);
+    const people = createAppHandOffs({
+      ...t.l.executions.deps,
+      pubsub: t.f.pubsub,
+      machines: t.computer,
+      now: t.l.now,
+    });
+    const [its] = await t.f.db.select().from(visits).where(eq(visits.executionId, keeps));
+    expect(its?.endedAt).toBeNull();
+    for (const app of [t.l.app.id, its?.appId as string])
+      await expect(people.watch({ ...t.l.asking, app, visit: its?.id as string })).rejects.toThrow();
+    // The app's own its owner may.
+    expect(await people.watch({ ...t.l.asking, visit: open?.id as string })).toHaveProperty("look");
+  });
 });
 
 test("while a person paused the app, a tool that only reads can be tried and nothing else", async () => {

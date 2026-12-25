@@ -920,6 +920,7 @@ async function boot(
       appSchedules: engine.appSchedules,
       appMessages: engine.appMessages,
       appAccountChanges: engine.appAccountChanges,
+      appHandOffs: engine.appHandOffs,
       appListeners: engine.appListeners,
       appOutbound: engine.appOutbound,
       appAccounts: engine.appAccounts,

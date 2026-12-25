@@ -75,6 +75,7 @@ import { type AppAuthor, appAuthor, appVia, askedBy, surfaceVia } from "@agentes
 import { voiceOf } from "@agenteschat/client/lib/voice";
 import type { ReplyStop } from "@agenteschat/client/lib/work";
 import { useShowsWork } from "@agenteschat/client/lib/work-context";
+import { appHandOffOf } from "@agenteschat/client/lib/workspace-app-hand-offs";
 import { type AgentColorName, mixHex } from "@agenteschat/ui/agent/engine";
 import { useQueryClient } from "@tanstack/react-query";
 import { memo, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -153,6 +154,7 @@ import { agentLook } from "../shared/logic";
 import { ownsIn } from "../shared/owner";
 import { tapHaptic } from "../shared/parts";
 import { VOICE_MAX_W, VoiceMessage } from "../voice/VoiceMessage";
+import { HandOffCard } from "../workspace-apps/HandOffCard";
 import { FailureActions, FilesTextOnlyFix, ReceiptMark } from "./AgentReceipts";
 import { secretRequestOf } from "./ask-store";
 import { useBubbleCap } from "./bubble-cap";
@@ -400,6 +402,8 @@ function RowBody({
   // An app's message (ADR 0251, ADR 0409 §10): its mark, its name and a tag, never a person's face or profile.
   const app = m.author.type === "app" ? appAuthor(meta) : null;
   const isGone = app?.workspace?.handle === null;
+  // A page of its browser waits for a person (ADR 0411 §10).
+  const handOff = app ? appHandOffOf(meta) : null;
   const name = isGone
     ? t("workspaceApps.posts.gone", { name: app.name })
     : (app?.name ?? (dir.nameOf(m.author) || t("mobile.chat.someone")));
@@ -758,6 +762,7 @@ function RowBody({
       {isAgent && !m.local ? <ReplyWidgets meta={meta} /> : null}
       {isAgent && !m.local ? <WorkspaceAppCards meta={meta} /> : null}
       {app?.workspace?.link ? <PostedAppPage app={app} /> : null}
+      {handOff && !m.local ? <HandOffCard handOff={handOff} /> : null}
     </>
   );
   const missionDecision = decision ? <DecisionCard missionId={decision.missionId} decisionId={decision.id} /> : null;

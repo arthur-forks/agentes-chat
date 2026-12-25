@@ -197,8 +197,12 @@ export function desktopNotice(
   const kind = isNoticeKind(n.kind) ? n.kind : n.waiting ? "waiting" : null;
   if (!kind) return null;
   const target = openTarget(n);
+  const its = n.kind === "workspace_app_hand_off" && n.source.label;
   return {
-    title: oneLine(t(`desktopNotice.${kind}`), NOTICE_TITLE_MAX),
+    title: oneLine(
+      its ? t("workspaceApps.handOff.title", { name: its }) : t(`desktopNotice.${kind}`),
+      NOTICE_TITLE_MAX,
+    ),
     // The snippet, an approval's action, or the word for a GIF, a sticker or a voice message (ADR 0091, 0100).
     body: oneLine(
       noticeLine(n, (media) => mediaWord(t, media)),

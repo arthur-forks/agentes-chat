@@ -393,7 +393,8 @@ Later, each when there is a reason:
 
 ## Addendum (2026-12-21): a Workspace app's Visit on the agent browser
 
-Proposed with ADR 0411, and not built. A Workspace app's code drives the runner's browser with no model deciding, in a
+Proposed with ADR 0411, whose Code lines say what is built: all of it but the client certificate (points 8 and 9). A
+hand-off of a Visit has a table and code of its own (ADR 0411 §10). A Workspace app's code drives the runner's browser with no model deciding, in a
 session called a Visit. It uses what this ADR built (the runner, its pinned `agent-browser`, its Chrome, the hand-off
 and the live view) and changes the points below. Agents' browsers, their tools and `browser:use` stay as they are.
 

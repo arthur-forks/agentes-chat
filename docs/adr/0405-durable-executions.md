@@ -30,7 +30,9 @@
   `workspace-app-{executions,decisions,moving,halted,activity,execution-log}.test.ts`, `app-database/executions.test.ts` on a real PostgreSQL
   (`scripts/app-database-test.sh`), adapters `app-durable-contract.ts` on the fake and on the App sandbox. An
   Assignment that a cancelled execution waits on is stopped by `workspace-apps/assignments/` (§7, ADR 0409), and a Step that
-  gave work leads to it (`activity/execution.ts`). Not written yet: of §9 the
+  gave work leads to it (`activity/execution.ts`). A body waits with `step.waitFor` for what a Visit handed to a person
+  answers, and a Step whose `failure` names an agent leaves it the page it failed on (`executions/failed.ts`, ADR 0411 §10).
+  Not written yet: of §9 the
   deletion of one app, and the notice on an app and on its executions that a suspension cut work of theirs (the Step's own
   page says which try was cut off and that it doesn't count, where that try had written or logged something), the count of starts per day (§4). Of
   §10 who reads from a dialog of their own what was read in their name (ADR 0409), the
@@ -463,7 +465,6 @@ Steps that fail. The other numbers of this ADR are chosen values that nothing ha
 
 - What a Step's slot is sized as, since the long lane's slots are sized for an agent's run.
 - Whether more than one may run at a time for a key of `atOnce.per`. One does today.
-- What a body hands `step.waitFor` for a Visit handed to a person (ADR 0411).
 - The full list of the platform's words for why a Step failed. They are written with the screens, under the rules of ADR
   0416.
 - Whether an app's own `retry` may have an execution go on with the live Version, as a person's can. Today it goes on with

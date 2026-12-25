@@ -7,8 +7,8 @@
   profiles on the runner), ADR 0144 (a login sealed to a one-use key in the runner's memory), ADR 0161 (a computer
   woken by what wants it), ADR 0085 (`control_browsers`), ADR 0060 (native mode), and ADRs 0401, 0402, 0403, 0405,
   0408, 0409, 0413 and 0415 of this set
-- Code: a computer's owner allows apps, and an app's code drives a browser there (§1 to §8, §13, §14 and §16, but for
-  what the last lines name). On the computer: the switch in `apps/server/runner/access.ts` (`TOOL_NAMES`), each Visit
+- Code: a computer's owner allows apps, and an app's code drives a browser there (§1 to §8, §10, §11, §13, §14 and §16,
+  but for what the last lines name). On the computer: the switch in `apps/server/runner/access.ts` (`TOOL_NAMES`), each Visit
   with a Chrome of its own in `visits.ts` (what is open, its profile, the limits, the gate), `visit-chrome.ts` (the
   command line), `visit-page.ts` (the verbs over Chrome's own protocol, the check of an address and the guard inside
   Chrome) and `visit-script.ts` (what reads the page, in a world of its own), beside agents' in `browser.ts`, which go
@@ -64,11 +64,34 @@
   fields that the platform typed in show dots; what else the page shows is in it.
   In a test of a Version (ADR 0412 §6) a Visit is the test row's: it opens at the same sites and on the same computer as
   the app's, with profiles of the test's own that go with it (`owed` to the computer as an app's are). There alone the
-  builder may see the page as it stands: the verb `look`, which only the server sends (`workspace-apps/looks/visit.ts`), with
-  dots over what the platform typed.
-  Not written yet: a certificate (§9); handing a Visit over and watching it (§10); and waiting for a computer that is off
-  or asleep, which fails today with `no_browser` (§12). A Version that asks for one of those is told so as it is built or
-  as it calls. Where the decision already names a place: the hand-off in `packages/engine/src/browser/handoff.ts`.
+  builder may see the page as it stands (`workspace-apps/looks/visit.ts`): `visit.look`, the picture that whoever watches
+  one gets, asked for with the page's words, and with dots over what the platform typed.
+  Handing over and watching (§10), on protocol 131 (`VISIT_HANDS_PROTOCOL`). On the computer: who has the page
+  (`visit.hold`, in `visits.ts`), which refuses the code's commands meanwhile; the picture (`visit.look`), what a person
+  does (`visit.hand`, `visit-hands.ts`), and what an agent reads and does by the numbers of the page's elements
+  (`visit.drive`, `visit-seen.ts`). On the server, for a person `packages/engine/src/workspace-apps/hand-offs/` (table
+  `workspace_app_hand_offs`): `give.ts`, `people.ts` the kind `person` of `reach.ts`, `card.ts`, `control.ts` who has it,
+  `settle.ts` and `state.ts` its one ending, `watch.ts`; for an agent `visits/by-agent.ts` and `visits/agent-tools.ts`
+  (its browser tools, over the page it was given), and `executions/failed.ts`, a Step whose failure goes to one. Routes
+  `apps/server/src/routes/app/workspace-app-hand-offs.ts`; client `packages/client/src/lib/workspace-app-hand-offs.ts`; web
+  `components/workspace-app/hand-offs/`, phone `features/workspace-apps/{HandOff,HandOffCard}.tsx`. Tests
+  `packages/engine/test/workspace-app-{hand-offs,page-agents}.test.ts`, and on a real Chrome
+  `apps/server/test/runner/visit-{hands,drive}.test.ts`.
+  What was chosen as it was written. The second owner of a hand-off is a table and a card of its own, beside those of
+  `packages/engine/src/browser/handoff.ts`, since a run's and a Visit's share neither their people nor their ending. Every
+  member of the channel may take control, or the one person of a `need.person`, with no key beside: approving the app's Need
+  is the yes. Whoever has control and doesn't look for 2 minutes loses it, and another may come. No key of theirs copies,
+  cuts or pastes there, what they paste from their own computer is typed, and no button but the first is pressed. While a
+  person has the page, watchers are told who has it and see nothing of it. For the person, a typed field shows dots and the exact value is covered wherever the page
+  shows it. An agent names an element by its number alone, never a place on a picture, so nothing it asks for is judged by a
+  model on a picture of the page. It has no tab, file, profile, computer or Vault login there, and its own browser is not
+  its tool in that run. One with the level "look" reads and presses nothing. An automatic verification is refused where the
+  page's address holds a typed value, since that address goes to the service. An agent's page that closes before its turn in
+  the line ends the work with `visit_expired`. A Step's failure is handed over after its last try, and only with a page
+  open; the Step fails still, and the error that the body catches carries the work and the page. A failure it doesn't catch
+  stops that work and Halts the execution.
+  Not written yet: a certificate (§9), and with it the 10 minutes of a hand-off that holds one; and waiting for a computer
+  that is off or asleep, which fails today with `no_browser` (§12).
 
 ## Context
 
@@ -416,8 +439,8 @@ between runs and yes-or-no results did not.
   command.
 
 Not yet measured: a real portal and its bot checks; computers on macOS, Windows and Linux on ARM; a file over a slow
-link, or into a bucket; the hand-off of a Visit, to an agent or a person; a person watching through the real
-app, and the close of a watched browser at its limit in real time; whether a value that the page itself shows can be read
+link, or into a bucket; a hand-off taken on a real portal, or on a computer far from the server; a person watching through
+the real app, and the close of a watched browser at its limit in real time; whether a value that the page itself shows can be read
 back out of a picture or a PDF. Tried only when the runner's part is built: `visit_expired`, the clean-up after a starter
 that died, `fillSecret` by selector and the removal of an OS user in full. Chosen and not yet measured: half of a
 computer's browsers for one app, a Visit's 15 minutes and 1,000 commands, the 5 minutes of a file each way, the idle limits of 10 and 2 minutes, the 5

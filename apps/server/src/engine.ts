@@ -59,6 +59,7 @@ import {
   createAppAgentToolSource,
   createAppAssignments,
   createAppExecutions,
+  createAppHandOffs,
   createAppListenerDoor,
   createAppListeners,
   createAppMessages,
@@ -125,6 +126,7 @@ import {
   createModelGateway,
   createNativeConnectorToolSource,
   createNotebookToolSource,
+  createPageToolSource,
   createPassToolSource,
   createPermissionToolSource,
   createPersonAppsToolSource,
@@ -647,11 +649,13 @@ export function buildEngine(o: EngineOptions) {
   const appHooks = { db, publicUrl: config.PUBLIC_URL, secret: config.AGENTES_SECRET };
   // What their code starts, stops and sends messages to Listeners by, wherever it runs (ADR 0407).
   const appListenerDoor = createAppListenerDoor({ db, pubsub: adapters.pubsub, log: o.log });
+  const wakeWorkers = () => void adapters.pubsub.publish(WAKE_TOPIC, { type: "wake" }).catch(() => {});
   // The browsers their code drives on connected computers (ADR 0411).
   const appVisits = o.appSandbox
     ? createAppVisits({
         ...{ db, blobs: artifacts.blobs, appDatabases: o.appDatabases },
-        ...{ machines: machineHub, accounts: appAccounts, log: o.log },
+        ...{ machines: machineHub, accounts: appAccounts, log: o.log, pubsub: adapters.pubsub },
+        wake: wakeWorkers,
       })
     : null;
   // Work of theirs that lasts days (ADR 0405).
@@ -668,9 +672,13 @@ export function buildEngine(o: EngineOptions) {
         webhooks: appHooks,
         listeners: appListenerDoor,
         visits: appVisits,
-        wake: () => void adapters.pubsub.publish(WAKE_TOPIC, { type: "wake" }).catch(() => {}),
+        wake: wakeWorkers,
         log: o.log,
       })
+    : null;
+  // The pages of those browsers that wait for a person (ADR 0411 §10).
+  const appHandOffs = appExecutions
+    ? createAppHandOffs({ ...appExecutions.deps, pubsub: adapters.pubsub, machines: machineHub })
     : null;
   // The work they give agents (ADR 0409 §12).
   const appAssignments = appExecutions
@@ -988,7 +996,8 @@ export function buildEngine(o: EngineOptions) {
         publicUrl: config.PUBLIC_URL,
         rateLimiter: adapters.rateLimiter,
       }),
-      browserTools,
+      // Its own browser, but for work that a Workspace app gave it with a page of its (ADR 0411 §10).
+      createPageToolSource({ browser: browserTools, pages: appVisits?.agents ?? null, judge: context.judge }),
       createPersonalBrowserToolSource({ pubsub: adapters.pubsub, secret: config.AGENTES_SECRET }),
       // Reading the web, for every agent and run (ADR 0109): a search service when configured, else the agent's
       // own browser, else DuckDuckGo's HTML page.
@@ -1473,6 +1482,7 @@ export function buildEngine(o: EngineOptions) {
     appSandbox,
     appExecutions,
     appAssignments,
+    appHandOffs,
     appWebhooks,
     appSchedules,
     appVisits,
@@ -1487,6 +1497,7 @@ export function buildEngine(o: EngineOptions) {
       reports: captchaReports,
       pubsub: adapters.pubsub,
       hub: machineHub,
+      pageOf: async (runId) => (await appVisits?.agents.captchaOf(runId)) ?? null,
       judge: context.judge,
       solvers:
         adapters.captchaRegistry?.solvers ?? (adapters.captcha ? { [adapters.captcha.id]: adapters.captcha } : {}),
@@ -1550,6 +1561,7 @@ export function buildEngine(o: EngineOptions) {
     /** Workspace apps' Durable executions; null where apps are off. */
     appExecutions,
     appAssignments,
+    appHandOffs,
     /** What outside services call them at; null where apps are off. */
     appWebhooks,
     appSchedules,

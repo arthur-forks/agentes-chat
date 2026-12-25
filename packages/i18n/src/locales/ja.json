@@ -20237,7 +20237,12 @@
         "browserDeclined": "ワークスペースのアプリ「{{app}}」がブラウザで{{host}}を開くことを許可せず",
         "browserTakenBack": "ワークスペースのアプリ「{{app}}」がブラウザで{{host}}を開く許可を取り消し",
         "profilesDeleted": "{{computer}}にある「{{app}}」のブラウザのプロファイルを削除",
-        "browserOpened": "{{computer}}でブラウザを開きました。対象: {{host}}"
+        "browserOpened": "{{computer}}でブラウザを開きました。対象: {{host}}",
+        "personRequested": "ワークスペースのアプリ「{{app}}」が{{who}}をブラウザに呼べるように依頼しました",
+        "personApproved": "ワークスペースのアプリ「{{app}}」が{{who}}をブラウザに呼ぶことを許可しました",
+        "personDeclined": "ワークスペースのアプリ「{{app}}」が{{who}}をブラウザに呼ぶことを許可しませんでした",
+        "personTakenBack": "ワークスペースのアプリ「{{app}}」が{{who}}をブラウザに呼ぶ許可を取り消しました",
+        "browserTaken": "{{computer}}にあるワークスペースのアプリ「{{app}}」のブラウザを操作しました"
       },
       "workspaceAppFile": {
         "shared": "{{file}}をワークスペースのアプリ「{{app}}」と共有",
@@ -28326,6 +28331,15 @@
       "olderLog": "以前の行を表示",
       "all": "このアプリのすべてのListener"
     },
+    "handOff": {
+      "title": "{{name}}のブラウザで人の操作が必要です",
+      "done": "{{name}}が{{time}}に完了しました",
+      "gaveUp": "{{name}}が{{time}}に断念しました",
+      "missed": "時間内に誰も対応しませんでした。",
+      "closed": "ブラウザが閉じたため、対応は不要になりました。",
+      "since": "{{time}}から{{name}}が操作中",
+      "typed": "アプリが入力した内容は表示されず、誰も変更できません。"
+    },
     "sockets": {
       "open": "開いている接続",
       "closed": "閉じた接続",
@@ -28552,6 +28566,7 @@
         "nth": "{{name}}（{{nth}}）",
         "waitsFor": "別の実行の終了",
         "waitsForAgent": "エージェントの回答",
+        "waitsForPerson": "ブラウザでの人の操作",
         "work": {
           "unfit": "回答がアプリの求める形に合いませんでした",
           "confidential": "機密の内容を読んだため、アプリには何も渡りません",
@@ -28819,6 +28834,9 @@
       "agent": "エージェントに仕事を渡せます。用途: {{label}}",
       "agentLine": "エージェントはアプリが書いた内容を読み、回答を1つ返します。オンにするのはエージェントを管理する人です。",
       "pickAgent": "エージェントを選択",
+      "person": "{{label}}のために人をブラウザに呼べます",
+      "personLine": "その人はページを見て、終わるまで操作します。アプリが入力した内容は表示されません。",
+      "pickPerson": "人を選ぶ",
       "browser": "コンピューターのブラウザで{{hosts}}を開けます",
       "browserLine": "制限のない通常のブラウザです。確認されるのはページ自体のアドレスだけです。",
       "browserOff": "コンピューターの所有者は、アプリがそこでブラウザを開くことを許可していません。",
@@ -28952,6 +28970,8 @@
           "post_delete": "削除されたメッセージ",
           "notice": "通知",
           "notice_resolve": "対応済みの通知",
+          "hand_off": "人の操作が必要なブラウザ",
+          "handOffIn": "人の操作が必要なブラウザ（{{place}}で依頼）",
           "files": {
             "make": "新しいファイル",
             "make_change": "変更されたファイル",

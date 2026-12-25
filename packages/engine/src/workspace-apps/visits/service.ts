@@ -4,24 +4,42 @@
  * Visit to its verbs, its sites and its limits by itself (`apps/server/runner/visits.ts`).
  */
 import {
+  APP_HAND_OFF_AWAY_MS,
+  APP_HAND_OFF_LOOK_MS,
   APP_VISIT_IDLE_MS,
   APP_VISIT_MS,
   APP_VISIT_SECRET_LEAST,
   APP_VISIT_WAIT_MS,
   type AppFailure,
   AppRefusal,
+  type PubSub,
   readVisitFile,
   VISIT_ENDS,
+  VISIT_HANDS_PROTOCOL,
   type VisitCommand,
+  type VisitHolder,
   type VisitRefusal,
   type VisitTarget,
   type VisitValue,
 } from "@agenteschat/adapters";
 import { sealSecret, visitSecretAad } from "@agenteschat/adapters/secret-box";
-import { and, type Database, eq, isNotNull, isNull, lt, or, type SQL, schema, sql } from "@agenteschat/db";
+import {
+  and,
+  type Database,
+  desc,
+  eq,
+  isNotNull,
+  isNull,
+  lt,
+  or,
+  type SQL,
+  schema,
+  sql,
+  type Transaction,
+} from "@agenteschat/db";
 import { UUID } from "../../authority";
 import { type MachineCaller, MachineRequestError } from "../../machine-hub";
-import { MachineDroppedError, MachineOfflineError, MachinePausedError } from "../../machines";
+import { MachineOfflineError } from "../../machines";
 import type { AccountsAsking, AppAccounts } from "../accounts/service";
 import { NotTaken, weighPath } from "../app-files/path";
 import { type AppFileDeps, doneBefore, oneFileIsAtMost } from "../app-files/records";
@@ -29,11 +47,15 @@ import type { AppRef } from "../database";
 import { refusal, superseded } from "../database/answers";
 import { appItself } from "../database/records";
 import { type AskingStep, writeOf } from "../executions/ask";
+import { type GiveOver, giveInTest, givenBefore, giveOver } from "../hand-offs/give";
+import { handOffs, letWait, mayComeSql, stillAsksSql } from "../hand-offs/state";
 import { actsSql, pauseReason, stateColumns, stateOf } from "../standing";
 import { requireApproved } from "../tests/reach";
 import { addUse, dayOf } from "../usage/store";
 import { approvedBrowsers, type BrowserNeed, sitesOf } from "./approved";
-import { type NoAppsWhy, switchedOffSql, whyNoApps } from "./bind";
+import { switchedOffSql, whyNoApps } from "./bind";
+import { type AgentPages, createAgentPages } from "./by-agent";
+import { type NoBrowserWhy, whyNothing } from "./computer";
 import { lendFile, mostFor, takeFile, type VisitMake } from "./files";
 import { createProfileRemovals, oweRemoval, profileDigest } from "./profiles";
 import {
@@ -56,6 +78,9 @@ export interface AppVisitsDeps extends Pick<AppFileDeps, "blobs" | "appDatabases
   machines: Pick<MachineCaller, "call">;
   /** Null, or left out: this server keeps no App accounts, and types nothing of one. */
   accounts?: Pick<AppAccounts, "toType" | "noteUse"> | null;
+  /** Tells whoever looks at a channel of the card posted there, and the workers of what is in the outbox. */
+  pubsub?: PubSub;
+  wake?: () => void;
   log?: { warn(message: string, fields?: Record<string, unknown>): void };
   now?: () => Date;
   /** How long until a full computer is asked again. For a test. */
@@ -102,22 +127,55 @@ export interface AppVisits {
   deleteProfile(app: AppRef, key: string): Promise<void>;
   keep(app: AppRef, asking: VisitAsking, visit: string): Promise<void>;
   close(app: AppRef, asking: VisitAsking, visit: string): Promise<void>;
+  /**
+   * Leaves its page to a person (ADR 0411 §10), once for each time a Step asks: the browser waits for them, kept, and the code
+   * has it no more until they are done. Answers what a body waits for, as JSON.
+   */
+  handTo(
+    app: AppRef,
+    asking: VisitAsking,
+    visit: string,
+    asked: { to: GiveOver["to"]; doing: string; nth: number },
+  ): Promise<string>;
   /** The try of a Step is over: whatever it didn't keep closes. */
   stepOver(app: AppRef, step: AskingStep): Promise<void>;
+  /**
+   * Leaves a kept page to an agent with the work that `give` gives it, which leaves it in its own transaction where somebody
+   * takes the work. Answers what `give` does.
+   */
+  lend(app: AppRef, step: AskingStep, visit: string, give: (page: LentPage) => Promise<string>): Promise<string>;
+  /**
+   * The same of the page that a Step failed on, with a picture of it as an App file where one could be made. Null: this try has
+   * none open.
+   */
+  lendFailed(
+    app: AppRef,
+    asking: VisitAsking,
+    give: (page: LentPage, picture: { path: string; name: string } | null) => Promise<string>,
+  ): Promise<{ assignment: string; visit: string } | null>;
+  /** The pages that agents have now, for their tools. */
+  agents: AgentPages;
   /** Ends the ones nothing holds or allows any more, and has their computers close them. */
   tick(): Promise<void>;
   /** Once every close under way was answered. For a test. */
   settled(): Promise<void>;
 }
 
-/** A browser was free too late, or never: why, where it isn't that all are taken. */
-type NoBrowserWhy = NoAppsWhy | "offline" | "computer_paused" | "profile_in_use";
+/** A kept page on its way to an agent. Throws where it is no more what it was. */
+export interface LentPage {
+  visit: string;
+  leave(tx: Transaction, now: Date): Promise<void>;
+}
+
 const noBrowser = (reason?: NoBrowserWhy) => refusal("no_browser", { ...(reason ? { reason } : {}), retryable: true });
 const expired = (row?: Pick<VisitRow, "ending">) => {
   const ending = row?.ending;
   const says = ending && ending !== "closed" && ending !== "step_ended";
   return refusal("visit_expired", says ? { reason: ending } : {});
 };
+
+/** Somebody else has the browser: the code waits for that to end. */
+const handedOver = () => refusal("no_browser", { reason: "handed_over" });
 
 /** The page may be another by the next time. */
 const RETRYABLE = new Set<VisitRefusal["code"]>(["navigation_stalled", "element_not_found"]);
@@ -126,15 +184,8 @@ const refusedBy = ({ code, what, reason, seconds }: VisitRefusal): AppRefusal =>
   return refusal(code, more);
 };
 
-/** Why a computer took nothing of what it was asked. Null: it may have. */
-function whyNothing(error: unknown): NoBrowserWhy | null {
-  if (error instanceof MachineOfflineError) return error instanceof MachineDroppedError ? null : "offline";
-  if (error instanceof MachinePausedError) return "computer_paused";
-  if (!(error instanceof MachineRequestError)) return null;
-  if (error.code === "not_allowed") return "switched_off";
-  if (error.code === "paused") return "computer_paused";
-  return error.code === "unsupported" ? "old_runner" : null;
-}
+const holderOf = ({ held }: Pick<VisitRow, "held">): VisitHolder =>
+  held === null ? "code" : held === "waiting" ? "nobody" : held;
 
 const AGAIN_MS = 3000;
 /** Left of a Step's time once a browser was waited for in vain, for its code to hear so. */
@@ -149,12 +200,16 @@ export function createAppVisits({
   accounts,
   blobs,
   appDatabases,
+  pubsub,
+  wake,
   log,
   now = () => new Date(),
   againMs = AGAIN_MS,
 }: AppVisitsDeps): AppVisits {
   const files: AppFileDeps = { db, blobs, appDatabases, now };
   const closing = new Map<string, Promise<void>>();
+  /** When this server last asked whether the browser of one that waits is there still. */
+  const lookedAt = new Map<string, number>();
   const removals = createProfileRemovals({ db, machines: hub, log });
 
   /** Has the computer close the browser of one that ended. Away, it is told by a later tick. */
@@ -228,7 +283,7 @@ export function createAppVisits({
     const [row] = await db
       .update(visits)
       .set({ usedAt: now(), commands: sql`${visits.commands} + ${more}` })
-      .where(and(isMine(app, step, id), isOpen, isApprovedSql, itsApp))
+      .where(and(isMine(app, step, id), isOpen, isNull(visits.held), isApprovedSql, itsApp))
       .returning();
     if (row) return row;
     await requireActing(app, step);
@@ -236,6 +291,7 @@ export function createAppVisits({
       .select()
       .from(visits)
       .where(isMine(app, step, id));
+    if (has?.held && !has.endedAt) throw handedOver();
     throw expired(has && has.endedAt === null ? { ending: "taken_back" } : has);
   }
 
@@ -247,6 +303,76 @@ export function createAppVisits({
     log?.warn("a Visit's command had no answer", { visit: id, verb: what, error: String(error) });
     // Whether the page did it nobody knows.
     throw refusal("unreachable", { reason: "computer" });
+  }
+
+  /** Has its computer keep the browser for `by`. One that isn't there any more ends here, and throws. */
+  async function hold({ id, machineId }: VisitRow, by: VisitHolder) {
+    const answer = await hub
+      .call(machineId, { op: "visit.hold", visit: id, by })
+      .catch((error: unknown) => unheard(id, "hold", error));
+    if (answer.held) return;
+    const why = VISIT_ENDS.find((one) => one === answer.reason) ?? "browser_gone";
+    await end(eq(visits.id, id), why);
+    throw expired({ ending: why });
+  }
+
+  /** A runner that hands a page over: an older one opens Visits, and keeps each for the code alone. */
+  async function requireHands(machineId: string) {
+    const [machine] = await db.select().from(machines).where(eq(machines.id, machineId));
+    if (!machine || machine.protocol < VISIT_HANDS_PROTOCOL) throw noBrowser("old_runner");
+  }
+
+  /** Has the computer keep it for whoever has it by now, also where that changed as it was told. Null: it is over. */
+  async function tellHolder(row: VisitRow): Promise<VisitRow | null> {
+    for (let one = row; ; ) {
+      const by = holderOf(one);
+      const answer = await hub.call(one.machineId, { op: "visit.hold", visit: one.id, by });
+      if (!answer.held) {
+        await end(eq(visits.id, one.id), VISIT_ENDS.find((why) => why === answer.reason) ?? "browser_gone");
+        return null;
+      }
+      const [now] = await db.select().from(visits).where(eq(visits.id, one.id));
+      if (!now || now.endedAt) return null;
+      if (holderOf(now) === by) return now;
+      one = now;
+    }
+  }
+
+  /** The ones that somebody else has: whether they are there still, and whether whoever has control went away. */
+  async function lookAfterHeld(at: Date) {
+    const asksNobody = sql`exists (select 1 from ${handOffs} h where h.visit_id = ${visits.id}
+      and h.state in ('waiting', 'held') and not ${stillAsksSql})`;
+    await end(and(isOpen, asksNobody), "taken_back");
+    const since = new Date(at.getTime() - APP_HAND_OFF_AWAY_MS);
+    const left = await db.transaction(async (tx) => {
+      const wentAway = and(
+        eq(handOffs.state, "held"),
+        or(lt(handOffs.seenAt, since), sql`not ${mayComeSql(sql`${handOffs.controllerUserId}`)}`),
+      );
+      const rows = await tx
+        .select({ handOff: handOffs })
+        .from(visits)
+        .innerJoin(handOffs, eq(handOffs.visitId, visits.id))
+        .where(and(isOpen, wentAway))
+        .orderBy(visits.id)
+        .for("update", { skipLocked: true });
+      const gone = rows.map(({ handOff }) => handOff);
+      await letWait(tx, gone);
+      return gone.map(({ visitId }) => visitId);
+    });
+    if (left.length > 0) wake?.();
+    const held = await db
+      .select()
+      .from(visits)
+      .where(and(isOpen, isNotNull(visits.held)));
+    for (const id of lookedAt.keys()) if (!held.some((one) => one.id === id)) lookedAt.delete(id);
+    for (const one of held) {
+      const isDue = (lookedAt.get(one.id) ?? 0) + APP_HAND_OFF_LOOK_MS <= at.getTime();
+      if (!isDue && !left.includes(one.id)) continue;
+      lookedAt.set(one.id, at.getTime());
+      // Away, or its runner starting: it is asked again, and its own time runs out if it stays away.
+      await tellHolder(one).catch(() => null);
+    }
   }
 
   /** Its idle time runs from here, as its computer counts it. */
@@ -270,6 +396,87 @@ export function createAppVisits({
     }
     throw refusedBy(refused);
   }
+
+  const makeFile: AppVisits["makeFile"] = async (app, asking, visit, { make, path, nth }) => {
+    const { verb } = make;
+    const at = path === undefined ? null : weighPath(path);
+    const once = writeOf(asking.step, ["visits", verb, at], nth);
+    // The page that made it is another by now, and it isn't pressed again.
+    const before = await doneBefore(files, once);
+    if (before !== null) return before;
+    const row = await takeUp(app, asking, idOf(visit));
+    const { id, machineId } = row;
+    const most = await mostFor(files, app);
+    const answer = await send(row, { ...make, most }).catch((error: unknown) => {
+      const isTooLarge = error instanceof AppRefusal && error.failure.code === "message_too_large";
+      throw isTooLarge ? oneFileIsAtMost(most) : error;
+    });
+    const made = readVisitFile(answer);
+    if (!made) return unheard(id, verb, new Error("it answered with no file"));
+    const asked = { op: "visit.send" as const, visit: id, file: made.file };
+    let isAsked = false;
+    try {
+      return await takeFile(files, app, row, { made, verb, path: at, once }, async (to) => {
+        isAsked = true;
+        const { sent } = await hub.call(machineId, { ...asked, to }).catch(async (error: unknown) => {
+          // It ended with its file on the way.
+          const now = await rowOf(app, id);
+          if (now?.endedAt) throw expired(now);
+          return unheard(id, verb, error);
+        });
+        await used(id);
+        return sent;
+      });
+    } finally {
+      // Refused before any of it moved, or nothing to move: the computer lets go of it.
+      if (!isAsked) await hub.call(machineId, asked).catch(() => {});
+    }
+  };
+
+  const lend: AppVisits["lend"] = async (app, step, visit, give) => {
+    const its = and(
+      ...[eq(visits.id, idOf(visit)), eq(visits.appId, app.id), eq(visits.kept, true), isOpen, isNull(visits.held)],
+      ...[isApprovedSql, itsApp, or(isRestingSql, eq(visits.claim, step.claim))],
+    );
+    const [row] = await db.select().from(visits).where(its);
+    if (!row) {
+      await requireActing(app, step);
+      const has = await rowOf(app, visit);
+      throw has?.held && !has.endedAt ? handedOver() : expired(has);
+    }
+    await requireHands(row.machineId);
+    // Before any agent is told of it: from here on it is the runner that keeps it from the code.
+    await hold(row, "nobody");
+    const leave = async (tx: Transaction, at: Date) => {
+      const left = await tx
+        .update(visits)
+        .set({ held: "waiting", heldAt: at, usedAt: at })
+        .where(its)
+        .returning({ id: visits.id });
+      if (left.length === 0) throw expired();
+    };
+    try {
+      return await give({ visit: row.id, leave });
+    } finally {
+      // Nobody took the work, or it wasn't given: the page is the code's still.
+      const now = await rowOf(app, row.id);
+      if (now && !now.endedAt && !now.held) await hold(row, "code").catch(() => {});
+    }
+  };
+
+  /** The page this try was on last, of those it has open. */
+  async function lastOpen(app: AppRef, { step, claim }: AskingStep): Promise<VisitRow | undefined> {
+    const its = and(eq(visits.appId, app.id), eq(visits.stepId, step), eq(visits.claim, claim));
+    const [row] = await db
+      .select()
+      .from(visits)
+      .where(and(its, isOpen, isNull(visits.held)))
+      .orderBy(desc(visits.usedAt))
+      .limit(1);
+    return row;
+  }
+
+  const agents = createAgentPages({ db, machines: hub, accounts, end, tellHolder, log, now });
 
   return {
     async open(app, asking, need, { profile: key, account, person } = {}) {
@@ -363,12 +570,17 @@ export function createAppVisits({
         .where(
           and(
             ...[eq(visits.id, id), eq(visits.appId, app.id), eq(visits.need, need), eq(visits.kept, true)],
-            ...[isOpen, isApprovedSql, or(isRestingSql, eq(visits.claim, step.claim))],
+            ...[isOpen, isNull(visits.held), isApprovedSql, or(isRestingSql, eq(visits.claim, step.claim))],
           ),
         )
         .returning();
-      if (taken) return id;
+      if (taken) {
+        // Somebody else had it: its computer hears that the code goes on there.
+        if (taken.heldMs > 0) await hold(taken, "code");
+        return id;
+      }
       const row = await rowOf(app, id);
+      if (row?.need === need && row.held && !row.endedAt) throw handedOver();
       // Another Step has it: for this one it is none.
       throw expired(row?.need === need ? row : undefined);
     },
@@ -404,41 +616,7 @@ export function createAppVisits({
       if (itemId) await accounts.noteUse(app, [itemId], typeof host === "string" ? host : null);
     },
 
-    async makeFile(app, asking, visit, { make, path, nth }) {
-      const { verb } = make;
-      const at = path === undefined ? null : weighPath(path);
-      const once = writeOf(asking.step, ["visits", verb, at], nth);
-      // The page that made it is another by now, and it isn't pressed again.
-      const before = await doneBefore(files, once);
-      if (before !== null) return before;
-      const row = await takeUp(app, asking, idOf(visit));
-      const { id, machineId } = row;
-      const most = await mostFor(files, app);
-      const answer = await send(row, { ...make, most }).catch((error: unknown) => {
-        const isTooLarge = error instanceof AppRefusal && error.failure.code === "message_too_large";
-        throw isTooLarge ? oneFileIsAtMost(most) : error;
-      });
-      const made = readVisitFile(answer);
-      if (!made) return unheard(id, verb, new Error("it answered with no file"));
-      const asked = { op: "visit.send" as const, visit: id, file: made.file };
-      let isAsked = false;
-      try {
-        return await takeFile(files, app, row, { made, verb, path: at, once }, async (to) => {
-          isAsked = true;
-          const { sent } = await hub.call(machineId, { ...asked, to }).catch(async (error: unknown) => {
-            // It ended with its file on the way.
-            const now = await rowOf(app, id);
-            if (now?.endedAt) throw expired(now);
-            return unheard(id, verb, error);
-          });
-          await used(id);
-          return sent;
-        });
-      } finally {
-        // Refused before any of it moved, or nothing to move: the computer lets go of it.
-        if (!isAsked) await hub.call(machineId, asked).catch(() => {});
-      }
-    },
+    makeFile,
 
     async upload(app, asking, visit, target, path) {
       const at = weighPath(path);
@@ -479,6 +657,63 @@ export function createAppVisits({
       await end(isMine(app, step, idOf(visit)), "closed");
     },
 
+    async handTo(app, asking, visit, { to, doing, nth }) {
+      const { step } = asking;
+      const whom = "place" in to ? to.place.need : to.person;
+      const once = writeOf(step, ["handTo", whom], nth);
+      const before = await givenBefore(db, once);
+      if (before !== null) return before;
+      const row = await takeUp(app, asking, idOf(visit), 0);
+      await requireHands(row.machineId);
+      const by = asking.caller.person?.id;
+      const given = { visit: row.id, to, doing, once, execution: step.execution, by };
+      if (app.test) {
+        const answer = await giveInTest({ db }, app, given, now());
+        closeThere(row);
+        wake?.();
+        return answer;
+      }
+      // Before anybody is asked to come: from here on it is the runner that holds it for them.
+      await hold(row, "nobody");
+      try {
+        const answer = await giveOver({ db, pubsub }, app, given, now());
+        lookedAt.set(row.id, now().getTime());
+        wake?.();
+        return answer;
+      } catch (error) {
+        await hold(row, "code").catch(() => {});
+        throw error;
+      }
+    },
+
+    lend,
+
+    async lendFailed(app, asking, give) {
+      const row = await lastOpen(app, asking.step);
+      if (!row) return null;
+      // Its own each time, as no Step asks for one twice in a moment. Without it the work is given all the same.
+      const nth = now().getTime();
+      const picture = await makeFile(app, asking, row.id, { make: { verb: "screenshot" }, nth })
+        .then((made): { path: string; name: string } => JSON.parse(made))
+        .catch((error: unknown) => {
+          log?.warn("no picture of the page a Step failed on", { visit: row.id, error: String(error) });
+          return null;
+        });
+      await db
+        .update(visits)
+        .set({ kept: true })
+        .where(and(isMine(app, asking.step, row.id), isOpen));
+      try {
+        const assignment = await lend(app, asking.step, row.id, (page) => give(page, picture));
+        return { assignment, visit: row.id };
+      } catch (error) {
+        await end(and(eq(visits.id, row.id), isNull(visits.held)), "step_ended");
+        throw error;
+      }
+    },
+
+    agents,
+
     stepOver,
 
     async tick() {
@@ -493,10 +728,12 @@ export function createAppVisits({
       await end(and(isOpen, isRestingSql, sql`not ${itsApp}`), "stopped");
       await end(and(isOpen, isRestingSql, eq(visits.kept, false)), "step_ended");
       const isDone = sql`exists (select 1 from ${workspaceAppExecutions} e
-        where e.id = ${visits.executionId} and e.ended_at is not null)`;
+        where e.id = ${visits.executionId} and (e.ended_at is not null
+          or (e.state = 'cancelled' and ${visits.held} is not null)))`;
       await end(and(isOpen, isRestingSql, isDone), "step_ended");
       await end(and(isOpen, outOfTime(at)), "time");
       await end(and(isOpen, isIdle(at)), "idle");
+      await lookAfterHeld(at);
       await db
         .update(visits)
         .set({ isThere: false })

@@ -5,6 +5,7 @@ import type {
   AppDatabases,
   AppExecutions,
   AppFileRefs,
+  AppHandOffs,
   AppListeners,
   AppMessages,
   AppOutbound,
@@ -71,6 +72,8 @@ export interface AppExtras {
   appFileRefs?: AppFileRefs | null;
   /** Their Durable executions (ADR 0405); null/absent with no App sandbox. */
   appExecutions?: Pick<AppExecutions, "deps"> | null;
+  /** Pages of their browsers that wait for a person (ADR 0411 §10); null/absent with no App sandbox. */
+  appHandOffs?: AppHandOffs | null;
   /** What outside services call them at (ADR 0406); null/absent: their addresses answer nobody. */
   appWebhooks?: Pick<AppWebhooks, "deps" | "receive"> | null;
   /** What fires by the clock (ADR 0406 §2); null/absent: nothing does. */

@@ -232,6 +232,7 @@ export const keys = {
   workspaceAppView: (orgId: string, app: string) => ["org", orgId, "workspace-app-reach", "view", app] as const,
   workspaceAppViewReads: (orgId: string, app: string, kind: string | null, search: string) =>
     ["org", orgId, "workspace-app-reach", "view", app, "reads", kind, search] as const,
+  workspaceAppHandOff: (orgId: string, id: string) => ["org", orgId, "workspace-app-hand-off", id] as const,
   workspaceAppComputers: (orgId: string) => ["org", orgId, "workspace-app-reach", "computers"] as const,
   appsOnComputer: (orgId: string, machineId: string) =>
     ["org", orgId, "workspace-app-reach", "computers", machineId] as const,

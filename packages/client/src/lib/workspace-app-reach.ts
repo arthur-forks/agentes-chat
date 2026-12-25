@@ -33,11 +33,13 @@ export const isPicked = (piece: WorkspaceAppReachPiece): piece is PlacePiece =>
 export type AgentPiece = Extract<WorkspaceAppReachPiece, { kind: "agent" }>;
 /** A browser it drives on a connected computer: a person picks which (ADR 0411 §2). */
 export type BrowserPiece = Extract<WorkspaceAppReachPiece, { kind: "browser" }>;
-/** What stands on nothing until a person says which channel, folder, agent or computer it is. */
-type Pickable = PlacePiece | AgentPiece | BrowserPiece;
+/** A person it asks to come to a page of its browser: whoever approves it picks whom (ADR 0411 §10). */
+export type PersonPiece = Extract<WorkspaceAppReachPiece, { kind: "person" }>;
+/** What stands on nothing until a person says which channel, folder, agent, computer or person it is. */
+type Pickable = PlacePiece | AgentPiece | BrowserPiece | PersonPiece;
 const isPickable = (piece: WorkspaceAppReachPiece): piece is Pickable =>
-  isPicked(piece) || piece.kind === "agent" || piece.kind === "browser";
-const nowOf = (piece: Pickable) => (piece.kind === "agent" ? undefined : piece.now);
+  isPicked(piece) || piece.kind === "agent" || piece.kind === "browser" || piece.kind === "person";
+const nowOf = (piece: Pickable) => ("now" in piece ? piece.now : undefined);
 /**
  * Of a channel, whether whoever approves it says how far back it reads. Not where that is all it asks for, nor where the
  * channel picked is the one it reads already and only posting there is new: it goes on reading as it does.
@@ -84,6 +86,7 @@ const GROUPS = {
   notify: "audience",
   tool: "tool",
   agent: "tool",
+  person: "outside",
 } as const satisfies Record<WorkspaceAppReachPiece["kind"], string>;
 /** Past this many a request is read under headings. */
 const FLAT = 6;
@@ -114,7 +117,7 @@ export function useReachTicks({ id, pieces }: Pick<WorkspaceAppReachRequest, "id
   const choiceOf = (piece: ToolPiece): Choice => now.choices[piece.id] ?? piece.choice;
   // Only with its box can it be left out: one thing alone has none, unless a person has to mean it.
   const boxed = pieces.length > 1 || pieces.some((piece) => piece.anywhere || isPrivately(piece));
-  /** Of a place or a computer, which one: picked, or the one it has already. Of an agent, the one picked. */
+  /** Of a place or a computer, which one: picked, or the one it has already. Of an agent or a person, the one picked. */
   const pickOf = (piece: Pickable) => now.picks[piece.id] ?? nowOf(piece);
   /** How far an agent may go in its work: it only looks, until a person says more. */
   const levelOf = (piece: AgentPiece): AppAgentLevel => (now.act.has(piece.id) ? "act" : "look");
@@ -126,6 +129,7 @@ export function useReachTicks({ id, pieces }: Pick<WorkspaceAppReachRequest, "id
     if (isPrivately(piece)) return { id, knowsPrivate: true };
     if (piece.kind === "agent") return { id, agent: { id: pickOf(piece) ?? "", level: levelOf(piece) } };
     if (piece.kind === "browser") return { id, computer: pickOf(piece) };
+    if (piece.kind === "person") return { id, person: pickOf(piece) };
     if (!isPicked(piece)) return { id };
     if (piece.is === "folder") return { id, place: { folder: pickOf(piece) } };
     const channel = pickOf(piece);
@@ -232,6 +236,7 @@ export function pieceTitle(t: TFunction, piece: WorkspaceAppReachPiece, names: R
   if (piece.kind === "notify") return t("workspaceApps.reach.notify", { who: names.person(piece.person) });
   if (piece.kind === "view") return t("workspaceApps.reach.view");
   if (piece.kind === "agent") return t("workspaceApps.reach.agent", { label: fieldsSaid(t, [piece.label]) });
+  if (piece.kind === "person") return t("workspaceApps.reach.person", { label: fieldsSaid(t, [piece.label]) });
   if (piece.kind === "makes") return makesTitle(t, piece.what);
   if (piece.kind === "browser")
     return t("workspaceApps.reach.browser", { hosts: joinNames(piece.adds ?? piece.sites, t) });
@@ -271,6 +276,7 @@ export function pieceNotes(t: TFunction, piece: WorkspaceAppReachPiece): string[
   if (piece.kind === "listener") return listenerNotes(t, piece);
   if (piece.kind === "place") return placeNotes(t, piece);
   if (piece.kind === "agent") return [t("workspaceApps.reach.agentLine")];
+  if (piece.kind === "person") return [t("workspaceApps.reach.personLine")];
   if (piece.kind === "browser") return [forLine(t, piece.label), t("workspaceApps.reach.browserLine")];
   if (piece.kind === "view" || piece.kind === "makes")
     return [forLine(t, piece.label), t(`workspaceApps.reach.${piece.kind}Line`)];

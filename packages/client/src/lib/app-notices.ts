@@ -14,9 +14,13 @@ export const isAppNotice = (n: Pick<AppNotification, "kind">): boolean => n.kind
 export const isHaltedNotice = ({ kind }: Pick<AppNotification, "kind">): boolean =>
   kind === "workspace_app_halted" || kind === "workspace_app_halted_over";
 
-/** The app that speaks in a notice, spoke too much, met a limit or has Halted work: its mark is the notice's face. Null for any other. */
+/** The app that speaks in a notice, needs somebody in its browser, spoke too much, met a limit or has Halted work: its mark is the notice's face. Null for any other. */
 export const appOfNotice = (n: Pick<AppNotification, "kind" | "source">): { id: string; name: string } | null =>
-  (isAppNotice(n) || isHaltedNotice(n) || n.kind === "workspace_app_noisy" || n.kind === "workspace_app_limit") &&
+  (isAppNotice(n) ||
+    n.kind === "workspace_app_hand_off" ||
+    isHaltedNotice(n) ||
+    n.kind === "workspace_app_noisy" ||
+    n.kind === "workspace_app_limit") &&
   n.source.workspaceAppId
     ? { id: n.source.workspaceAppId, name: n.source.label ?? "" }
     : null;

@@ -25,6 +25,7 @@ const {
   confidentialThreads,
   messages,
   workspaceAppBoundPlaces: places,
+  workspaceAppHandOffs: handOffs,
   workspaceAppPostedFiles: postedFiles,
   workspaceAppPosts: posts,
 } = schema;
@@ -116,7 +117,9 @@ async function ownPost(tx: Transaction, app: AppRef, channelId: string, id: stri
         .from(messages)
         .where(and(eq(messages.id, id), eq(messages.orgId, app.orgId)))
     : [];
-  if (!post || !message) throw new NoSuchPost(id);
+  // Nor is the card of a page that waits for a person: the platform wrote that, and says how it ends (ADR 0411 §10).
+  const isCard = (await tx.$count(handOffs, eq(handOffs.messageId, id))) > 0;
+  if (!post || !message || isCard) throw new NoSuchPost(id);
   const { threadId } = message;
   // Its words are kept apart from then on, and an app hears nothing of them (ADR 0190).
   const [sealed] = await tx
@@ -378,8 +381,34 @@ const filesOn = (tx: Transaction, messageId: string): Promise<PostedFile[]> =>
     .where(and(eq(postedFiles.messageId, messageId), isNull(schema.artifacts.deletedAt)));
 const isSame = (one: PostedFile, { path, sha256 }: StoredFile) => one.path === path && one.sha256 === sha256;
 
-async function tell(
-  { db, pubsub }: AppPlacesDeps,
+/**
+ * Posts a card of the platform's own as the app, within a transaction that holds the app and the channel. It counts among
+ * the app's posts, and no code of the app's changes it. `card`: what of its `meta` the apps draw it from.
+ */
+export async function postCard(
+  tx: Transaction,
+  app: AppRef & { name: string; handle: string },
+  { text, channelId, by, card, now }: { text: string; channelId: string; by?: string; card: object; now: Date },
+): Promise<Message> {
+  await lockPosts(tx, app.id);
+  await assertRate(tx, app, now);
+  const { orgId } = app;
+  const id = Bun.randomUUIDv7("hex", now);
+  await tx.insert(posts).values({ messageId: id, orgId, appId: app.id, appName: app.name, channelId, createdAt: now });
+  const [message] = await tx
+    .insert(messages)
+    .values({
+      ...{ id, createdAt: now, orgId, channelId, authorType: "app", body: text },
+      ...{ meta: { ...metaOf(app, undefined, []), ...card }, origin: "workspace_app" },
+    })
+    .returning();
+  await enqueueIndex(tx, { orgId, kind: "message", sourceId: id });
+  await auditPost(tx, app, "posted", { id, channelId, by });
+  return message as Message;
+}
+
+export async function tell(
+  { db, pubsub }: Pick<AppPlacesDeps, "db" | "pubsub">,
   app: AppRef,
   message: Message,
   files: { made: readonly ArtifactView[]; dropped: readonly string[] },

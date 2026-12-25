@@ -11,19 +11,31 @@ import {
   APP_VISIT_TABS,
 } from "@agenteschat/adapters/app-guards";
 import { hostOf, hostTakesIn } from "@agenteschat/adapters/app-sandbox/hosts";
-import { isObject } from "@agenteschat/adapters/machine-protocol";
-import type { PageLook } from "@agenteschat/adapters/page-look";
+import type { BrowserInputEvent } from "@agenteschat/adapters/machine-protocol";
+import { CAPTCHA_DESCRIPTOR_MAX_BYTES, isObject } from "@agenteschat/adapters/machine-protocol";
 import type {
   VisitAnswer,
   VisitCommand,
+  VisitDrive,
+  VisitDriven,
   VisitFile,
+  VisitLook,
   VisitRefusal,
+  VisitScreen,
   VisitSecretCommand,
+  VisitSpot,
   VisitTarget,
   VisitUploadCommand,
   VisitValue,
 } from "@agenteschat/adapters/visits";
-import { type PageCall, pageCalls, type StreamSocket } from "./browser";
+import { type InputState, type PageCall, pageCalls, type StreamSocket } from "./browser";
+import {
+  applyCaptcha,
+  type CaptchaBridge,
+  type CaptchaObservation,
+  detectCaptcha,
+  isCaptchaApply,
+} from "./browser-captcha";
 import { type CdpCommand, NO_PASSKEYS } from "./browser-traffic";
 import { RunnerError } from "./errors";
 import {
@@ -39,8 +51,10 @@ import {
 } from "./human-input";
 import { Downloads, Refused } from "./visit-downloads";
 import type { VisitFiles } from "./visit-files";
+import { handCalls } from "./visit-hands";
 import { MASKED, VISIT_SCRIPT } from "./visit-script";
 import { TypedSecrets } from "./visit-secrets";
+import { pageInLines, type SeenDocument, SpotNumbers } from "./visit-seen";
 
 /**
  * The browser of one Visit (ADR 0411 §3 to §6), driven over one DevTools connection of its own. Nothing goes through a
@@ -98,15 +112,28 @@ const PRINT = {
   ...{ transferMode: "ReturnAsStream", printBackground: true, preferCSSPageSize: true },
   ...{ paperWidth: 8.27, paperHeight: 11.69, generateTaggedPDF: false },
 };
-const LOOK = { format: "jpeg", quality: 75 };
 const MAKES: Record<"screenshot" | "pdf", [method: string, params: Params]> = {
   screenshot: ["Page.captureScreenshot", { format: "png" }],
   pdf: ["Page.printToPDF", PRINT],
 };
 
+/** Of what is pressed but has no role that says so. */
+const POINTERS = 300;
+/** Of one page's text, before what an agent didn't ask for is left out. */
+const TEXT_CHARS = 5_000_000;
+
+/** For a person's eyes: small, and as often as it changes. */
+const LOOKS = { format: "jpeg", quality: 60, optimizeForSpeed: true };
+
+/** The parts of our script that answer with elements. */
+const KEPT = new Set(["find", "document", "holder", "veiled", "pointers", "labels"]);
 /** A page that goes on by itself (a script, a refresh, a form just sent) does so within this. */
 const SETTLES_MS = 120;
 const LOOK_EVERY_MS = 100;
+/** A press may show what it did only once its site answered. */
+const LATE_MS = 400;
+/** Of a text, at once. */
+const READ_CHARS = APP_VISIT_READ_BYTES / 4;
 /** Of an address or an element that a refusal names. */
 const WHAT_CHARS = 300;
 /** One DevTools call that isn't a navigation. */
@@ -134,8 +161,17 @@ const urlOf = (raw: string): URL | null => {
     return null;
   }
 };
-const said = (target: VisitTarget) =>
-  (typeof target === "string" ? target : `${target.role} "${target.name}"`).slice(0, 200);
+/** What a command is for: the app's own words for it, or the number an agent saw on it. */
+type Target = VisitTarget | VisitSpot;
+/** The same command, whichever of the two its element goes by. */
+type Meant<C> = C extends { target: VisitTarget } ? Omit<C, "target"> & { target: Target } : C;
+const said = (target: Target) =>
+  (typeof target === "string" ? target : "seen" in target ? target.seen : `${target.role} "${target.name}"`).slice(
+    0,
+    200,
+  );
+/** What a page changed as it was read answers: there was no page to say anything of. */
+const changed = (what?: string) => new Refused({ code: "element_not_found", what, reason: "page_changed" });
 const bytesOf = (value: unknown) => Buffer.byteLength(JSON.stringify(value));
 
 export class VisitPage {
@@ -151,6 +187,9 @@ export class VisitPage {
   private pointer: Point | undefined;
   private readonly random = randomSource();
   private readonly secrets = new TypedSecrets();
+  private readonly numbers = new SpotNumbers();
+  /** The verification an agent was told of last: it is answered once. */
+  private captcha: CaptchaObservation | null = null;
   private readonly downloads: Downloads;
   /** Set once the connection or the page's process is gone. */
   private over = false;
@@ -160,6 +199,7 @@ export class VisitPage {
   onOver: () => void = () => {};
 
   private constructor(
+    private readonly wsUrl: string,
     private readonly socket: StreamSocket,
     private readonly opts: VisitPageOptions,
   ) {
@@ -174,7 +214,7 @@ export class VisitPage {
   /** Connects to a Chrome that shows nothing yet, and holds what it opens to the sites from its first request on. */
   static async open(wsUrl: string, opts: VisitPageOptions): Promise<VisitPage> {
     const socket = opts.connect?.(wsUrl) ?? (new WebSocket(wsUrl) as unknown as StreamSocket);
-    const page = new VisitPage(socket, opts);
+    const page = new VisitPage(wsUrl, socket, opts);
     await new Promise<void>((done, fail) => {
       socket.onopen = done;
       socket.onerror = () => fail(new VisitOver("its DevTools connection didn't open"));
@@ -246,15 +286,17 @@ export class VisitPage {
   fillSecret = (target: VisitTarget, hosts: readonly string[], value: string) =>
     this.answer(() => this.typeSecret(target, hosts, value));
 
-  /** Every answer there is goes out through here, with whatever the platform typed masked in it. */
-  private async answer(does: () => Promise<VisitValue>): Promise<VisitAnswer> {
+  /** Every answer to the app's code goes out through here, with whatever the platform typed masked in it. */
+  private answer = (does: () => Promise<VisitValue>): Promise<VisitAnswer> =>
+    this.orRefused(async () => ({ value: this.secrets.mask(await does()) }));
+  private async orRefused<T>(does: () => Promise<T>): Promise<T | { refused: VisitRefusal }> {
     this.refused = null;
     const no = ({ what, ...rest }: VisitRefusal) => ({
       refused: { ...rest, ...(what === undefined ? {} : { what: this.secrets.mask(what).slice(0, WHAT_CHARS) }) },
     });
     try {
-      const value = await does();
-      return this.refused ? no(this.refused) : { value: this.secrets.mask(value) };
+      const answer = await does();
+      return this.refused ? no(this.refused) : answer;
     } catch (error) {
       if (error instanceof VisitOver || this.over) throw new VisitOver("closed");
       // The computer's own trouble with a file, and nothing of the page's.
@@ -266,10 +308,9 @@ export class VisitPage {
     }
   }
 
-  private async does(command: PlainCommand): Promise<VisitValue> {
+  private async does(command: Meant<PlainCommand>): Promise<VisitValue> {
     if (command.verb === "goto") return this.goTo(command.url);
     await this.stands();
-    if (command.verb === "look") return this.shows();
     if (command.verb === "press") {
       const { key } = command;
       await this.guarded(key, () => this.keys(key));
@@ -426,6 +467,15 @@ export class VisitPage {
       coming.drop();
     }
   }
+  /** Does it to a page that shows dots where a typed value would be. */
+  private async covered<T>(does: () => Promise<T>): Promise<T> {
+    const { values } = this.secrets;
+    if (values.length === 0) return does();
+    await this.call("cover", null, values);
+    return does().finally(async () => {
+      if ((await this.call("uncover", null).catch(() => false)) !== true) throw new Error("the page changed");
+    });
+  }
   /** What shows now, or the whole page as it prints, with dots where a typed value would be. */
   private async pictureOf({ verb, most }: PictureCommand): Promise<VisitFile> {
     const { file, at } = this.opts.files.newOne();
@@ -451,24 +501,6 @@ export class VisitPage {
       await disk.close();
     }
     return { file, name: verb === "pdf" ? "page.pdf" : "screenshot.png", size };
-  }
-
-  /** Does what takes a picture with every typed value covered: a page that went on meanwhile was in it uncovered. */
-  private async covered<T>(takes: () => Promise<T>): Promise<T> {
-    const { values } = this.secrets;
-    if (values.length === 0) return takes();
-    await this.call("cover", null, values);
-    return takes().finally(async () => {
-      if ((await this.call("uncover", null).catch(() => false)) !== true) throw new Error("the page changed");
-    });
-  }
-  /** The page as it stands, for whoever builds the app. */
-  private async shows(): Promise<PageLook> {
-    const { sessionId } = this.tab();
-    const { data } = await this.covered(() => this.send("Page.captureScreenshot", LOOK, sessionId));
-    const text = await this.call("text", await this.matches("body"), null, APP_VISIT_READ_BYTES);
-    // A typed value that a person could go on writing in is part of that text, and may be changed by now.
-    return { picture: String(data), text: typeof text === "string" ? text.slice(0, APP_LOOK_TEXT_CHARS) : "" };
   }
 
   /** Where a file may be put: its own field, which a page often hides, or that field's label. */
@@ -524,7 +556,7 @@ export class VisitPage {
     const { sessionId } = this.tab();
     const executionContextId = await this.world();
     // What it finds or makes stays in the page, and is named by its id.
-    const isKept = name === "find" || name === "document" || name === "holder";
+    const isKept = KEPT.has(name);
     const elements = on === null ? [] : Array.isArray(on) ? on : [on];
     const answer = await this.send(
       "Runtime.callFunctionOn",
@@ -550,8 +582,9 @@ export class VisitPage {
   }
 
   /** Every element there is of the target, on the page and in its frames of the same site. */
-  private async matches(target: VisitTarget): Promise<Element[]> {
+  private async matches(target: Target): Promise<Element[]> {
     const { sessionId } = this.tab();
+    if (typeof target === "object" && "seen" in target) return [await this.seenBefore(target)];
     if (typeof target === "string") {
       const list = await this.call("find", null, target, this.secrets.values);
       if (list === MASKED) throw new Refused({ code: "field_masked", what: target });
@@ -568,17 +601,22 @@ export class VisitPage {
       );
       for (const node of Array.isArray(nodes) ? nodes : []) {
         if (!isObject(node) || node.ignored === true || typeof node.backendDOMNodeId !== "number") continue;
-        const its = { backendNodeId: node.backendDOMNodeId, executionContextId: await this.world() };
-        const { object } = await this.send("DOM.resolveNode", its, sessionId);
-        if (isObject(object) && typeof object.objectId === "string") found.push({ objectId: object.objectId });
+        const its = await this.element(node.backendDOMNodeId, sessionId);
+        if (its) found.push(its);
       }
     }
     return found;
   }
 
+  private async element(backendNodeId: number, sessionId: string): Promise<Element | null> {
+    const its = { backendNodeId, executionContextId: await this.world() };
+    const { object } = await this.send("DOM.resolveNode", its, sessionId);
+    return isObject(object) && typeof object.objectId === "string" ? { objectId: object.objectId } : null;
+  }
+
   /** Tries `act` on the target until it says true, or a word of why not yet. Then the word is the refusal's. */
   private async until(
-    target: VisitTarget,
+    target: Target,
     act: (element: Element[]) => Promise<true | string>,
     { timeoutMs = this.opts.elementMs ?? APP_VISIT_ELEMENT_MS }: { timeoutMs?: number } = {},
   ): Promise<void> {
@@ -607,11 +645,7 @@ export class VisitPage {
 
   private look = async (on: Element[], at?: Point) => (await this.call("look", on, at ?? null)) as Look;
 
-  private async read(
-    target: VisitTarget,
-    what: "text" | "attribute" | "markup",
-    name?: string,
-  ): Promise<string | null> {
+  private async read(target: Target, what: "text" | "attribute" | "markup", name?: string): Promise<string | null> {
     let value: string | null = null;
     await this.until(target, async (element) => {
       const read = await this.call(what, element, name ?? null, APP_VISIT_READ_BYTES);
@@ -624,7 +658,7 @@ export class VisitPage {
   }
 
   /** The page's part says so in place of what is in a field the platform typed into. */
-  private unmasked(read: unknown, target: VisitTarget): unknown {
+  private unmasked(read: unknown, target: Target): unknown {
     if (isObject(read) && read.masked === true) throw new Refused({ code: "field_masked", what: said(target) });
     return read;
   }
@@ -645,10 +679,10 @@ export class VisitPage {
   private keys = (key: string) => this.input(pageCalls({ action: "press", key }));
 
   /** Keys that would leave a typed value less a piece of it, for the page to say, do nothing and are refused. */
-  private async guarded(what: string, does: () => Promise<unknown>) {
+  private async guarded(what: string, does: () => Promise<unknown>, byHand = false) {
     const { values } = this.secrets;
     if (values.length === 0) return void (await does());
-    await this.call("guard", null, values);
+    await this.call("guard", null, values, byHand);
     await does();
     // A page that is gone took its fields along.
     const isMet = await this.call("guarded", null).catch(() => false);
@@ -656,10 +690,19 @@ export class VisitPage {
   }
 
   /** Moves to the target once it stands still with nothing over it, and presses it. */
-  private async press(target: VisitTarget): Promise<Look & { state: "ready" }> {
+  private async press(
+    target: Target,
+    how: { holdMs?: number; only?: "hover" } = {},
+  ): Promise<Look & { state: "ready" }> {
     let pressed: (Look & { state: "ready" }) | undefined;
-    await this.until(target, async (element) => {
-      const seen = await this.look(element);
+    await this.until(target, async (matches) => {
+      let element = matches;
+      let seen = await this.look(element);
+      if (seen.state !== "ready" && typeof target === "object" && "seen" in target) {
+        // An agent sees a box or a choice by its name, though the page shows its label alone.
+        element = await this.those("labels", matches);
+        seen = element.length > 0 ? await this.look(element) : seen;
+      }
       if (seen.state !== "ready") return seen.state;
       const at = pointInBox(seen.box, this.random);
       const from = this.pointer ?? startPoint(at, seen.view, this.random);
@@ -672,9 +715,11 @@ export class VisitPage {
       // The way there took a moment: what is under the pointer now has to be the element, or part of it.
       const now = await this.look(element, at);
       if (now.state !== "ready") return now.state;
-      await this.mouse("mousePressed", at, true);
-      await sleep(holdMs(this.random));
-      await this.mouse("mouseReleased", at);
+      if (how.only !== "hover") {
+        await this.mouse("mousePressed", at, true);
+        await sleep(how.holdMs ?? holdMs(this.random));
+      }
+      if (how.only !== "hover") await this.mouse("mouseReleased", at);
       pressed = now;
       return true;
     });
@@ -682,7 +727,7 @@ export class VisitPage {
     return pressed;
   }
 
-  private async fill(target: VisitTarget, text: string) {
+  private async fill(target: Target, text: string) {
     const { field } = await this.fieldOf(target);
     // A date, a colour or a range has no keys that say the same everywhere.
     if (field === "set") {
@@ -706,7 +751,7 @@ export class VisitPage {
    * Whole, by one step inside the page that first makes sure of where it is: key by key, a page that moves on or takes
    * the focus elsewhere halfway would have the rest typed where it can be read.
    */
-  private async typeSecret(target: VisitTarget, hosts: readonly string[], value: string): Promise<string> {
+  private async typeSecret(target: Target, hosts: readonly string[], value: string): Promise<string> {
     if ([...value].length < APP_VISIT_SECRET_LEAST)
       throw new Refused({ code: "invalid_input", what: said(target), reason: "too_short" });
     await this.fieldOf(target);
@@ -734,7 +779,7 @@ export class VisitPage {
 
   private insert = (text: string) => this.input([{ method: "Input.insertText", params: { text } }]);
 
-  private async fieldOf(target: VisitTarget): Promise<{ field: "text" | "set" }> {
+  private async fieldOf(target: Target): Promise<{ field: "text" | "set" }> {
     let field: "text" | "set" | null = null;
     await this.until(target, async (element) => {
       const seen = await this.look(element);
@@ -745,6 +790,283 @@ export class VisitPage {
     });
     if (!field) throw new Error("no field");
     return { field };
+  }
+
+  // ── Whoever has it in place of the app's code (ADR 0411 §10) ───────────────
+
+  /** What the page shows, with what it says where `words` asks. Null: it went on to another as it was looked at. */
+  async show(words = false): Promise<VisitLook | null> {
+    try {
+      await this.stands();
+      const { sessionId } = this.tab();
+      const taken = await this.covered(() => this.send("Page.captureScreenshot", LOOKS, sessionId));
+      const about = await this.call("about", null);
+      if (typeof taken.data !== "string" || !isObject(about)) return null;
+      const said = words ? await this.call("text", await this.matches("body"), null, APP_VISIT_READ_BYTES) : null;
+      const url = urlOf(await this.address());
+      return {
+        ...{ mark: new Bun.CryptoHasher("sha256").update(taken.data).digest("hex"), data: taken.data },
+        ...{ width: Number(about.width), height: Number(about.height), host: url ? hostOf(url) : "" },
+        title: this.secrets.mask(String(about.title)).slice(0, WHAT_CHARS),
+        // A page that says more than may be read says nothing. Its picture is there still.
+        ...(words
+          ? { words: typeof said === "string" ? this.secrets.maskWords(said).slice(0, APP_LOOK_TEXT_CHARS) : "" }
+          : {}),
+      };
+    } catch (error) {
+      if (error instanceof VisitOver || this.over) throw new VisitOver("closed");
+      return null;
+    }
+  }
+
+  private readonly hands: InputState = { held: new Set() };
+  /** A person's presses and keys, one after the other. `kept`: some would have changed what the platform typed. */
+  async takeHands(events: readonly BrowserInputEvent[], back: boolean): Promise<{ kept: boolean }> {
+    const started = Date.now();
+    let kept = false;
+    for (const event of events) {
+      const its = handCalls(event, this.hands, Date.now(), started);
+      if (!its) continue;
+      if (its.waitMs > 0) await sleep(its.waitMs);
+      try {
+        await this.stands();
+        if (its.acts) await this.call("guard", null, this.secrets.values, true);
+        await this.input(its.calls);
+        if (its.acts && (await this.call("guarded", null)) === true) kept = true;
+      } catch (error) {
+        if (error instanceof VisitOver || this.over) throw new VisitOver("closed");
+        // The page went away under it: what comes next is for the one that is there then.
+      }
+    }
+    if (back) await this.goBack().catch(() => {});
+    if (this.over) throw new VisitOver("closed");
+    return { kept };
+  }
+  /** The page before, or the tab before where this one began here. */
+  private async goBack() {
+    const { sessionId, targetId } = this.tab();
+    const { entries, currentIndex } = await this.send("Page.getNavigationHistory", {}, sessionId);
+    const before = Array.isArray(entries) ? entries[Number(currentIndex) - 1] : undefined;
+    if (isObject(before) && before.url !== "about:blank")
+      await this.send("Page.navigateToHistoryEntry", { entryId: before.id }, sessionId);
+    else if (this.tabs.size > 1) await this.send("Target.closeTarget", { targetId });
+  }
+
+  // ── An agent (ADR 0411 §10) ────────────────────────────────────────────────
+
+  /**
+   * One thing an agent does or reads. All it is told goes out through here, masked: what it is shown of the page by
+   * `pageInLines`, the rest by the mask itself.
+   */
+  drive(its: VisitDrive, secret: string | null): Promise<VisitDriven> {
+    return this.orRefused(async (): Promise<VisitDriven> => {
+      if (its.does === "open") await this.goTo(its.url);
+      else await this.stands();
+      switch (its.does) {
+        case "see":
+        case "open":
+          return { screen: await this.screen(0) };
+        case "back":
+          await this.goBack();
+          return { screen: await this.screen(0) };
+        case "read":
+          return this.readFrom(its.css ?? "body", its.all, its.from);
+        case "wait":
+          return { found: await this.shows(its.css, its.ms) };
+        case "captcha":
+          return { captcha: await this.challenge() };
+        case "solve":
+          return { solved: await this.solve(its.request) };
+        case "secret":
+          return { host: await this.typeSecret(its.at, its.hosts, secret ?? ""), screen: await this.screen(0) };
+        case "scroll":
+          await this.call("scroll", its.at ? await this.matches(its.at) : null, its.x, its.y);
+          return { screen: await this.screen(0) };
+      }
+      await this.acts(its);
+      return { screen: await this.screen(its.does === "click" || its.does === "press" ? LATE_MS : 0) };
+    });
+  }
+  private async acts(its: Extract<VisitDrive, { does: "click" | "hover" | "check" | "fill" | "select" | "press" }>) {
+    if (its.does === "fill") return this.does({ verb: "fill", target: its.at, text: its.text });
+    if (its.does === "select") return this.does({ verb: "select", target: its.at, value: its.value });
+    const byHand = (what: string, does: () => Promise<unknown>) => this.guarded(what, does, true);
+    if (its.does === "press") {
+      const { key, count, intervalMs } = its;
+      const { url } = await this.showing();
+      for (let nth = 0; nth < count; nth++) {
+        if (nth > 0) await sleep(intervalMs);
+        // The rest of them were for the page that was there.
+        if (this.refused || (nth > 0 && (await this.showing()).url !== url)) break;
+        await byHand(key, () => this.keys(key));
+      }
+      return;
+    }
+    const what = said(its.at);
+    if (its.does === "hover") return byHand(what, () => this.press(its.at, { only: "hover" }));
+    if (its.does === "click") return byHand(what, () => this.press(its.at, { holdMs: its.holdMs }));
+    const isOn = await this.call("checked", await this.matches(its.at));
+    if (typeof isOn !== "boolean") throw new Refused({ code: "invalid_input", what, reason: "not_a_box" });
+    if (isOn !== its.on) await byHand(what, () => this.press(its.at));
+  }
+
+  /** The document that shows, and its address. */
+  private async showing(): Promise<{ page: string; url: string; frames: { id: string; within: string | null }[] }> {
+    const { sessionId } = this.tab();
+    const { frameTree } = await this.send("Page.getFrameTree", {}, sessionId);
+    const frames: { id: string; within: string | null }[] = [];
+    let first: Params = {};
+    const add = (tree: unknown, within: string | null) => {
+      if (!isObject(tree) || !isObject(tree.frame) || frames.length >= APP_VISIT_FRAMES) return;
+      const { frame } = tree;
+      if (within === null) first = frame;
+      // One of another site is as closed to an agent as to the app's code.
+      if (frame.securityOrigin !== first.securityOrigin) return;
+      frames.push({ id: String(frame.id), within });
+      for (const child of Array.isArray(tree.childFrames) ? tree.childFrames : []) add(child, String(frame.id));
+    };
+    add(frameTree, null);
+    return { page: `${sessionId} ${first.loaderId}`, url: String(first.url ?? ""), frames };
+  }
+
+  private async seenBefore({ seen }: VisitSpot): Promise<Element> {
+    const { sessionId } = this.tab();
+    const node = this.numbers.nodeOf(seen, (await this.showing()).page);
+    const element = node === undefined ? null : await this.element(node, sessionId).catch(() => null);
+    // Asked again: found on the page after it, a node of the same number would be another element.
+    if (!element || this.numbers.nodeOf(seen, (await this.showing()).page) !== node) throw changed(seen);
+    return element;
+  }
+
+  /** The elements a part of our script answers with. */
+  private async those(part: "veiled" | "pointers" | "labels", on: Element[] | null, ...given: unknown[]) {
+    const list = await this.call(part, on, ...given);
+    if (typeof list !== "string") throw new Error("the page changed");
+    const { result } = await this.send(
+      "Runtime.getProperties",
+      { objectId: list, ownProperties: true },
+      this.tab().sessionId,
+    );
+    return (Array.isArray(result) ? result : []).flatMap((one) =>
+      isObject(one) && /^\d+$/.test(String(one.name)) && isObject(one.value) && typeof one.value.objectId === "string"
+        ? [{ objectId: one.value.objectId }]
+        : [],
+    );
+  }
+  private async nodesOf(elements: Promise<Element[]>): Promise<Set<number>> {
+    const { sessionId } = this.tab();
+    const told = (await elements).map(({ objectId }) => this.send("DOM.describeNode", { objectId }, sessionId));
+    return new Set((await Promise.all(told)).map(({ node }) => (isObject(node) ? Number(node.backendNodeId) : -1)));
+  }
+
+  /** The page once it stands still. Null: it kept going on to another as it was looked at. */
+  private async screen(lateMs: number): Promise<VisitScreen | null> {
+    for (let nth = 0; nth < 3; nth++) {
+      await this.settles();
+      // On its way elsewhere, there is nothing of this one to wait for.
+      await this.call("quiet", null, nth === 0 ? lateMs : 0).catch(() => {});
+      await this.settles();
+      await this.stands();
+      const seen = await this.seen().catch((error: unknown) => {
+        if (error instanceof VisitOver || this.over) throw error;
+        return null;
+      });
+      if (seen) return seen;
+    }
+    return null;
+  }
+  private async seen(): Promise<VisitScreen | null> {
+    const { sessionId } = this.tab();
+    const { page, url, frames } = await this.showing();
+    const documents = await Promise.all(
+      frames.map(async ({ id, within }): Promise<SeenDocument> => {
+        const { nodes } = await this.send("Accessibility.getFullAXTree", { frameId: id }, sessionId);
+        if (within === null) return { nodes, within };
+        const owner = await this.send("DOM.getFrameOwner", { frameId: id }, sessionId);
+        return { nodes, within: Number(owner.backendNodeId) };
+      }),
+    );
+    const [veiled, pointers] = await Promise.all([
+      this.nodesOf(this.those("veiled", null, this.secrets.values)),
+      this.nodesOf(this.those("pointers", null, POINTERS)),
+    ]);
+    // What was read of two pages is a picture of neither.
+    if ((await this.showing()).page !== page) return null;
+    this.numbers.on(page);
+    const mask = (text: string) => this.secrets.maskWords(text);
+    return { url: mask(url), ...pageInLines(documents, this.numbers, { veiled, pointers, mask }) };
+  }
+
+  /** Masked whole before it is cut, or a piece of a typed value could stand at the edge. */
+  private async readFrom(css: string, all: boolean, from: number): Promise<VisitDriven> {
+    const matches = await this.matches(css);
+    if (matches.length === 0) return all ? { items: [] } : { text: null };
+    if (!all) {
+      const longest = Math.max(0, ...this.secrets.values.map((one) => one.length));
+      const read = this.unmasked(await this.call("text", matches, null, TEXT_CHARS), css);
+      let text = this.secrets.maskWords(String(read ?? ""));
+      if (String(read ?? "").length > TEXT_CHARS) text = text.slice(0, -(longest + 1));
+      const its = text.slice(from, from + READ_CHARS);
+      return { text: its, ...(text.length > from + its.length ? { more: true } : {}) };
+    }
+    const names = ["aria-label", "href", "src", "alt"];
+    const read = this.unmasked(await this.call("rows", matches, names, TEXT_CHARS, APP_VISIT_READ_BYTES, from), css);
+    const { rows, cut } = read as Extract<VisitValue, { rows: unknown }>;
+    const items = rows.map(({ text, attributes: { "aria-label": label, ...rest } }) => ({
+      text: this.secrets.maskWords(text),
+      ...Object.fromEntries(
+        Object.entries({ label, ...rest }).flatMap(([name, value]) =>
+          value ? [[name, this.secrets.maskWords(value)]] : [],
+        ),
+      ),
+    }));
+    return { items, ...(cut ? { more: true } : {}) };
+  }
+
+  private async shows(css: string, timeoutMs: number): Promise<boolean> {
+    try {
+      const isThere = async (matches: Element[]) => (await this.look(matches)).state !== "hidden" || "hidden";
+      await this.until(css, isThere, { timeoutMs });
+      return true;
+    } catch (error) {
+      if (error instanceof Refused && error.refusal.code === "element_not_found") return false;
+      throw error;
+    }
+  }
+
+  /** On a connection of its own to the tab, which is held to its sites all the same. */
+  private readonly bridge: CaptchaBridge = {
+    open: (targetId, signal) => ({
+      wsUrl: new URL(`/devtools/page/${targetId}`, this.wsUrl).href,
+      connect: this.opts.connect ?? ((url) => new WebSocket(url) as unknown as StreamSocket),
+      ...(signal ? { signal } : {}),
+    }),
+  };
+  /** What a service is asked to solve goes out of here with the page's address: none with a typed value in it. */
+  private async challenge(): Promise<Extract<VisitDriven, { captcha: unknown }>["captcha"]> {
+    this.captcha = null;
+    const found = await detectCaptcha({
+      ...{ bridge: this.bridge, targetId: this.tab().targetId },
+      allowed: (url) => this.opts.sites.some((site) => hostTakesIn(site, hostOf(new URL(url)))),
+    });
+    if (found.status !== "detected") return found;
+    const { descriptor, form } = found.observation;
+    const isLong = Buffer.byteLength(JSON.stringify(descriptor)) > CAPTCHA_DESCRIPTOR_MAX_BYTES;
+    if (isLong || this.secrets.isIn(descriptor) || this.secrets.isIn(form))
+      return { status: "unsupported", kind: descriptor.kind };
+    this.captcha = found.observation;
+    return { status: "detected", descriptor, ...(form ? { form } : {}) };
+  }
+  private async solve(request: unknown): Promise<Extract<VisitDriven, { solved: unknown }>["solved"]> {
+    if (!isCaptchaApply(request)) return { status: "refused", reason: "attempt" };
+    const its = this.captcha;
+    if (its?.descriptor.widget.id !== request.widgetId) return { status: "refused", reason: "duplicate" };
+    this.captcha = null;
+    const { widget } = its.descriptor;
+    if (Math.min(widget.expiresAt, request.expiresAt) <= Date.now()) return { status: "stale", reason: "expired" };
+    if (widget.fingerprint !== request.expectedFingerprint) return { status: "refused", reason: "fingerprint" };
+    if (its.targetId !== this.tab().targetId) return { status: "stale", reason: "tab" };
+    return applyCaptcha({ bridge: this.bridge, observation: its, request });
   }
 
   // ── The connection ─────────────────────────────────────────────────────────

@@ -104,6 +104,7 @@ export const strings: Partial<PushStrings> = {
   appMessagesSkippedTitle: (app, n) => `${app} はメッセージ ${n} 件をスキップしました`,
   appPlaceLostTitle: (app) => `${app} は取り上げられた場所のコピーをまだ持っている可能性があります`,
   appAccountTitle: (account, app) => `${app} のアカウント ${account} は再接続が必要です`,
+  appHandOffTitle: (app) => `${app} のブラウザで人の操作が必要です`,
   appAccountsTitle: (app, n) => `${app} のアカウント ${n} 件は再接続が必要です`,
   appAccountHostTitle: (account, app) =>
     `${app} があなたのアカウント ${account} を新しいアドレスで使う許可を求めています`,

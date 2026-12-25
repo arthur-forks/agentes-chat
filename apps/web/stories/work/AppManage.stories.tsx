@@ -4,6 +4,7 @@ import { userEvent, waitFor } from "storybook/test";
 import { ADMIN_ROLE_ID, type FakeState } from "../../test/fake-api";
 import { fakeGivenAgent } from "../../test/fakes/workspace-app-agents";
 import { fakeAppComputer, fakeGivenBrowser } from "../../test/fakes/workspace-app-browsers";
+import { fakeAskedPerson } from "../../test/fakes/workspace-app-hand-offs";
 import { fakeMakes, fakeReadPlace } from "../../test/fakes/workspace-app-places";
 import { fakeSchedule } from "../../test/fakes/workspace-app-schedules";
 import { fakeAppVersions } from "../../test/fakes/workspace-app-versions";
@@ -379,6 +380,20 @@ export const DrivesABrowser = at({
   play: async () => (await found('[role="tabpanel"] .ac-setrow .ac-btn', -1)).scrollIntoView({ block: "center" }),
 });
 export const TakingABrowserBack = at({ access: drives, play: asks('[role="tabpanel"] .ac-setrow .ac-btn', -1) });
+
+/** The people it may ask to come to a page of its browser, one no Version asks, and one nobody chose. */
+const asksPeople: Partial<FakeAppAccess> = {
+  people: [
+    fakeAskedPerson("helper"),
+    fakeAskedPerson("signer", { label: LONG_WORK, person: { id: "u-long", name: LONG }, used: false }),
+  ],
+  peopleMissing: [{ need: "reader", label: LONG_WORK, asked: false }],
+};
+export const AsksPeople = at({
+  access: asksPeople,
+  play: async () => (await found('[role="tabpanel"] .ac-setrow .ac-btn', -1)).scrollIntoView({ block: "center" }),
+});
+export const TakingAPersonBack = at({ access: asksPeople, play: asks('[role="tabpanel"] .ac-setrow .ac-btn', -1) });
 
 /** It asks people to let it read in their name: how many do, over its places, and before all of that is taken back. */
 const inNames: Partial<FakeAppAccess> = {

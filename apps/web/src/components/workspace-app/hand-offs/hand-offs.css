@@ -1,0 +1,79 @@
+/* A page of an app's browser that waits for a person, and what watching one shows (ADR 0411 §10). */
+.wa-stage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.wa-stage__site {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.wa-stage__site b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.wa-stage__page {
+  position: relative;
+  /* All of it is in sight at once: whoever presses there scrolls the page itself, never the screen around it. */
+  width: min(100%, calc(70dvh * var(--page-ratio)));
+  margin-inline: auto;
+  aspect-ratio: var(--page-ratio);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--site-paper);
+  box-shadow: var(--e1);
+}
+.wa-stage__page img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+}
+/* Whoever has control uses it with a mouse, keys and fingers, so no touch scrolls the screen around it. */
+.wa-stage__page[data-held] {
+  touch-action: none;
+  cursor: pointer;
+}
+.wa-stage__page[data-held]:focus {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 2px;
+}
+.wa-stage__type {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.wa-stage__type > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.wa-stage__dark {
+  margin: 0;
+  padding: var(--space-8) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--sunken);
+  color: var(--muted);
+  justify-content: center;
+}
+.wa-handoff {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.wa-handoff p {
+  margin: 0;
+}
+.wa-handoff__doing {
+  font-size: var(--text-lg);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .wa-handoff__take {
+    width: 100%;
+  }
+}
+.wa-handoff__note {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}

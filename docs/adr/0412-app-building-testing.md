@@ -203,6 +203,10 @@ connected computer. And nothing sweeps a run's steps or a tool call's record aft
   answered `needs_approval` with what (ADR 0410).
 - **People.** Posts to channels and notifications are recorded with their content in the test's record, and are not
   delivered. An Assignment to an agent, where approved, is really made, with its brief marked as a test.
+  - A page that `handTo` leaves to a person (ADR 0411 §10) is recorded the same way, with whom it would have asked, and
+    nobody can come to it. The wait ends at once as one whose time ran out, so its browser closes (ADR 0411 §6).
+  - A page lent to an agent, by `assign` or by a Step that failed, really goes to it, and only ever the test's own.
+  - Nobody watches a test's browser. Its builder looks at it (below).
 - **Data.** The builder has SQL on a Test database only (§2), which is also how it fills one to test with. Testing
   on a copy of live data is not in the first version.
 - **Durable executions** really run, on the test's Version and its Test database. They are listed apart from the

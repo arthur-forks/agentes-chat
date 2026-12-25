@@ -23,6 +23,7 @@ export * from "./api/client";
 export * from "./api/context";
 export * from "./api/databases";
 export * from "./api/email-domain";
+export * from "./api/hand-offs";
 export * from "./api/http";
 export * from "./api/http-client";
 export * from "./api/keys";

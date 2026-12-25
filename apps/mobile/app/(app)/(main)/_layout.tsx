@@ -228,6 +228,8 @@ function useScreenOptions() {
       // The computer's screen places its own banner and edges by the side insets (`useSideInsets` would add them twice).
       "computer/[agentId]": { ...solid, contentStyle: { backgroundColor: colors.bg } },
       "browser-profile/[profileId]": solid,
+      // An app's browser, watched: its picture has the whole screen below an opaque bar.
+      "app-watch/[app]/[execution]/[visit]": solid,
       // A session's terminal (ADR 0215): the shell's page and its key row lay out below an opaque bar.
       "coding/[sessionId]/terminal": solid,
       // A coding app's session (ADR 0320): its trace stays under an opaque bar, its field at the bottom.

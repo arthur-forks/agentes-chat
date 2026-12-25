@@ -11,6 +11,7 @@ import { errorText } from "@agenteschat/client/lib/errors";
 import { type AccountRow, accountEnding, accountRows } from "@agenteschat/client/lib/workspace-app-accounts";
 import { agentRows, missingAgents } from "@agenteschat/client/lib/workspace-app-agents";
 import { browserRows, missingBrowsers } from "@agenteschat/client/lib/workspace-app-browsers";
+import { askedPersonRows, missingPeople } from "@agenteschat/client/lib/workspace-app-hand-offs";
 import { listenerReachRows } from "@agenteschat/client/lib/workspace-app-listeners";
 import { type AudienceRow, audienceRows, folded, missingHosts } from "@agenteschat/client/lib/workspace-app-manage";
 import { accessText, outsideRows, sentTo } from "@agenteschat/client/lib/workspace-app-reach";
@@ -113,6 +114,7 @@ export function useChange(app: string) {
       | "agentsAgain"
       | "makesAgain"
       | "browsersAgain"
+      | "peopleAgain"
     >,
   ) =>
     mutate(what, {
@@ -289,21 +291,24 @@ function OutsideHosts({ access, archived }: Section) {
   );
 }
 
-/** The browsers it drives on a connected computer (ADR 0411 §2), as on the web. An app with none has no group. */
+/**
+ * The browsers it drives on a connected computer (ADR 0411 §2) and the people it may ask to come to one (§10), as on the
+ * web. An app with none has no group.
+ */
 function Browsers({ access, archived }: Section) {
   const { t, i18n } = useTranslation();
   const { takeBack, askAgain, isPending } = useChange(access.app.id);
-  const missing = missingBrowsers(t, access);
-  const rows = browserRows(t, i18n.language, access);
+  const missing = [...missingBrowsers(t, access), ...missingPeople(t, access)];
+  const rows = [...browserRows(t, i18n.language, access), ...askedPersonRows(t, access)];
   if (missing.length + rows.length === 0) return null;
   const ask = t("workspaceApps.versions.ask");
   return (
     <>
       <GroupedHeader>{t("browser.title")}</GroupedHeader>
       <GroupedList>
-        {missing.map(({ need, title, asked, change }) => (
+        {missing.map(({ title, asked, change }) => (
           <GroupedRow
-            key={`missing ${need}`}
+            key={`missing ${title}`}
             label={title}
             labelLines={0}
             sub={t("workspaceApps.reads.missing")}
@@ -323,7 +328,7 @@ function Browsers({ access, archived }: Section) {
         ))}
         {rows.map(({ need, title, lines, takesBack }) => (
           <GroupedRow
-            key={need}
+            key={`${need} ${title}`}
             label={title}
             labelLines={0}
             sub={lines.join("\n")}
