@@ -10,6 +10,7 @@ import { request as httpRequest, type RequestOptions } from "node:http";
 import type { request as httpsRequest } from "node:https";
 import { createMemoryRateLimiter } from "@agenteschat/adapters";
 import { type AppAnswer, createAppSandbox } from "@agenteschat/adapters/app-sandbox";
+import { placesInSource } from "@agenteschat/adapters/app-sandbox/build/source-map";
 import { schema } from "@agenteschat/db";
 import { accountsAsked, createAppOutbound } from "@agenteschat/engine";
 import { source } from "../../../../packages/adapters/test/app-build-contract";
@@ -252,6 +253,7 @@ export default defineApp({ name: "One", description: "Runs", language: "en", too
   run: query({ description: "Runs", input: z.object({ service: z.string() }) }, async (_ctx, { service }) => {
       ${code}
   }),
+  breaks: query({ description: "Breaks", input: z.object({}) }, () => { throw new Error("On purpose"); }),
 } });
 `;
   const files = { "index.ts": index, "package.json": JSON.stringify({ dependencies: packages }) };
@@ -260,7 +262,13 @@ export default defineApp({ name: "One", description: "Runs", language: "en", too
   const answer = await sandbox.build({ orgId: name, appId: "app-1", files: source(files) });
   const line = { name, seconds: ((performance.now() - startedAt) / 1000).toFixed(1) };
   if (!answer.ok) return { ...line, refused: "problems" in answer ? answer.problems.map(({ text }) => text) : answer };
-  const { program, replaced } = answer.built;
+  const { program, replaced, maps } = answer.built;
+  const broke = JSON.stringify(await inSandbox(sandbox, name, program, "breaks", {}, outside));
+  const [, row, column] = /app\.js:(\d+):(\d+)/.exec(broke) ?? [];
+  const mapping = performance.now();
+  const [place] = placesInSource(maps.app, [{ line: Number(row), column: Number(column) }]);
+  const mapped = Math.round(performance.now() - mapping);
+  const wanted = index.slice(0, index.indexOf("throw new Error")).split("\n").length;
   const [here, there] = await Promise.all([
     inSandbox(sandbox, name, program, "run", { service: `https://${HOST}` }, outside),
     inNode(program, "run", input).catch((error): AppAnswer => ({ ok: false, error: error.message, logs: [] })),
@@ -272,6 +280,9 @@ export default defineApp({ name: "One", description: "Runs", language: "en", too
     packages: answer.built.packages.length,
     download: MiB(answer.built.packages.reduce((sum, { data }) => sum + data.byteLength, 0)),
     bundle: MiB((program.modules["app.js"] as string).length),
+    map: MiB(maps.app.byteLength),
+    /** Where the error that it throws on purpose is told to be, and where it is. */
+    broke: `${place?.file}:${place?.line} (line ${wanted}), found in ${mapped} ms`,
     replaced: replaced.map((one) => one.name),
     ...(isAsNode
       ? { asNode: value(here).slice(0, 400) }
