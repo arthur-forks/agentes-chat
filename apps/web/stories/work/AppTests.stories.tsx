@@ -41,6 +41,20 @@ const shows = (selector: string) => async () => {
   await found(selector);
 };
 const drawn = shows(".app-page__frame[data-ready]");
+/** The page says `message` until what it brings is drawn: a slow computer may draw the frame anew in between. */
+const says = async (message: object, brings: string) => {
+  await drawn();
+  await waitFor(
+    () => {
+      if (document.querySelector(brings)) return;
+      const source = document.querySelector<HTMLIFrameElement>(".app-page__frame > iframe")?.contentWindow;
+      const data = JSON.stringify({ agentes: 1, ...message });
+      if (source) window.dispatchEvent(new MessageEvent("message", { data, source }));
+      throw new Error(`Nothing matches ${brings}`);
+    },
+    { timeout: 10_000, interval: 500 },
+  );
+};
 
 const LONG_NAME = "Orders and invoices of the shops of the whole south region";
 /** The server's frame, which the catalog has no server to ask for. */
@@ -101,16 +115,8 @@ const LONG_ERROR = [
 export const BrokeBeforeItDrew: StoryObj = screen(at(), {
   ...tried(),
   play: async () => {
-    await drawn();
     const [message, ...stack] = LONG_ERROR;
-    const its = await found(".app-page__frame > iframe");
-    window.dispatchEvent(
-      new MessageEvent("message", {
-        data: JSON.stringify({ agentes: 1, type: "error", kind: "load", message, stack: stack.join("\n") }),
-        source: (its as HTMLIFrameElement).contentWindow,
-      }),
-    );
-    await found(".app-act__text");
+    await says({ type: "error", kind: "load", message, stack: stack.join("\n") }, ".app-act__text");
   },
 });
 
@@ -131,16 +137,7 @@ export const Ended: StoryObj = screen(at(), {
       throw new ApiError(404, "workspace_app.test_over", "This test is over");
     };
   },
-  play: async () => {
-    await drawn();
-    window.dispatchEvent(
-      new MessageEvent("message", {
-        data: JSON.stringify({ agentes: 1, type: "call", id: 1, tool: "orders.add", input: {} }),
-        source: ((await found(".app-page__frame > iframe")) as HTMLIFrameElement).contentWindow,
-      }),
-    );
-    await found(".ac-empty");
-  },
+  play: () => says({ type: "call", id: 1, tool: "orders.add", input: {} }, ".ac-empty"),
 });
 
 const HOUR = 3_600_000;
