@@ -520,7 +520,8 @@ records; `words` from a real engine; and whether WhatsApp takes any of these.
 - **It takes room.** Past the workspace's storage or the app's 1,000,000 files it is refused, and nothing of it is done. It
   counts in no day's uploads and not in the app's 20 GiB: the bytes come back rather than arrive.
 - **One, or all that a search finds.** All of them goes 10,000 to a transaction, asked again by the page until none is left,
-  and takes only what was deleted before the list was read.
+  and takes only what was deleted before the list was read. One that is refused on the way leaves the ones before it
+  restored, and the list shows what is still deleted.
 - **It is open on a hold, and for a Paused and an Archived app.** The 7 days go on meanwhile, so a restore that waited would
   often come too late. It is shut while the workspace waits to be deleted, where only taking out is open (ADR 0414 §4), and
   while it is suspended.
