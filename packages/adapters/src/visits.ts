@@ -159,7 +159,10 @@ export function readVisitFileTo(v: unknown): VisitFileTo | null {
 }
 /** A name that is one and leads nowhere, on any computer. */
 const isFileName = (v: unknown): v is string =>
-  typeof v === "string" && /^[^\p{Cc}\p{Cs}/\\:*?"<>|]+$/u.test(v) && !/^\.*$|[. ]$/.test(v) && new Blob([v]).size <= 255;
+  typeof v === "string" &&
+  /^[^\p{Cc}\p{Cs}/\\:*?"<>|]+$/u.test(v) &&
+  !/^\.*$|[. ]$/.test(v) &&
+  new Blob([v]).size <= 255;
 
 function readFrom(v: unknown): VisitTarget | { url: string } | null {
   if (!isRecord(v) || !("url" in v)) return readVisitTarget(v);
