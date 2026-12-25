@@ -59,7 +59,6 @@ describe("before it is approved", () => {
       ...{ readable: [], fields: [], held: true, ...more },
     }) as unknown as WorkspaceAppReachPiece;
 
-
   test("a person reads that the app's code can read the sign-in, and nothing that says otherwise", () => {
     expect(pieceNotes(t, piece({}))).toEqual([HELD]);
   });

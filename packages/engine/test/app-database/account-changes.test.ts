@@ -127,10 +127,14 @@ describe.skipIf(!SERVER)("what becomes of an app's accounts", () => {
         { readOnly: true },
       ),
     ) as { rows: [string, string][] }[];
-    const told = Object.groupBy(answer?.rows ?? [], ([key]) => key);
-    expect(Object.keys(told).sort()).toEqual([...keys].sort());
+    const told = answer?.rows ?? [];
+    expect(told).toHaveLength(keys.length * 3);
     for (const key of keys)
-      expect(told[key]?.map(([, state]) => state)).toEqual(["needs_reconnect", "connected", "removed"]);
+      expect(told.filter(([of]) => of === key).map(([, state]) => state)).toEqual([
+        "needs_reconnect",
+        "connected",
+        "removed",
+      ]);
   }, 90_000);
 
   test("one that breaks as a person disconnects it waits for them, and neither fails", async () => {

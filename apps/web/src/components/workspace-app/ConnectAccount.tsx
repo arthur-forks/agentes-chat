@@ -1,6 +1,5 @@
 import type { WorkspaceAppAccount, WorkspaceAppSignInOutcome } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { joinSentences } from "@agenteschat/client/lib/format";
 import {
   type AccountFieldInHand,
   type AccountForm,
@@ -135,6 +134,7 @@ function OnPage({ app, account, onClose, onDone }: Shown & { onDone: () => void 
   const { org } = useOrg();
   const openPage = useOpenAppPage(org.id, app.id);
   const act = accountAct(account);
+  const why = accountWhy(t, account);
   return (
     <Dialog
       open
@@ -146,7 +146,14 @@ function OnPage({ app, account, onClose, onDone }: Shown & { onDone: () => void 
     >
       <DialogBody>
         <Notice icon={account.state === "connected" ? "check" : "alert"} title={accountIs(t, account)}>
-          {softBreaks(joinSentences(t, accountWhy(t, account) ?? "", t("workspaceApps.accounts.onPage")), "._")}
+          {/* The app's own words end as it wrote them, so what follows starts a line. */}
+          {why && (
+            <>
+              {softBreaks(why, "._")}
+              <br />
+            </>
+          )}
+          {t("workspaceApps.accounts.onPage")}
         </Notice>
       </DialogBody>
       <DialogFooter>

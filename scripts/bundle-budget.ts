@@ -82,9 +82,10 @@ export const BUDGET = {
    * workspace's two limits for them and what is said as one is met, ADR 0413 §3 and §6; 428: an app's files taken out, all
    * of them or one folder, and the ones it deleted with how each is restored, ADR 0415 §10 and §11,
    * and the connections an app holds open to outside services, with every reason one closes, ADR 0408 §10; 429: what goes
-   * and what stays as an app is deleted, and where its sign-ins may stay listed, ADR 0414 §6.
+   * and what stays as an app is deleted, and where its sign-ins may stay listed, ADR 0414 §6; 430: an account an app
+   * signs in to by itself, what its code can read, its list by key and what became of one, ADR 0408 §8.
    */
-  locale: 429,
+  locale: 430,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);
