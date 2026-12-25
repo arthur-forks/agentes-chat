@@ -361,11 +361,13 @@ import type {
   WorkspaceAppConnector,
   WorkspaceAppCount,
   WorkspaceAppData,
+  WorkspaceAppDeletedFiles,
   WorkspaceAppDownload,
   WorkspaceAppExecution,
   WorkspaceAppExecutions,
   WorkspaceAppFileAbout,
   WorkspaceAppFirings,
+  WorkspaceAppFolders,
   WorkspaceAppLent,
   WorkspaceAppList,
   WorkspaceAppListener,
@@ -374,6 +376,7 @@ import type {
   WorkspaceAppPage,
   WorkspaceAppPageNow,
   WorkspaceAppReachRequest,
+  WorkspaceAppRestoredFiles,
   WorkspaceAppSchedule,
   WorkspaceAppSignInClients,
   WorkspaceAppSignInOutcome,
@@ -381,11 +384,7 @@ import type {
   WorkspaceAppStep,
   WorkspaceAppSteps,
   WorkspaceAppsUsage,
-  WorkspaceAppDeletedFiles,
-  WorkspaceAppFolders,
-  WorkspaceAppRestoredFiles,
   WorkspaceAppTables,
-  WorkspaceAppZip,
   WorkspaceAppTools,
   WorkspaceAppUsage,
   WorkspaceAppVersion,
@@ -394,6 +393,7 @@ import type {
   WorkspaceAppWebhook,
   WorkspaceAppWebhookCalls,
   WorkspaceAppWentLive,
+  WorkspaceAppZip,
   WorkspaceBoot,
   WorkspaceEmail,
   WorkspaceLimits,
@@ -1982,8 +1982,9 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       folders: (orgId, app, at) =>
         request<WorkspaceAppFolders>(`${org(orgId)}/workspace-apps/${enc(app)}/folders`, { query: { ...at } }),
       deletedFiles: (orgId, app, asked) =>
-        request<WorkspaceAppDeletedFiles>(
-          `${org(orgId)}/workspace-apps/${enc(app)}/deleted-files`, { query: { ...asked } }),
+        request<WorkspaceAppDeletedFiles>(`${org(orgId)}/workspace-apps/${enc(app)}/deleted-files`, {
+          query: { ...asked },
+        }),
       restoreFiles: (orgId, app, which) =>
         request<WorkspaceAppRestoredFiles>(`${org(orgId)}/workspace-apps/${enc(app)}/deleted-files/restore`, {
           json: which,
