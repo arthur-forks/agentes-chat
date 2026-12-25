@@ -108,7 +108,7 @@ export const InTheInbox = at(
     ],
     appHandOffs: { pages: [page()] },
   }),
-  shows("[class^='nt-']"),
+  shows(".ib-row.is-on"),
 );
 InTheInbox.parameters = { ...InTheInbox.parameters, covers: { route: "/org/$orgId/notifications" } };
 

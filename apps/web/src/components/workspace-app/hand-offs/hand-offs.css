@@ -17,6 +17,7 @@
   position: relative;
   /* All of it is in sight at once: whoever presses there scrolls the page itself, never the screen around it. */
   width: min(100%, calc(70dvh * var(--page-ratio)));
+  margin-inline: auto;
   aspect-ratio: var(--page-ratio);
   border-radius: var(--radius-md);
   overflow: hidden;
@@ -79,7 +80,7 @@
   overflow-wrap: anywhere;
 }
 @media (max-width: 640px) {
-  .wa-handoff__take > .ac-btn {
+  .wa-handoff__take {
     width: 100%;
   }
 }

@@ -61,9 +61,10 @@ function HandOff({ handOff }: { handOff: Handed }) {
   const late = useExpired(handOff.state === "waiting" ? handOff.dueAt : null);
   const { title, where, now, waits } = handOffWords(t, i18n.language, handOff, { meId: me.user.id, late });
   const act = (what: HandOffAct) => mutate(what, { onError: (error) => toast.show(errorText(t, error), "error") });
-  const button = (what: HandOffAct, label: string, primary = false) => (
+  const button = (what: HandOffAct, label: string, primary = false, className?: string) => (
     <Button
       variant={primary ? "primary" : undefined}
+      className={className}
       loading={isPending && variables === what}
       disabled={isPending}
       onClick={() => act(what)}
@@ -88,7 +89,7 @@ function HandOff({ handOff }: { handOff: Handed }) {
       />
       <div className="wa-handoff">
         <p className="wa-handoff__doing">{inlineWords(handOff.doing, "handoff")}</p>
-        {waits && <div className="ac-acts wa-handoff__take">{button("take", t("desktop.takeover"), true)}</div>}
+        {waits && <div className="ac-acts">{button("take", t("desktop.takeover"), true, "wa-handoff__take")}</div>}
         {handOff.mine && (
           <Locked when={isPending}>
             <InHand id={handOff.id} app={handOff.app.name} />
