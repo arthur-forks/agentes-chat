@@ -57,6 +57,7 @@ export type OperatorEventType =
   | "workspace_app.version_live"
   | "workspace_app.reach_changed"
   | "workspace_app.paused"
+  | "workspace_app.deleted"
   | "workspace_app.limit_reached";
 
 export interface OperatorEvent {

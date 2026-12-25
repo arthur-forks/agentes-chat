@@ -3,6 +3,7 @@ import { and, type Database, type Executor, eq, rowsOf, schema, sql, type Transa
 import { noSuchApp } from "../builds";
 import type { CopyRef } from "../listeners/holds";
 import { lockChanges } from "../migrations";
+import { isThereSql } from "../seen";
 import { findDrift } from "./check";
 import {
   BackupRunning,
@@ -49,7 +50,7 @@ export async function ensureAppDatabase(db: Database, app: AppRef, login: string
     const [there] = await tx
       .select({ id: workspaceApps.id })
       .from(workspaceApps)
-      .where(and(eq(workspaceApps.id, app.id), eq(workspaceApps.orgId, app.orgId)))
+      .where(and(eq(workspaceApps.id, app.id), eq(workspaceApps.orgId, app.orgId), isThereSql))
       .for("update");
     if (!there) throw noSuchApp();
     const made = await appDatabaseOf(tx, app);
@@ -65,28 +66,28 @@ export async function ensureAppDatabase(db: Database, app: AppRef, login: string
 }
 
 /**
- * Drops the databases of a workspace's apps, or of one, with every row in them and their records, for good. Works
- * whether apps are on or not. The caller holds the workspace's row where it deletes that too. Throws `BackupRunning`, which
- * hands a job back, while the backup service dumps the database.
+ * Drops an app's database, with every row in it and its record, for good. Works whether apps are on or not. Throws
+ * `BackupRunning`, which hands a job back, while the backup service dumps the database.
  */
-export async function dropAppDatabases(tx: Transaction, { orgId, appId }: { orgId: string; appId?: string }) {
-  await tx
-    .select({ id: workspaceApps.id })
-    .from(workspaceApps)
-    .where(and(eq(workspaceApps.orgId, orgId), appId ? eq(workspaceApps.id, appId) : undefined))
-    .orderBy(workspaceApps.id)
-    .for("update");
-  const those = and(eq(workspaceAppDatabases.orgId, orgId), appId ? eq(workspaceAppDatabases.appId, appId) : undefined);
-  const { id, appId: of } = workspaceAppDatabases;
-  const records = await tx.select({ id, appId: of }).from(workspaceAppDatabases).where(those).orderBy(of);
-  if (records.length === 0) return;
+export async function dropAppDatabase(tx: Transaction, { orgId, appId }: { orgId: string; appId: string }) {
+  const app = { id: appId, orgId };
+  await tx.select({ id: workspaceApps.id }).from(workspaceApps).where(eq(workspaceApps.id, appId)).for("update");
+  const record = await appDatabaseOf(tx, app);
+  if (!record) return;
   // Before the shapes, which every app waits for: migrations that run now hold the tables for minutes.
-  for (const { appId } of records) await lockChanges(tx, appId);
+  await lockChanges(tx, appId);
   await lockShapes(tx);
   await takeBackupTurn(tx);
-  for (const { id } of records) await dropShape(tx, namesOf(id));
-  await tx.delete(workspaceAppDatabases).where(those);
+  await dropShape(tx, namesOf(record.id));
+  await tx.delete(workspaceAppDatabases).where(eq(workspaceAppDatabases.id, record.id));
 }
+
+/** Every hour, beside each server's start: `sweepAppDatabases`, which waits for the next hour where a backup runs. */
+export const sweepLeftAppDatabases = (...asked: Parameters<typeof sweepAppDatabases>): Promise<number> =>
+  sweepAppDatabases(...asked).catch((error) => {
+    if (error instanceof BackupRunning) return 0;
+    throw error;
+  });
 
 /**
  * Drops what is left of databases whose record is gone, each by itself. Answers how many went. `failed` hears of one that

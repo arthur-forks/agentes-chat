@@ -2,12 +2,14 @@
  * The App sandbox under a workspace's suspension (ADR 0414 §3): all app code is killed at once and none starts, on every
  * server, and nothing of what it did is cancelled. Every server gives its engine and its routes this one, so whatever runs
  * an app's code goes through it. A hold and the days before a purge cut nothing here: what runs ends within its own time,
- * and what may start is `standing.ts`'s to say. An app the operator holds is cut off the same way, alone (§10).
+ * and what may start is `standing.ts`'s to say. One app is cut off the same way, alone, as the operator holds it (§10) and
+ * as it is deleted (§6), when its own log-out still runs while that has time.
  */
 import {
   APP_SUSPENDED_TOLD_EVERY_MS,
   type AppAnswer,
   type AppBuildAnswer,
+  type AppCall,
   type AppSandbox,
   stoppedCall,
 } from "@agenteschat/adapters";
@@ -20,24 +22,29 @@ import { keepLooking } from "./while-allowed";
 const { organizations, workspaceApps } = schema;
 
 export interface StandingSandbox extends AppSandbox {
-  /** Every second: tells the App sandbox again what was suspended or is held, once it is time to or it couldn't be told. */
+  /** Every second: tells the App sandbox again what is suspended or held, once it is time to or it couldn't be told. */
   tick(): Promise<void>;
   /** What is counted of the apps that this server calls (ADR 0413 §3): written down by itself, and as this closes. */
   meter: AppMeter;
 }
 
-/** What stopped a run, as its caller is told: the workspace's suspension, or the operator's hold of the app alone. */
-type Why = "suspended" | "paused";
-const stoppedBuild = (reason: Why): AppBuildAnswer => ({
+const stoppedBuild = (reason: string): AppBuildAnswer => ({
   ok: false,
   error: { code: "unreachable", reason, retryable: true },
 });
+/** Whether it was ended here, or by the App sandbox as another server told it to: neither says for what. */
+const wasEnded = (answer: AppAnswer | AppBuildAnswer) =>
+  !answer.ok && "error" in answer && answer.error.reason === "suspended";
+
+/** What an app's code runs as one of its accounts changed hands: all that a deleted app still runs, as it logs out. */
+export const ACCOUNT_CHANGED = "accounts.";
+const isLogOut = ({ kind, name }: AppCall) => kind === "handler" && name.startsWith(ACCOUNT_CHANGED);
 
 interface Run {
   orgId: string;
   appId: string;
+  isLogOut: boolean;
   cut: AbortController;
-  why: Why;
 }
 
 export function standingSandbox(
@@ -56,31 +63,44 @@ export function standingSandbox(
 
   const suspendedOf = async (which: SQL | undefined): Promise<string[]> =>
     (await db.select({ id: organizations.id }).from(organizations).where(and(suspendedOrg, which))).map(({ id }) => id);
-  /** Of these, or of every app. They are few, and an index holds them alone. */
-  const heldOf = async (appIds?: readonly string[]): Promise<string[]> => {
-    const which = appIds && inArray(sql`${workspaceApps.id}::text`, [...new Set(appIds)]);
-    return (await db.select({ id: workspaceApps.id }).from(workspaceApps).where(and(heldSql, which))).map(
-      ({ id }) => id,
-    );
-  };
+
+  /** The apps the operator holds. They are few, and an index holds them alone. */
+  const heldOf = async (which?: SQL): Promise<string[]> =>
+    (await db.select({ id: workspaceApps.id }).from(workspaceApps).where(and(heldSql, which))).map(({ id }) => id);
+  const isHeld = async (id: string) => (await heldOf(eq(workspaceApps.id, id))).length > 0;
+
+  /** Which of these run for an app that may run nothing: held, or deleted, its row gone too. */
+  async function closedOf(runs: readonly Run[]): Promise<Run[]> {
+    const { id, deletedAt, eraseFrom } = workspaceApps;
+    const there = await db
+      .select({
+        ...{ id, isHeld: heldSql },
+        isDeleted: sql<boolean>`${deletedAt} is not null`,
+        isLeaving: sql<boolean>`${eraseFrom} > now()`,
+      })
+      .from(workspaceApps)
+      .where(inArray(id, [...new Set(runs.map(({ appId }) => appId))]));
+    const apps = new Map(there.map((app) => [app.id, app]));
+    return runs.filter((run) => {
+      const app = apps.get(run.appId);
+      return !app || app.isHeld || (app.isDeleted && !(run.isLogOut && app.isLeaving));
+    });
+  }
 
   /** What runs here first: that needs nobody. */
-  const cutOff = (why: Why, isTheirs: (run: Run) => boolean) => {
-    for (const run of [...running]) {
-      if (!isTheirs(run) || run.cut.signal.aborted) continue;
-      run.why = why;
-      run.cut.abort(new Error(why));
-    }
+  const cutOff = (isTheirs: (run: Run) => boolean) => {
+    for (const run of [...running]) if (isTheirs(run)) run.cut.abort(new Error("suspended"));
   };
 
   async function suspend(orgIds: readonly string[]): Promise<boolean> {
-    cutOff("suspended", ({ orgId }) => orgIds.includes(orgId));
+    cutOff(({ orgId }) => orgIds.includes(orgId));
     const isTold = await sandbox.suspend(orgIds);
     if (!isTold) dueAt = 0;
     return isTold;
   }
+
   async function endApp(id: string): Promise<boolean> {
-    cutOff("paused", ({ appId }) => appId === id);
+    cutOff(({ appId }) => appId === id);
     const isTold = await sandbox.endApp(id);
     if (!isTold) dueAt = 0;
     return isTold;
@@ -88,30 +108,34 @@ export function standingSandbox(
 
   /** Another server may have been the one asked, and a call may have passed the look below just before. */
   async function look() {
-    const runs = [...running];
-    const suspended = await suspendedOf(inArray(organizations.id, [...new Set(runs.map(({ orgId }) => orgId))]));
+    const suspended = await suspendedOf(inArray(organizations.id, [...new Set([...running].map((run) => run.orgId))]));
     if (suspended.length > 0) await suspend(suspended);
-    for (const id of await heldOf(runs.map(({ appId }) => appId))) await endApp(id);
+    // Of a deleted one only what this server runs: whoever deleted it has the App sandbox end the rest, and its log-out may
+    // run by now.
+    const closed = new Set(await closedOf([...running]));
+    cutOff((run) => closed.has(run));
+    if (closed.size === 0) return;
+    const held = await heldOf(inArray(workspaceApps.id, [...new Set([...closed].map(({ appId }) => appId))]));
+    for (const id of held) await endApp(id);
   }
 
   async function whileOpen<T>(
-    { orgId, appId }: { orgId: string; appId: string },
+    which: Omit<Run, "cut">,
     signal: AbortSignal | undefined,
-    stopped: (why: Why) => T,
+    stopped: () => T,
     call: (signal: AbortSignal) => Promise<T>,
   ): Promise<T> {
-    const cut = new AbortController();
-    const run: Run = { orgId, appId, cut, why: "suspended" };
+    const run: Run = { ...which, cut: new AbortController() };
+    const { cut } = run;
     running.add(run);
     endLooking ??= keepLooking(look);
     try {
       // As they stand now, never as they are remembered.
-      const [suspended, held] = await Promise.all([suspendedOf(eq(organizations.id, orgId)), heldOf([appId])]);
-      if (suspended.length > 0) return stopped("suspended");
-      if (held.length > 0) return stopped("paused");
+      const [suspended, closed] = await Promise.all([suspendedOf(eq(organizations.id, run.orgId)), closedOf([run])]);
+      if (suspended.length > 0 || closed.length > 0) return stopped();
       return await call(signal ? AbortSignal.any([signal, cut.signal]) : cut.signal);
     } catch (error) {
-      if (cut.signal.aborted) return stopped(run.why);
+      if (cut.signal.aborted) return stopped();
       throw error;
     } finally {
       running.delete(run);
@@ -123,16 +147,26 @@ export function standingSandbox(
   }
 
   return {
-    call: async (call) => {
+    async call(call) {
       const { orgId, appId } = call.version;
-      const answer = await whileOpen<AppAnswer>({ orgId, appId }, call.signal, stoppedCall, (signal) =>
-        sandbox.call({ ...call, signal }),
+      const answer = await whileOpen<AppAnswer>(
+        { orgId, appId, isLogOut: isLogOut(call) },
+        call.signal,
+        () => stoppedCall("suspended"),
+        (signal) => sandbox.call({ ...call, signal }),
       );
-      // The App sandbox ended it as another server told it to, and says no more than that.
-      const wasEnded = !answer.ok && answer.error.code === "stopping" && answer.error.reason === "suspended";
-      return wasEnded && (await heldOf([appId])).length > 0 ? stoppedCall("paused") : answer;
+      return wasEnded(answer) && (await isHeld(appId)) ? stoppedCall("paused") : answer;
     },
-    build: (build) => whileOpen(build, build.signal, stoppedBuild, (signal) => sandbox.build({ ...build, signal })),
+    async build(build) {
+      const { orgId, appId } = build;
+      const answer = await whileOpen(
+        { orgId, appId, isLogOut: false },
+        build.signal,
+        () => stoppedBuild("suspended"),
+        (signal) => sandbox.build({ ...build, signal }),
+      );
+      return wasEnded(answer) && (await isHeld(appId)) ? stoppedBuild("paused") : answer;
+    },
     retire: (appId, keep) => sandbox.retire(appId, keep),
     used: (kept) => sandbox.used(kept),
     status: () => sandbox.status(),

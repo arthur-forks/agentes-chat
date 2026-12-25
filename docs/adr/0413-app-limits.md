@@ -369,7 +369,8 @@ together cost the app's process nothing and the server 18 MB, and one the code h
 | A connection of the pool is retired after | 500 calls |
 | Lock room in the compose file's PostgreSQL (`max_locks_per_transaction`) | 256 |
 | The download of an app's tables | kept a day from when it is asked for, given up after 2 hours of writing |
-| Deleting an app | 100 tables or 2,000 locks a batch, whichever comes first |
+| Deleting an app | 100 tables or 2,000 locks a batch, whichever comes first. A table still read is waited for 5 s, then tried again |
+| Rows of an app being deleted | 1,000 a transaction, after the rows that hang on 500 of them at a time |
 
 Measured: PostgreSQL's time limit is the only limit a statement meets. Inside 2 s one allowed statement took up to 2.2
 GB of backend memory, 384 MB of temporary files, and wrote 59 MB of table and 71 MB of WAL before it was cancelled. A 30
@@ -383,8 +384,10 @@ dump at 20,000 tables, and one schema of 500 tables takes about 5,000 locks to d
 each default, `NOT NULL` and constraint. The 256 and the 500 calls held as chosen. A quiet app beside ten busy ones
 waited up to 20 s for a connection when the pool served whoever came first, and up to 245 s behind batches. Served in
 turn it waited one statement, and three busy apps ran about 20% slower. A comment lives in the catalog: one of 8 MB grew
-the catalog by 1.9 MB and the app's counted size by nothing. Chosen and not yet measured: the 5 s and 60 s themselves,
-the 5 GiB and 1 GiB, the 5 s a call waits for an app that is updating, and the 1,024 bytes of a `COMMENT`.
+the catalog by 1.9 MB and the app's counted size by nothing. An app of 350 tables, 300,000 rows of its own and as
+many Step receipts was deleted in 2.6 to 7.5 s: no transaction took over 436 ms or held over 2,147 locks, and another
+app's slowest call meanwhile took 54 ms. Chosen and not yet measured: the 5 s and 60 s themselves,
+the 5 s a deletion waits for a table, the 5 GiB and 1 GiB, the 5 s a call waits for an app that is updating, and the 1,024 bytes of a `COMMENT`.
 
 #### Durable executions (ADR 0405)
 

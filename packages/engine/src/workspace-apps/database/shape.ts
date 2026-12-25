@@ -277,7 +277,7 @@ async function takePowers(tx: Transaction, name: string) {
 }
 
 /** Lets the server become a role it made, and never inherit what the role may do. */
-const mayBecome = (role: string) => `grant ${quoted(role)} to current_user with set true, inherit false`;
+export const mayBecome = (role: string) => `grant ${quoted(role)} to current_user with set true, inherit false`;
 
 /**
  * Makes both functions and hands them to the app's role. The right this takes, to `create` in the functions' schema, is

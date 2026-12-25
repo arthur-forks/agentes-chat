@@ -150,6 +150,8 @@ export interface FakeAppTools extends WorkspaceAppTools {
   listed?: Partial<ManagedWorkspaceApp>;
   /** Somebody else looks after it: a Connector I may only use. */
   others?: boolean;
+  /** The services it can't log out of as it is deleted. */
+  notLoggedOut?: string[];
 }
 export const fakeAppTool = (over: Partial<WorkspaceAppTool> = {}): WorkspaceAppTool => ({
   tool: "orders.list",
@@ -232,6 +234,7 @@ const managedApp = ({ app, tools, listed }: FakeAppTools): ManagedWorkspaceApp =
   offered: tools.filter(({ offered }) => offered).length,
   agents: new Set(tools.flatMap(({ agents }) => agents.ids)).size,
   asks: false,
+  signIns: [],
   ...listed,
 });
 
@@ -813,6 +816,15 @@ export function createFakeWorkspaceApps(
       if (opened) Object.assign(opened, { standing, seen: `v1.${act}` });
       return structuredClone(standing);
     },
+    remove: async (orgId, app) => {
+      log("workspaceApps.remove", orgId, app);
+      const refused = refusal();
+      if (refused) throw refused;
+      const listed = managed();
+      const at = listed.findIndex((one) => one.app.id === app);
+      const [gone] = at < 0 ? [] : listed.splice(at, 1);
+      return { notLoggedOut: gone?.notLoggedOut ?? [] };
+    },
     resumeMessages: async (orgId, app) => {
       log("workspaceApps.resumeMessages", orgId, app);
       const refused = refusal();
@@ -829,6 +841,7 @@ export function createFakeWorkspaceApps(
         usage: _usage,
         listed: __,
         others: ___,
+        notLoggedOut: _held,
         ...tools
       } = toolsOf(app);
       return structuredClone(tools);

@@ -18,9 +18,9 @@
   where that page can't be opened: apps are turned off on the server, or the workspace is being deleted. Tried on a real PostgreSQL
   by `scripts/app-database-test.sh`. The revisions (§9) are
   `packages/engine/src/workspace-apps/database/changes.ts` over table `workspace_app_revisions`, with the names of
-  `statement.ts`, and what compares a Watch with them is `packages/engine/src/workspace-apps/watchers.ts`. Not written
-  yet: Test databases (§8), the deletion in stages (§13: an app's tables go in one
-  transaction today). The operator reads each app's size (`packages/engine/src/operator-apps.ts`, ADR 0414 §9). The turn a dump and a deletion take (§13) is `BACKUP_LOCK`
+  `statement.ts`, and what compares a Watch with them is `packages/engine/src/workspace-apps/watchers.ts`. The deletion in stages (§13) is
+  `packages/engine/src/workspace-apps/deletion/`, its batches of tables `tables.ts` there. Not written
+  yet: Test databases (§8). The operator reads each app's size (`packages/engine/src/operator-apps.ts`, ADR 0414 §9). The turn a dump and a deletion take (§13) is `BACKUP_LOCK`
   in `shape.ts` and `dump_database` in `deploy/backup/backup.sh`; whatever drops an app's schema takes it
   (`takeBackupTurn`), and a job that meets a dump goes back in the line without counting a try. The restores of the guide
   are tried by `packages/engine/test/app-database/restore.test.ts`. The server signs its
@@ -393,8 +393,9 @@ which reaches nothing. On the apps' own connections with `public` closed (§5, �
   statement failed with it. A dropped table gives its disk back at once. The room the receipts took is used again, not
   given back to the disk.
 - **A batch ends at 100 tables or at 2,000 locks**, whichever comes first, starting values. The locks are counted from
-  the catalog before it: a table takes about 10, and one more for each default, each `NOT NULL` and each constraint, so
-  100 wide tables can take 40,603.
+  the catalog before it, by what each thing was seen to take on PostgreSQL 18: a table 8, a foreign key 5 on the table that has it and 6 on the one it
+  points at, an identity column 2 more, a view 4, and one for each index, default, `NOT NULL` and other constraint. So
+  100 wide tables can take 40,603. A table that takes more than a batch by itself goes alone.
 - **A backup and a deletion take turns.** The backup service holds one advisory lock while `pg_dump` runs, and each
   batch takes the same lock, as does the end of a Test database. So a deletion waits for a dump to end. Without it a
   dump that had listed a table an app then dropped failed, in up to 20 of 20 tries, and the next one came a day later. A

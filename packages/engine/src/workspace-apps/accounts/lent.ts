@@ -2,7 +2,7 @@
 import { and, asc, type Database, eq, inArray, isNotNull, isNull, or, schema, sql } from "@agenteschat/db";
 import { requirePermission } from "../../organizations";
 import { areAppsOn } from "../../tools/scopes";
-import { seesAppSql } from "../seen";
+import { isThereSql, seesAppSql } from "../seen";
 
 const { workspaceAppAccounts: accounts, workspaceAppNoticePeople: people, workspaceApps } = schema;
 
@@ -30,7 +30,9 @@ export async function listLentApps(
     .select({ app: workspaceApps, mutedAt: people.mutedAt })
     .from(workspaceApps)
     .leftJoin(people, and(eq(people.appId, workspaceApps.id), eq(people.userId, userId), isNotNull(people.mutedAt)))
-    .where(and(eq(workspaceApps.orgId, orgId), seesAppSql(userId), or(isNull(workspaceApps.archivedAt), holds)))
+    .where(
+      and(eq(workspaceApps.orgId, orgId), isThereSql, seesAppSql(userId), or(isNull(workspaceApps.archivedAt), holds)),
+    )
     .orderBy(asc(sql`lower(${workspaceApps.name})`), asc(workspaceApps.id));
   const ids = apps.map(({ app }) => app.id);
   const lent =

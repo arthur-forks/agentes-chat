@@ -86,6 +86,7 @@ The reads live in `packages/engine/src/operator.ts` and pick every field by name
 | `workspace_app.version_live` | a Version of an app goes live, a person's return to an earlier one too; `userId` is who made it live, null when it did so by itself | `appId`, `version`, `before` (the numbers; `before` null for the first) |
 | `workspace_app.reach_changed` | people let an app reach something more, or take it back | `appId`, `change` (`approved` or `taken_back`), `kind` (of `reach`, in the read of one app) |
 | `workspace_app.paused` | an app is paused, by a person or by the server; never for the operator's own App hold, nor one by one for the day's computing, which is `limit_reached` | `appId`, `reason` (of `reasons`, in the read of one app) |
+| `workspace_app.deleted` | a person deletes an app, before its tables and its files have gone; not one by one as its workspace is deleted or reset | `appId` |
 | `workspace_app.limit_reached` | an app is refused something at a limit, the first time in a UTC day; or, with `appId` null, its workspace has as many apps as it may (`apps`) or its apps used the day's computing (`computing`) | `appId`, `limit`, `which` (which one, where the word has several) |
 
 - **Metadata only.** Ids, counts, domains and where a sign-in came from: never a message, prompt, subject, address list, file, credential or token. Content leaves only through §6.

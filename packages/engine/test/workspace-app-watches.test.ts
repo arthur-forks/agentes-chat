@@ -354,7 +354,7 @@ describe("who may use the app changes while its page is open", () => {
   test("the app is deleted: its open pages hear it, and find it gone", async () => {
     await open([{ who: person(), level: "use" }]);
     const page = await theirs();
-    await removeWorkspaceApp(here, app);
+    await removeWorkspaceApp(f, app);
     expect(await told(page)).toEqual([0, 1, 2]);
     await expect(run("visits")).rejects.toMatchObject({ code: "workspace_app.not_found" });
   });

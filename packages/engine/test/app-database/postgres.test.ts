@@ -24,7 +24,7 @@ import {
   callFromPage,
   createAppAgentToolSource,
   createAppWatchers,
-  dropAppDatabases,
+  dropAppDatabase,
   makeVersionLive,
   openAppDatabases,
   operatorDbHealth,
@@ -707,7 +707,7 @@ describe.skipIf(!SERVER)("a new Version that changes an app's tables", () => {
     const release = await hold();
     const second = submit(1, SECOND);
     await waiting();
-    const gone = world.db.transaction((tx) => dropAppDatabases(tx, { orgId: world.orgId, appId: app.id }));
+    const gone = world.db.transaction((tx) => dropAppDatabase(tx, { orgId: world.orgId, appId: app.id }));
     await Bun.sleep(300);
     await release();
     await Promise.all([gone, second.catch(() => {})]);
@@ -1043,7 +1043,7 @@ describe.skipIf(!SERVER)("what is left", () => {
       return row;
     };
     expect(await left()).toMatchObject({ schemas: 2, roles: 2, functions: 4 });
-    await world.db.transaction((tx) => dropAppDatabases(tx, { orgId: world.orgId, appId: gone.id }));
+    await world.db.transaction((tx) => dropAppDatabase(tx, { orgId: world.orgId, appId: gone.id }));
     expect(await left()).toMatchObject({ schemas: 1, roles: 1, functions: 2 });
     // One whose record went without it, as in a restore of an older dump over a newer database.
     await world.db.delete(schema.workspaceAppDatabases).where(eq(schema.workspaceAppDatabases.appId, lost.id));

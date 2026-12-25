@@ -61,7 +61,7 @@ import { auditedAs, type ReachActor } from "./reach";
 import { appArchived, askForNewTools, askForWaiting, askToGoLive, tellOfRequests } from "./requests";
 import { settleSchedules } from "./schedules/state";
 import { secretProblems } from "./secrets";
-import { isDraftSql } from "./seen";
+import { isDraftSql, isThereSql } from "./seen";
 import { type AppSkill, appSkills } from "./skills";
 import { assertAppCanWork, notePauses } from "./standing";
 import { declaredWebhooks, webhooksToApprove } from "./webhooks/approved";
@@ -251,13 +251,12 @@ export async function submitAppVersion(deps: AppVersionDeps, change: AppSubmissi
 
   await consumeBuild(deps.rateLimiter, { orgId, id: appId });
   const answer = await deps.appSandbox.build({ orgId, appId, files: change.files, signal: change.signal });
-  if (!answer.ok) {
-    if ("error" in answer) throw notBuilt(answer.error);
-    return answer;
-  }
-  // A build and its wait take minutes, and in them the workspace may have been stopped or the asker have left it.
+  if (!answer.ok && !("error" in answer)) return answer;
+  // A build and its wait take minutes, and in them the workspace or the app may have been stopped, the app deleted or the
+  // asker have left it: what ended the build, too.
   await assertAppCanWork(db, { id: appId, orgId }, by.agentId);
   if (by.userId !== null && !(await editsApp(db, { orgId, userId: by.userId, app: appId }))) throw noSuchApp();
+  if (!answer.ok) throw notBuilt(answer.error);
   const { version, sizes, stands } = await keep(deps, change, answer.built, skills, tables.shape);
   // Whoever has the app's Versions open sees that there is one more. A live one is told with the rest (`wentLive`).
   if (stands !== null) await publishListChanged(deps.pubsub, orgId, "workspace_apps");
@@ -361,7 +360,7 @@ export async function standsAgainst(
     })
     .from(workspaceApps)
     .leftJoin(workspaceAppVersions, eq(workspaceAppVersions.id, workspaceApps.liveVersionId))
-    .where(and(eq(workspaceApps.id, version.appId), eq(workspaceApps.orgId, version.orgId)));
+    .where(and(eq(workspaceApps.id, version.appId), eq(workspaceApps.orgId, version.orgId), isThereSql));
   if (!now) throw noSuchApp();
   const { liveVersionId } = now;
   const waits = await waitsNow(db, version);

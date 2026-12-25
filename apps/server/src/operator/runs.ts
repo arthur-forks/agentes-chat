@@ -564,11 +564,9 @@ const ToolCallQuery = z.object({
   runId: z.uuid().optional().openapi({
     description: "One run's calls: from when it began unless `from` says, however long ago.",
   }),
-  tool: word()
-    .optional()
-    .openapi({
-      description: "Part of a tool's name; any case, matched literally. `workspace_app` is any Workspace app's tool.",
-    }),
+  tool: word().optional().openapi({
+    description: "Part of a tool's name; any case, matched literally. `workspace_app` is any Workspace app's tool.",
+  }),
   outcome: ToolOutcome.optional(),
   from: Instant.optional().openapi({
     description: `Called at or after. Default: ${OPERATOR_TOOL_CALL_DAYS} days before \`to\`.`,
@@ -588,12 +586,9 @@ const ToolCall = z
     runId: z.uuid(),
     agentId: z.uuid(),
     seq: z.number().int().openapi({ description: "The call's step in its run's trace." }),
-    tool: z
-      .string()
-      .nullable()
-      .openapi({
-        description: "Its name. A Workspace app's tool reads `workspace_app`, and so does its `connectorKind`.",
-      }),
+    tool: z.string().nullable().openapi({
+      description: "Its name. A Workspace app's tool reads `workspace_app`, and so does its `connectorKind`.",
+    }),
     builtIn: z.boolean().openapi({ description: BUILT_IN }),
     connector: z
       .string()

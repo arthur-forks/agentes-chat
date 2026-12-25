@@ -34,6 +34,7 @@ import {
   enqueueConsolidations,
   enqueueFirstDeliveryChecks,
   enqueueIdleReflections,
+  enqueueLeftAppDeletions,
   enqueueOverdueAccountDeletions,
   enqueueOverdueDeletions,
   enqueueRightHandChecks,
@@ -112,6 +113,7 @@ import {
   sweepExpiredVoice,
   sweepFeedbackFiles,
   sweepFileUploads,
+  sweepLeftAppDatabases,
   sweepLiveActivityChannels,
   sweepLostAppFiles,
   sweepPlugins,
@@ -830,6 +832,12 @@ export function startWorkers(deps: WorkerDeps) {
       log.info("workspace deletions due", { due, accounts, resets });
       void ticks.get("outbox")?.();
     }
+    const apps = await enqueueLeftAppDeletions(db);
+    if (apps > 0) log.warn("deletions of apps that nobody was at are taken up again", { apps });
+    const databases = await sweepLeftAppDatabases(db, (schema, error) =>
+      log.error("a database of an app that is gone can't be dropped", { schema, error: String(error) }),
+    );
+    if (databases > 0) log.info("databases of apps that are gone were dropped", { databases });
   });
 
   every("approvals", WORKER_INTERVALS_MS.approvals, async () => {

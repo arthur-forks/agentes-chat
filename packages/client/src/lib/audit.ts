@@ -497,6 +497,7 @@ const APP_STATES: Partial<
     | "resumed"
     | "archived"
     | "restored"
+    | "deleted"
     | "passed"
     | "computingReached"
     | "computingOver"
@@ -509,6 +510,7 @@ const APP_STATES: Partial<
   released: "over",
   archived: "archived",
   restored: "restored",
+  deleted: "deleted",
   passed: "passed",
   computing_reached: "computingReached",
   computing_over: "computingOver",

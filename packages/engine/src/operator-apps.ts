@@ -14,7 +14,7 @@ import { type AppFailureCause, causeOf, NO_ANSWER } from "./workspace-apps/activ
 import { APP_HALTED_WHY, type AppHaltedWhy } from "./workspace-apps/executions/halted";
 import { APP_LISTENER_STATES, listenersOfApp } from "./workspace-apps/listeners/read";
 import { APP_LISTENER_ENDS } from "./workspace-apps/listeners/state";
-import { appLevelSql, isAppOfOrg, isDraftSql } from "./workspace-apps/seen";
+import { appLevelSql, isAppOfOrg, isDraftSql, isThereSql } from "./workspace-apps/seen";
 import type { AppSockets, SocketNumbers } from "./workspace-apps/sockets";
 import { APP_SOCKET_REASONS } from "./workspace-apps/sockets/relay";
 import { type AppPauseReason, type AppStateWord, actsSql, stateColumns, stateOf } from "./workspace-apps/standing";
@@ -92,7 +92,7 @@ const rowsWhere = (db: Database, which: SQL | undefined) =>
     .select(columns())
     .from(workspaceApps)
     .leftJoin(workspaceAppVersions, eq(workspaceAppVersions.id, workspaceApps.liveVersionId))
-    .where(which);
+    .where(and(isThereSql, which));
 type Row = Awaited<ReturnType<typeof rowsWhere>>[number];
 
 function appOf(row: Row): OperatorApp {

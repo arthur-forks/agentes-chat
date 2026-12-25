@@ -174,7 +174,7 @@ describe("each person's own arrangement", () => {
       [b, "more"],
       [a, "hidden"],
     ]);
-    await removeWorkspaceApp(deps, a);
+    await removeWorkspaceApp(f, a);
     expect(arranged(await list())).toBe(" | b | ");
     const places = () => f.db.select().from(schema.workspaceAppPlaces);
     expect(await places()).toHaveLength(1);
@@ -225,7 +225,7 @@ describe("the screens hear that a list changed", () => {
     expect(heard).toEqual([news]);
     await version(orders, 1, { "index.ts": code("Orders of the shop"), "page.tsx": PAGE });
     expect(heard).toEqual([news, news]);
-    await removeWorkspaceApp(deps, orders);
+    await removeWorkspaceApp(f, orders);
     expect(heard).toEqual([news, news, news]);
   });
 });

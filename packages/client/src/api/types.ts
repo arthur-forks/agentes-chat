@@ -312,6 +312,8 @@ export interface ManagedWorkspaceApp extends MadeWorkspaceApp {
   audience: { everyone: boolean; roles: number; people: number };
   /** It asks to reach something now. */
   asks: boolean;
+  /** The services where a sign-in it holds may stay listed once it is deleted. */
+  signIns: string[];
 }
 export interface WorkspaceAppTool {
   /** As the app's code names it: `orders.list`. */

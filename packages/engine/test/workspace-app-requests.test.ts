@@ -332,7 +332,7 @@ describe("deciding", () => {
     await expect(decide(bia, back, [])).rejects.toMatchObject({ code: "workspace_app.request_closed" });
 
     const request = await ask(ana, [to(EVERYONE)]);
-    await removeWorkspaceApp({ ...deps }, { orgId: f.org.id, id: app.id });
+    await removeWorkspaceApp(f, { orgId: f.org.id, id: app.id });
     expect(await waiting()).toEqual([]);
     await expect(decide(bia, request, ["audience:everyone"])).rejects.toMatchObject({
       code: "workspace_app.no_request",

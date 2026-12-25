@@ -65,6 +65,13 @@ export const workspaceApps = pgTable(
     operatorHoldReason: text(),
     /** Whether the app's owner and whoever manages the workspace's apps were told. Null while it isn't held. */
     operatorHoldNotice: text().$type<"shown" | "silent">(),
+    /**
+     * A person deleted it (ADR 0414 §6). It is Archived from then on, nobody finds it, and the row stays until all of the
+     * app is gone, in steps (`workspace-apps/deletion`).
+     */
+    deletedAt: timestamp({ withTimezone: true }),
+    /** With `deletedAt`: nothing of it is taken away before then, while its own code logs out of the services it uses. */
+    eraseFrom: timestamp({ withTimezone: true }),
     /** The platform's reasons it is paused for that were written down and told already (`notePauses`). */
     notedPauses: jsonb().$type<string[]>().notNull().default([]),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

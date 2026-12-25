@@ -8,8 +8,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AppRefusal } from "@agenteschat/adapters";
-import { createDatabase, dumpPglite, eq, pgliteUrl, schema } from "@agenteschat/db";
-import { BusyJobError, dropAppDatabases } from "../../src/index";
+import { createDatabase, dumpPglite, eq, pgliteUrl, schema, sql } from "@agenteschat/db";
+import { BusyJobError, dropAppDatabase, runAppDeletion } from "../../src/index";
 import { BACKUP_LOCK } from "../../src/workspace-apps/database/shape";
 import {
   type App,
@@ -126,6 +126,7 @@ beforeAll(async () => {
 }, 60_000);
 afterEach(async () => {
   for (const close of closing.splice(0)) await close();
+  if (SERVER) await stopClusters(first.own);
 });
 afterAll(async () => {
   if (!SERVER) return;
@@ -247,7 +248,7 @@ describe.skipIf(!SERVER)("a copy restored beside the database it came from", () 
     await restore(first.own, await backup(first.own), "copy");
     const { db, databases } = await serving(first.own.url("copy"));
     expect(await databases.start()).toEqual({ state: "on" });
-    await db.transaction((tx) => dropAppDatabases(tx, { orgId: gone.orgId, appId: gone.id }));
+    await db.transaction((tx) => dropAppDatabase(tx, { orgId: gone.orgId, appId: gone.id }));
     await works(databases, kept);
     await works(first.databases, gone);
     expect(await first.databases.check()).toEqual([]);
@@ -256,7 +257,7 @@ describe.skipIf(!SERVER)("a copy restored beside the database it came from", () 
 });
 
 describe.skipIf(!SERVER)("a backup and a deletion take turns", () => {
-  const drop = (app: App) => first.db.transaction((tx) => dropAppDatabases(tx, { orgId: app.orgId, appId: app.id }));
+  const drop = (app: App) => first.db.transaction((tx) => dropAppDatabase(tx, { orgId: app.orgId, appId: app.id }));
   const waiting = (on: string) => until(first.admin, `select 1 from pg_locks where not granted and ${on}`);
 
   test("a deletion that meets a dump comes back after it, and so does a start that has apps to put right", async () => {
@@ -319,7 +320,7 @@ describe.skipIf(!SERVER)("a backup and a deletion take turns", () => {
     let ended = false;
     let dumping: Promise<string> | undefined;
     await first.db.transaction(async (tx) => {
-      await dropAppDatabases(tx, { orgId: gone.orgId, appId: gone.id });
+      await dropAppDatabase(tx, { orgId: gone.orgId, appId: gone.id });
       dumping = backup(first.own).finally(() => {
         ended = true;
       });
@@ -331,6 +332,33 @@ describe.skipIf(!SERVER)("a backup and a deletion take turns", () => {
     const { databases } = await serving(own.url("agentes"));
     expect(await databases.start()).toEqual({ state: "on" });
     await works(databases, kept);
+  }, 60_000);
+});
+
+describe.skipIf(!SERVER)("a dump taken in the middle of a deletion", () => {
+  test("brings back what was left of the app, whose deletion comes to its end there too, and every other app whole", async () => {
+    const [kept, gone] = [await first.app(), await first.app()];
+    const name = await nameOf(first.db, gone);
+    // As its first steps leave it: marked, and with some of its tables dropped.
+    await first.db.transaction(async (tx) => {
+      const now = new Date();
+      await tx
+        .update(schema.workspaceApps)
+        .set({ handle: `deleted-${gone.id}`, archivedAt: now, deletedAt: now, eraseFrom: now })
+        .where(eq(schema.workspaceApps.id, gone.id));
+      await tx.execute(sql.raw(`drop table ${name}.orders cascade`));
+    });
+    const dump = await backup(first.own);
+    const own = await cluster();
+    await restore(own, dump);
+    const { db, databases } = await serving(own.url("agentes"));
+    expect(await databases.start()).toEqual({ state: "on" });
+    await runAppDeletion({ db }, gone);
+    const look = admin(own.url("agentes"));
+    expect(await look.unsafe(`select 1 from pg_namespace where nspname = '${name}'`)).toHaveLength(0);
+    expect(await db.$count(schema.workspaceApps, eq(schema.workspaceApps.id, gone.id))).toBe(0);
+    await works(databases, kept);
+    await runAppDeletion({ db: first.db }, gone);
   }, 60_000);
 });
 

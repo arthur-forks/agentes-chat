@@ -8,8 +8,10 @@ import { listsAgentTo } from "../audience";
 import { oneLine } from "../mail/text";
 import { can, type Membership, requireActiveMembership } from "../organizations";
 import { areAppsOn } from "../tools/scopes";
+import type { DeclaredAccount } from "./accounts/approved";
+import { signedInAt } from "./deletion/log-out";
 import { agentsWithApps, appOfferings } from "./offers";
-import { type AppLevel, appLevelSql, asksSql, isDraftSql, seesAppSql } from "./seen";
+import { type AppLevel, appLevelSql, asksSql, isDraftSql, isThereSql, seesAppSql } from "./seen";
 import { type AppState, isAppHeld, stateColumns, stateOf } from "./standing";
 
 const { users, workspaceApps, workspaceAppVersions } = schema;
@@ -46,6 +48,8 @@ export interface ManagedApp extends MadeApp {
   audience: { everyone: boolean; roles: number; people: number };
   /** Whether it asks to reach something now. */
   asks: boolean;
+  /** The services where a sign-in it holds may stay listed once it is deleted. */
+  signIns: string[];
 }
 
 type Asking = { orgId: string; userId: string };
@@ -82,12 +86,20 @@ async function made(
         people: inAudience("aud.user_id is not null"),
         tools: sql<number>`coalesce(jsonb_array_length(${workspaceAppVersions.declaration} -> 'tools'), 0)`,
         asks: asksSql,
+        accounts: sql<Record<string, DeclaredAccount> | null>`${workspaceAppVersions.declaration} -> 'accounts'`,
         ...stateColumns(),
       })
       .from(workspaceApps)
       .leftJoin(workspaceAppVersions, eq(workspaceAppVersions.id, workspaceApps.liveVersionId))
       .leftJoin(users, eq(users.id, workspaceApps.ownerUserId))
-      .where(and(eq(workspaceApps.orgId, orgId), app === undefined ? undefined : eq(workspaceApps.id, app), which))
+      .where(
+        and(
+          eq(workspaceApps.orgId, orgId),
+          app === undefined ? undefined : eq(workspaceApps.id, app),
+          which,
+          isThereSql,
+        ),
+      )
       .orderBy(
         sql`${workspaceApps.archivedAt} is not null`,
         sql`lower(${workspaceApps.name})`,
@@ -96,7 +108,7 @@ async function made(
     appOfferings(db, orgId, app === undefined ? undefined : [app]),
   ]);
   const offered = new Map(offerings.map(({ app, tools }) => [app.id, tools.length]));
-  const agents = await agentsWithApps(db, orgId, offerings, counts);
+  const [agents, signIns] = await Promise.all([agentsWithApps(db, orgId, offerings, counts), signedInAt(db, rows)]);
   return rows.map(({ ownerId, ownerName, kitMajor, everyone, roles, people, ...row }) => {
     const { id, handle, name, draft, version, level, tools, asks } = row;
     const standing = stateOf(row);
@@ -110,6 +122,7 @@ async function made(
       audience: { everyone: everyone > 0, roles, people },
       offered: offered.get(id) ?? 0,
       agents: agents.get(id) ?? 0,
+      signIns: signIns.get(id) ?? [],
     };
   });
 }

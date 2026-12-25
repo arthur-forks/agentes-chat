@@ -12,7 +12,7 @@ import { readsAllOf } from "./workspace-apps/activity/reader";
 import { readableText } from "./workspace-apps/apps";
 import { appToolName } from "./workspace-apps/call";
 import { readAppFile } from "./workspace-apps/files";
-import { type AppLevel, appLevelSql, managesApp } from "./workspace-apps/seen";
+import { type AppLevel, appLevelSql, isThereSql, managesApp } from "./workspace-apps/seen";
 import { isRowHeld } from "./workspace-apps/standing";
 import { type AppVersion, storedAppFiles, versionOf } from "./workspace-apps/versions";
 
@@ -95,7 +95,7 @@ async function ofApp(
       ...{ liveVersionId: workspaceApps.liveVersionId, operatorHoldAt: workspaceApps.operatorHoldAt },
     })
     .from(workspaceApps)
-    .where(and(eq(workspaceApps.id, appId), eq(workspaceApps.orgId, orgId)));
+    .where(and(eq(workspaceApps.id, appId), eq(workspaceApps.orgId, orgId), isThereSql));
   const found = app ? await its(app) : null;
   if (!app || !found) return null;
   const { seen, ofExecution = () => false, failure = false, has, text } = found;

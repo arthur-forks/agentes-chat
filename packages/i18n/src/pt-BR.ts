@@ -21670,6 +21670,7 @@ export const ptBR = {
         held: "O agentes.chat pausou o app do workspace {{app}}",
         archived: "Arquivou o app do workspace {{app}}",
         restored: "Restaurou o app do workspace {{app}}",
+        deleted: "Apagou o app do workspace {{app}}",
         passed: "Passou adiante o app do workspace {{app}}, de quem saiu",
         over: "Encerrou a pausa do agentes.chat no app do workspace {{app}}",
         computingReached: "Pausou os apps do workspace até amanhã: eles chegaram ao limite de processamento do dia",
@@ -29711,10 +29712,18 @@ export const ptBR = {
       archived: "Arquivado por {{name}} em {{date}}. Nada roda e ninguém vê. Os dados ficam guardados.",
       archivedGone: "Arquivado em {{date}}. Nada roda e ninguém vê. Os dados ficam guardados.",
     },
-    act: { pause: "Pausar", resume: "Retomar", archive: "Arquivar", restore: "Restaurar" },
+    act: { pause: "Pausar", resume: "Retomar", archive: "Arquivar", restore: "Restaurar", delete: "Apagar" },
     archiving: {
       title: "Arquivar {{name}}?",
       line: "Ele deixa de funcionar para todos, agentes também. Os dados ficam guardados, e você pode restaurar.",
+    },
+    deleting: {
+      title: "Apagar {{name}}?",
+      goes: "Os dados, arquivos, Versões e contas dele são apagados agora e de vez. As postagens ficam, marcadas como de um app apagado.",
+      signIns: "Os logins que ele mantém em {{services}} podem continuar listados lá. Remova por lá.",
+      backups: "Os backups do servidor podem guardar uma cópia por alguns dias.",
+      done: "{{name}} foi apagado.",
+      notLoggedOut: "Não deu para sair de {{services}}. Ele é apagado mesmo assim.",
     },
     pausedNotice: {
       killed: "{{name}} foi pausado porque o código dele era encerrado toda vez",

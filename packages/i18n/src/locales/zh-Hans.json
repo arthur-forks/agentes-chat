@@ -20032,6 +20032,7 @@
         "held": "agentes.chat 暂停了工作区应用 {{app}}",
         "archived": "归档了工作区应用 {{app}}",
         "restored": "还原了工作区应用 {{app}}",
+        "deleted": "删除了工作区应用 {{app}}",
         "passed": "移交了工作区应用 {{app}}，其所有者已离开",
         "over": "结束了 agentes.chat 对工作区应用 {{app}} 的暂停",
         "computingReached": "将工作区应用暂停到明天：它们已达到当天的计算上限",
@@ -27534,11 +27535,20 @@
       "pause": "暂停",
       "resume": "恢复运行",
       "archive": "归档",
-      "restore": "还原"
+      "restore": "还原",
+      "delete": "删除"
     },
     "archiving": {
       "title": "要归档 {{name}} 吗？",
       "line": "它将对所有人停止，包括智能体。数据会保留，你可以还原它。"
+    },
+    "deleting": {
+      "title": "要删除 {{name}} 吗？",
+      "goes": "它的数据、文件、版本和账号会立即永久删除。它的帖子会保留，并标记为来自已删除的应用。",
+      "signIns": "它在 {{services}} 的登录可能仍会列在那里。请到该服务中移除。",
+      "backups": "服务器的备份可能会保留一份副本几天。",
+      "done": "{{name}} 已删除。",
+      "notLoggedOut": "无法退出 {{services}}。应用仍会被删除。"
     },
     "pausedNotice": {
       "killed": "{{name}} 的代码多次被终止，因此已暂停",

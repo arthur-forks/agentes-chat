@@ -6,6 +6,7 @@ import { and, type Database, type Executor, eq, schema, sql } from "@agenteschat
 import { recordAudit } from "../../audit";
 import { NotFoundError } from "../../errors";
 import type { VaultItemApp } from "../../vault/service";
+import { isThereSql } from "../seen";
 import { breakAccount } from "./state";
 
 const { vaultUses, workspaceAppAccountFields: fields, workspaceAppAccounts: accounts, workspaceApps } = schema;
@@ -23,7 +24,7 @@ export async function appsOfItem(db: Executor, orgId: string, itemId: string): P
     .from(fields)
     .innerJoin(accounts, eq(accounts.id, fields.accountId))
     .innerJoin(workspaceApps, eq(workspaceApps.id, accounts.appId))
-    .where(and(eq(fields.orgId, orgId), eq(fields.vaultItemId, itemId)))
+    .where(and(eq(fields.orgId, orgId), eq(fields.vaultItemId, itemId), isThereSql))
     .orderBy(workspaceApps.name, workspaceApps.id, accounts.account, fields.field);
   if (pointing.length === 0) return [];
   const used = await db

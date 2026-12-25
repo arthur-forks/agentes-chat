@@ -1,6 +1,6 @@
 {
-  "id": "460da61d-11bf-4dab-922d-6ed5b9e16878",
-  "prevId": "725fc250-469e-4b37-a361-5ffd339a4cf3",
+  "id": "f6861c26-b18e-4043-a939-f4d65efde28e",
+  "prevId": "c868059e-ce79-44c1-a562-dd9688888f3c",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -15363,6 +15363,12 @@
         },
         "message_id": {
           "name": "message_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "app_id": {
+          "name": "app_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -50207,6 +50213,18 @@
         "operator_hold_notice": {
           "name": "operator_hold_notice",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "erase_from": {
+          "name": "erase_from",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },

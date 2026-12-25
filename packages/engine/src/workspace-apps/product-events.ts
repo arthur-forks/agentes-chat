@@ -76,6 +76,9 @@ export const trackReachApproved = (tx: Executor, app: AppRef, by: string, kind: 
 export const trackArchived = (tx: Executor, app: AppRef, by: string) =>
   productEvent(tx, { orgId: app.orgId, userId: by, event: "app_archived", props: { app: app.id } });
 
+export const trackDeleted = (tx: Executor, app: AppRef, by: string) =>
+  productEvent(tx, { orgId: app.orgId, userId: by, event: "app_deleted", props: { app: app.id } });
+
 /** Before the app is opened to somebody: whether that is what ends its being a Draft. Read only for the event. */
 export async function endsDraft(tx: Executor, app: AppRef): Promise<boolean> {
   if (!productEventsOn()) return false;

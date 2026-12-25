@@ -11,6 +11,7 @@ import type { StandingNotice } from "../standing";
 import { enqueueAppChanged } from "./database/changes";
 import { appNoticesShown, tellWaitingNotices } from "./notices/deliver";
 import { forgetAppGrants } from "./offers";
+import { isThereSql } from "./seen";
 import type { StandingSandbox } from "./standing-sandbox";
 
 const { workspaceApps } = schema;
@@ -51,7 +52,7 @@ export async function setAppHold(
     const [app] = await tx
       .select()
       .from(workspaceApps)
-      .where(and(eq(workspaceApps.id, appId), eq(workspaceApps.orgId, orgId)))
+      .where(and(eq(workspaceApps.id, appId), eq(workspaceApps.orgId, orgId), isThereSql))
       .for("no key update");
     if (!app) return null;
     const { operatorHoldAt: since, operatorHoldNotice: before } = app;

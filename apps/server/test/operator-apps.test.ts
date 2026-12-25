@@ -306,6 +306,15 @@ test("one app held: its code is ended at once, the reads say it, and it is let g
     ...{ held: false, heldAt: null, reason: null, notice: null },
   });
   expect(await read(path)).toMatchObject({ state: "live", reasons: [], hold: null });
+  // One a person deleted is no app any more, though its row stays until all of it is gone.
+  const gone = await makes("gone", 21);
+  await t.db
+    .update(schema.workspaceApps)
+    .set({ archivedAt: new Date(), deletedAt: new Date(), eraseFrom: new Date() })
+    .where(eq(schema.workspaceApps.id, gone));
+  expect(JSON.stringify(await read(`/orgs/${org}/workspace-apps?limit=200`))).not.toContain(gone);
+  expect((await get(`/orgs/${org}/workspace-apps/${gone}`)).status).toBe(404);
+  expect((await put(`/orgs/${org}/workspace-apps/${gone}/hold`, { held: true })).status).toBe(404);
   // What reads never holds, and an app is its own workspace's.
   expect((await as(READ)(`${path}/hold`, { held: true })).status).toBe(403);
   expect((await put(`/orgs/${UNKNOWN}/workspace-apps/${appId}/hold`, { held: true })).status).toBe(404);

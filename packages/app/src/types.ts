@@ -294,6 +294,11 @@ export type Auth<F extends Fields> =
   | { auth: "oauth2"; signIn: SignIn; fields: F }
   | { auth: "held"; fields: F };
 export type AccountState = "connected" | "replaced" | "disconnected" | "removed" | "needs_reconnect";
+/** What became of an account. `key`: the app's own, of one of many. Empty for the one the workspace shares. */
+export interface AccountChange {
+  key: string;
+  state: AccountState;
+}
 export interface AccountOptions<S extends "app" | "person", M extends boolean, F extends Fields> {
   /** One the workspace shares, or each person's own. */
   scope: S;
@@ -305,7 +310,7 @@ export interface AccountOptions<S extends "app" | "person", M extends boolean, F
   reconnectAt?: string;
   /** Run after connecting, to say who it is connected as. */
   check?: (ctx: Ctx, key: string) => Promise<{ as: string }>;
-  onChange?: (ctx: Ctx, change: { key: string; state: AccountState }) => Promise<void> | void;
+  onChange?: (ctx: Ctx, change: AccountChange) => Promise<void> | void;
 }
 export type Account<
   S extends "app" | "person" = "app" | "person",

@@ -7,7 +7,7 @@ import { type AppErrors, type CopyStart, listenersOf, runListener } from "./list
 import { notificationsWith } from "./notifications";
 import { needsOf, workspace } from "./places";
 import { sqlWith } from "./sql";
-import type { App, ApprovalAnswer, Caller, Ctx, Firing, Message, StepCtx, Tool } from "./types";
+import type { AccountChange, App, ApprovalAnswer, Caller, Ctx, Firing, Message, StepCtx, Tool } from "./types";
 import { runWebhook, type SentCall, webhooksOf } from "./webhooks";
 
 interface Request {
@@ -134,17 +134,23 @@ export function serve(app: App | undefined) {
         return { as: String(answer?.as ?? "") };
       }
       if (kind === "handler" || kind === "respond") {
-        // `on.message`, `webhooks.<name>` or `schedules.<name>`: what starts code unattended.
+        // `on.message`, `webhooks.<name>`, `schedules.<name>` or `accounts.<name>`: what starts code unattended.
         if (kind === "handler" && name === "on.message") {
           if (!app?.app?.on?.message) throw new Error("the app has no message handler");
           await app.app.on.message(ctxOf(caller, signal), input as Message);
           return null;
         }
-        const [, of, its = ""] = /^(webhooks|schedules)\.(\w+)$/.exec(name) ?? [];
+        const [, of, its = ""] = /^(webhooks|schedules|accounts)\.(\w+)$/.exec(name) ?? [];
         if (of === "schedules" && kind === "handler") {
           const schedule = Object.hasOwn(app?.app?.schedules ?? {}, its) ? app?.app?.schedules?.[its] : undefined;
           if (!schedule) throw new Error(`the app has no schedule ${its}`);
           await schedule.handler(ctxOf(caller, signal), input as Firing);
+          return null;
+        }
+        if (of === "accounts" && kind === "handler") {
+          const account = Object.hasOwn(app?.app?.accounts ?? {}, its) ? app?.app?.accounts?.[its] : undefined;
+          if (!account?.onChange) throw new Error(`the app hears nothing of an account ${its}`);
+          await account.onChange(ctxOf(caller, signal), input as AccountChange);
           return null;
         }
         const webhook =

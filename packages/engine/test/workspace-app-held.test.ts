@@ -279,6 +279,8 @@ const WAYS: Record<AppCaller["via"], () => Promise<void>> = {
     await l.call("up", { key: "ana" });
     await l.tick();
     await l.up("ana");
+    // Its code has said that it began.
+    for (let i = 0; i < 500 && (await l.starts()).length === 0; i++) await Bun.sleep(10);
     await hold(l, true);
     await l.after(1000);
     await l.down("ana");
@@ -514,7 +516,11 @@ describe("what runs as the hold comes", () => {
       error: { code: "unreachable", reason: "paused" },
     });
     expect(await processes()).toBe(before);
-    const another = { ...theirs, appId: crypto.randomUUID() };
+    const [next] = await a.f.db
+      .insert(schema.workspaceApps)
+      .values({ orgId: a.f.org.id, handle: "another", name: "Another", ownerUserId: a.f.owner.id })
+      .returning();
+    const another = { ...theirs, appId: next?.id as string };
     expect(await a.appSandbox.call(toolCall("add", { a: 1, b: 2 }, { version: another }))).toMatchObject({ value: 3 });
   });
 });

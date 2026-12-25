@@ -5,7 +5,7 @@
 # executions (ADR 0405) under servers that end, several of them, a hold and a suspension (ADR 0414), and a burst, App
 # webhooks (ADR 0406) called at once, schedules (ADR 0406) taken by two servers, Listeners (ADR 0407) under servers that end,
 # are lost or stand still, what changed in an app's places (ADR 0409), an app's posts and the answers under them on two
-# servers, and its files deleted, restored and written at once (ADR 0415).
+# servers, its files deleted, restored and written at once (ADR 0415), and a large app deleted beside another (ADR 0414).
 # Starts docker-compose.yml's PostgreSQL, a PgBouncer and the restores' servers in containers that go once they stop, on
 # ports Docker picks. After `bun install`.
 # What follows goes to `bun test` (`-t "a pooler"`).
@@ -25,13 +25,13 @@ trap finish EXIT
 
 port_of() { docker port "$1" "$2" | sed -n 's/^127.0.0.1://p' | head -1; }
 
-# The lock room is docker-compose.yml's. Its data is in memory: nothing here is kept. `small` is a tablespace one test
-# makes in /small (999 is the image's own user), for a statement that fills the disk it works in. Until then, and after,
-# PostgreSQL works beside its data.
+# The lock room is docker-compose.yml's. Its data is in memory, so its log is kept short: nothing here is kept. `small` is
+# a tablespace one test makes in /small (999 is the image's own user), for a statement that fills the disk it works in.
+# Until then, and after, PostgreSQL works beside its data.
 docker run --rm --detach --name "$prefix-pg" --memory 1500m --memory-swap 1500m --cpus 2 --shm-size 256m \
   --tmpfs /var/lib/postgresql:size=900m --tmpfs /small:size=64m,uid=999,mode=700 \
   -e POSTGRES_USER=agentes -e POSTGRES_PASSWORD=$password -p 127.0.0.1::5432 \
-  "$image" postgres -c max_locks_per_transaction=256 -c fsync=off -c temp_tablespaces=small > /dev/null
+  "$image" postgres -c max_locks_per_transaction=256 -c fsync=off -c max_wal_size=128MB -c temp_tablespaces=small > /dev/null
 address=$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$prefix-pg")
 
 # Where the restores start PostgreSQL servers of their own (packages/engine/test/app-database/servers.ts).
@@ -74,4 +74,4 @@ APP_DATABASE_TEST_URL="postgres://agentes:$password@127.0.0.1:$(port_of "$prefix
   ./packages/engine/test/app-database/webhooks.test.ts ./packages/engine/test/app-database/schedules.test.ts \
   ./packages/engine/test/app-database/listeners.test.ts ./packages/engine/test/app-database/places.test.ts \
   ./packages/engine/test/app-database/posts.test.ts ./packages/engine/test/app-database/files.test.ts \
-  ./packages/engine/test/app-database/restore.test.ts "$@"
+  ./packages/engine/test/app-database/restore.test.ts ./packages/engine/test/app-database/deletion.test.ts "$@"

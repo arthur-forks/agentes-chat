@@ -42,6 +42,15 @@ export { pruneBuilds } from "./builds";
 export type { AppCardState } from "./card";
 export type { AppFileChangeKind, AppVersionChange } from "./compare";
 export * from "./database";
+export {
+  APP_DELETE_JOB,
+  type AppDeletionDeps,
+  type AppErasureDeps,
+  deleteWorkspaceApp,
+  enqueueLeftAppDeletions,
+  removeWorkspaceApp,
+  runAppDeletion,
+} from "./deletion";
 export * from "./download";
 export * from "./executions";
 export { AppFilesLostError, checkAppFiles, sweepLostAppFiles } from "./files";

@@ -81,8 +81,9 @@ export const BUDGET = {
    * running, how each stands, why each ended and what starts it again, ADR 0407 §10; 427: what apps use, the
    * workspace's two limits for them and what is said as one is met, ADR 0413 §3 and §6; 428: an app's files taken out, all
    * of them or one folder, and the ones it deleted with how each is restored, ADR 0415 §10 and §11,
-   * and the connections an app holds open to outside services, with every reason one closes, ADR 0408 §10; 429: an app
-   * that agentes.chat paused itself, who was told, and what of an app was read, in the audit, ADR 0414 §10 and §11.
+   * and the connections an app holds open to outside services, with every reason one closes, ADR 0408 §10; 429: what goes
+   * and what stays as an app is deleted, and where its sign-ins may stay listed, ADR 0414 §6; 430: an app that agentes.chat
+   * paused itself, who was told, and what of an app was read, in the audit, ADR 0414 §10 and §11.
    */
   locale: 429,
 } as const;

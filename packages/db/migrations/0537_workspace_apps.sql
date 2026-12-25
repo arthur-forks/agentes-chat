@@ -816,6 +816,8 @@ CREATE TABLE "workspace_apps" (
 	"owner_left_at" timestamp with time zone,
 	"archived_at" timestamp with time zone,
 	"archived_by_user_id" text,
+	"deleted_at" timestamp with time zone,
+	"erase_from" timestamp with time zone,
 	"noted_pauses" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,

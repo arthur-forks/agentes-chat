@@ -41,6 +41,13 @@ export const feedPaused = (tx: Executor, app: AppRef, reason: AppPauseReason, by
     data: { appId: app.id, reason },
   });
 
+/** Told as a person deletes it, before its tables and its files have gone. */
+export const feedDeleted = (tx: Executor, app: AppRef, by: string) =>
+  recordOperatorEvent(tx, {
+    ...{ type: "workspace_app.deleted", orgId: app.orgId, userId: by },
+    data: { appId: app.id },
+  });
+
 /** An app was refused something at a limit, the first time in a UTC day. `word`: as it is counted. */
 export async function feedLimitMet(tx: Executor, app: AppRef, word: string): Promise<void> {
   const refused = refusalOf(word);

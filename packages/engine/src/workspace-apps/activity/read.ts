@@ -16,7 +16,7 @@ import { type AppListenerLine, listenersOfApp } from "../listeners/read";
 import type { Asking } from "../requests";
 import type { SaidDeps } from "../said";
 import { type AppScheduleLine, schedulesOfApp } from "../schedules/read";
-import { appLevelSql } from "../seen";
+import { appLevelSql, isThereSql } from "../seen";
 import { stateColumns, stateOf } from "../standing";
 import { calls as webhookCalls, webhooks } from "../webhooks/state";
 import { type AppNeed, appNeeds } from "./needs";
@@ -228,7 +228,7 @@ export async function appExecutions(
       ? await db
           .select({ id, handle, name, readsAll: sql<boolean>`(${appLevelSql(userId)}) is not null` })
           .from(workspaceApps)
-          .where(eq(workspaceApps.orgId, orgId))
+          .where(and(eq(workspaceApps.orgId, orgId), isThereSql))
       : [];
   }
   const only = which === undefined ? undefined : apps[0];

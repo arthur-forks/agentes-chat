@@ -201,7 +201,7 @@ export interface AppSandbox {
    * makes none (`standingSandbox` of the engine). False: the App sandbox couldn't be told.
    */
   suspend(orgIds: readonly string[]): Promise<boolean>;
-  /** The same of one app, which the operator holds (ADR 0414 §10): every process of it, whatever its Version, and no other app's. */
+  /** The same of one app, which was deleted (ADR 0414 §6) or which the operator holds (§10): every process of it, whatever its Version, and no other app's. */
   endApp(appId: string): Promise<boolean>;
   /**
    * What apps used since the last batch that was kept (ADR 0413 §3). The same batch again until `kept` names it, so

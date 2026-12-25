@@ -21237,6 +21237,7 @@
         "held": "agentes.chat pausó la app del espacio de trabajo {{app}}",
         "archived": "Archivó la app del espacio de trabajo {{app}}",
         "restored": "Restauró la app del espacio de trabajo {{app}}",
+        "deleted": "Eliminó la app del espacio de trabajo {{app}}",
         "passed": "Pasó a otra persona la app del espacio de trabajo {{app}}, porque quien la tenía a su nombre se fue",
         "over": "Terminó la pausa de agentes.chat en la app del espacio de trabajo {{app}}",
         "computingReached": "Pausó las apps del espacio de trabajo hasta mañana: llegaron al límite de procesamiento del día",
@@ -28895,11 +28896,20 @@
       "pause": "Pausar",
       "resume": "Reanudar",
       "archive": "Archivar",
-      "restore": "Restaurar"
+      "restore": "Restaurar",
+      "delete": "Eliminar"
     },
     "archiving": {
       "title": "¿Archivar {{name}}?",
       "line": "Deja de funcionar para todos, también para los agentes. Sus datos se conservan y puedes restaurarla."
+    },
+    "deleting": {
+      "title": "¿Eliminar {{name}}?",
+      "goes": "Sus datos, archivos, Versiones y cuentas se eliminan ahora y para siempre. Sus publicaciones se quedan, marcadas como de una app eliminada.",
+      "signIns": "Los inicios de sesión que mantiene en {{services}} pueden seguir apareciendo allí. Quítalos en el servicio.",
+      "backups": "Las copias de seguridad del servidor pueden guardar una copia durante unos días.",
+      "done": "Se eliminó {{name}}.",
+      "notLoggedOut": "No se pudo cerrar la sesión en {{services}}. Se elimina de todos modos."
     },
     "pausedNotice": {
       "killed": "{{name}} se pausó porque su código se cerraba una y otra vez",

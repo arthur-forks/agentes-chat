@@ -22351,6 +22351,7 @@ export const en = {
         held: "agentes.chat paused the Workspace app {{app}}",
         archived: "Archived the Workspace app {{app}}",
         restored: "Restored the Workspace app {{app}}",
+        deleted: "Deleted the Workspace app {{app}}",
         passed: "Passed on the Workspace app {{app}}, whose owner left",
         /** A pause of agentes.chat's own that is over: its cause ended. */
         over: "Ended agentes.chat's pause of the Workspace app {{app}}",
@@ -30826,11 +30827,24 @@ export const en = {
       archivedGone: "Archived on {{date}}. Nothing runs and nobody sees it. Its data is kept.",
     },
     /** What its owner and whoever manages apps do to one, as buttons and in its menu. */
-    act: { pause: "Pause", resume: "Resume", archive: "Archive", restore: "Restore" },
+    act: { pause: "Pause", resume: "Resume", archive: "Archive", restore: "Restore", delete: "Delete" },
     /** The dialog before one is archived, whose button is `act.archive`. */
     archiving: {
       title: "Archive {{name}}?",
       line: "It stops for everyone, agents too. Its data is kept, and you can restore it.",
+    },
+    /**
+     * The dialog before one is deleted, a line for each, whose button is `act.delete`. `services`: the addresses of the
+     * outside services where the app signed in, listed.
+     */
+    deleting: {
+      title: "Delete {{name}}?",
+      goes: "Its data, files, Versions and accounts are deleted now and for good. Its posts stay, marked as from a deleted app.",
+      signIns: "Sign-ins it holds at {{services}} may stay listed there. Remove them at the service.",
+      backups: "The server's backups may keep a copy for some days.",
+      /** A toast once it is deleted, `name`: the app's. The next one takes its place. */
+      done: "{{name}} was deleted.",
+      notLoggedOut: "It could not log out of {{services}}. It is deleted all the same.",
     },
     /** In the inbox and in a push. `name`: the app's. */
     pausedNotice: {

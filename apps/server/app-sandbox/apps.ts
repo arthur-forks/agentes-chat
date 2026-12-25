@@ -384,11 +384,11 @@ export class Apps {
   }
 
   /**
-   * These workspaces were suspended, or the operator holds these apps: every process of theirs ends at once, one that is starting and
-   * one that only finishes its calls too (ADR 0414 §3, §6). Back once they are gone.
+   * These workspaces were suspended, or these apps deleted or held by the operator: every process of theirs ends at once,
+   * one that is starting and one that only finishes its calls too (ADR 0414 §3, §6, §10). Back once they are gone.
    */
   async suspend({ orgIds, appIds = [] }: SuspendMessage): Promise<void> {
-    const isTheirs = ({ orgId, appId }: { orgId: string; appId: string }) =>
+    const isTheirs = ({ orgId, appId }: Pick<AppVersionRef, "orgId" | "appId">) =>
       orgIds.includes(orgId) || appIds.includes(appId);
     for (const { version, start } of this.places.values()) {
       if (!start || !isTheirs(version)) continue;
@@ -397,7 +397,7 @@ export class Apps {
     }
     const theirs = [...this.processes].filter(isTheirs);
     if (theirs.length > 0)
-      this.say("info", "suspended workspaces' or held apps' processes were ended", { times: theirs.length });
+      this.say("info", "suspended workspaces' or stopped apps' processes were ended", { times: theirs.length });
     await Promise.all(theirs.map((process) => process.end("suspended")));
   }
 
