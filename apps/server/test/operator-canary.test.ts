@@ -60,7 +60,8 @@ const KEPT: Record<string, string[]> = {
   organization_join_requests: ["email", "name", "status", "outside_of"],
   channels: ["name"],
   // Of a Workspace app (ADR 0414) nothing its people or its code wrote: only this API's own words on its hold of one.
-  workspace_apps: ["operator_hold_reason", "operator_hold_notice"],
+  // The handle is never returned: it is what tells an app's tool from another, and has the mark from the start.
+  workspace_apps: ["operator_hold_reason", "operator_hold_notice", "handle"],
   agents: [
     "name",
     "handle",
@@ -109,7 +110,8 @@ const KEPT: Record<string, string[]> = {
     "data.data.refusal",
   ],
   // The people an ask is for and who answered it, by their ids.
-  approvals: ["tool", "decided_by_user_id", "owner_user_id", "approvers.userIds"],
+  // `scope` is not returned: it says whether the tool is an app's.
+  approvals: ["tool", "scope", "decided_by_user_id", "owner_user_id", "approvers.userIds"],
   agent_questions: ["answered_by_user_id", "requested_for_user_id"],
   secret_requests: ["requested_for_user_id"],
   browser_handoffs: ["kind", "status"],
@@ -386,6 +388,15 @@ beforeAll(async () => {
     connector: "GitHub",
     service: "github",
   });
+  // An app's tool (ADR 0409), which its people named: also of an app that is gone.
+  await addRunStep(db, run, "tool_call", {
+    toolUseId: "call-app",
+    name: "tripwire-gone_tripwire-refund",
+    input: {},
+    connector: "tripwire app title",
+    service: "workspace_app:tripwire-gone",
+  });
+  await addRunStep(db, run, "tool_call", { toolUseId: "call-app-2", name: "tripwire-app_refund", input: {} });
   await addRunStep(db, run, "tool_result", {
     toolUseId: "call-1",
     name: "get_issue",
@@ -557,6 +568,21 @@ beforeAll(async () => {
     targetType: "tool",
     targetId: "lookup",
     details: { input: { q: "tripwire audit details" } },
+  });
+  await db.insert(schema.auditLog).values([
+    {
+      ...{ orgId, actorType: "agent", actorId: agentId, action: "tool.call", targetType: "tool" },
+      ...{ targetId: "tripwire-app_refund", details: {} },
+    },
+    {
+      ...{ orgId, actorType: "agent", actorId: agentId, action: "tool.call", targetType: "tool" },
+      ...{ targetId: "tripwire-gone_refund", details: { workspaceAppId: UNKNOWN } },
+    },
+  ]);
+  await db.insert(schema.approvals).values({
+    ...{ orgId, agentId, runId: run.id, toolUseId: "call-app", tool: "tripwire-gone_refund", scope: "app:write" },
+    ...{ channelId, threadRootId: UNKNOWN, params: {}, actionHash: "app-refund", title: "tripwire-title" },
+    expiresAt: new Date(Date.now() + 86_400_000),
   });
   // The three actions whose details the audit read looks into: words in every place it reads, and beside them.
   const changed = { orgId, actorType: "system" as const, targetType: "agent", targetId: agentId };

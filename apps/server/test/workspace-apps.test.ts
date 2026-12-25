@@ -444,7 +444,7 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
     expect((await put(other, "pause")).status).toBe(404);
     expect((await put(owner, "stop")).status).toBe(400);
     const by = { name: user.name, at: expect.any(String) };
-    const paused = { state: "paused", reason: "person", reasons: ["person"], resumable: true, by };
+    const paused = { state: "paused", reason: "person", reasons: ["person"], resumable: true, by, ownerTold: false };
     expect(await (await put(owner, "pause")).json()).toEqual(paused);
     expect(await (await owner(path)).json()).toMatchObject({
       page: { version: 1 },

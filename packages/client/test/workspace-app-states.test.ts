@@ -71,6 +71,10 @@ describe("why an app doesn't act", () => {
     expect(line(told)).toBe("Paused by agentes.chat. Its owner, Ana Souza, was told.");
     for (const said of [line(told, null), line(paused("app_hold", { ownerTold: false })), line(paused("app_hold"))])
       expect(said).toBe("Paused by agentes.chat.");
+    // Archived meanwhile, it is still what nobody but agentes.chat ends.
+    const archived = { ...told, state: "archived" as const, by: by("Bruno") };
+    expect(line(archived)).toBe("Paused by agentes.chat. Its owner, Ana Souza, was told.");
+    expect(appActs(archived)).toEqual([]);
   });
 
   test("an Archived app says by whom and when, with the year of another one", () => {

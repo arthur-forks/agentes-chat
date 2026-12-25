@@ -11,13 +11,16 @@ import { workspaceApps } from "../executions/state";
 import { answersForPrivate } from "../places/held";
 import { audiencePiece, auditReach, openTo } from "../reach";
 import { type Asking, appArchived, managedApp, type ReachDeps, reachChanged } from "../requests";
-import { appLevelSql } from "../seen";
+import { type AppLevel, appLevelSql } from "../seen";
 import { assertAppCanWork } from "../standing";
 
 type App = Awaited<ReturnType<typeof managedApp>>;
 
 export const notManager = () =>
   new ForbiddenError("Your roles don't let you manage Workspace apps", "workspace_app.not_manager");
+
+/** Whether whoever looks after an app reads what its code wrote too: at the level they have, of its audience. */
+export const readsAllOf = (who: { manages: boolean; level: AppLevel | null }) => who.manages && who.level !== null;
 
 export interface ActivityReader {
   app: App;
@@ -35,7 +38,9 @@ export async function activityReader(db: Database, asking: Asking): Promise<Acti
     .select({ level: appLevelSql(asking.userId) })
     .from(workspaceApps)
     .where(eq(workspaceApps.id, app.id));
-  return { app, readsAll: !!found?.level, manages: can(membership, "manage_apps") };
+  const level = (found?.level ?? null) as AppLevel | null;
+  // `managedApp` lets in nobody else.
+  return { app, readsAll: readsAllOf({ manages: true, level }), manages: can(membership, "manage_apps") };
 }
 
 /**

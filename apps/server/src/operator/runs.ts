@@ -189,7 +189,10 @@ const Ask = z
     runId: z.uuid().nullable(),
     agentId: z.uuid(),
     threadRootId: z.uuid().nullable().openapi({ description: "Null: asked in the conversation's main timeline." }),
-    tool: z.string().nullable().openapi({ description: "An approval's: the tool it would run." }),
+    tool: z
+      .string()
+      .nullable()
+      .openapi({ description: "An approval's: the tool it would run. A Workspace app's reads `workspace_app`." }),
     status: z.string().openapi({
       description:
         "An approval's `pending`, `approved`, `refused`, `expired` or `canceled`; a question's `open`, `answered`, `expired`, `canceled` or `dismissed`; a secret's `pending`, `delivered`, `declined`, `expired` or `canceled`.",
@@ -272,7 +275,7 @@ const Trace = z
           at: Time,
           tool: z.string().nullable().openapi({
             description:
-              "A tool call's and its result's. An error's whose `reason` is `brain_stalled`: the CLI's own tool it hung in; `brain_refused`: the tool the CLI refused on its own.",
+              "A tool call's and its result's; one of a Workspace app's tools reads `workspace_app`, for its people named it. An error's whose `reason` is `brain_stalled`: the CLI's own tool it hung in; `brain_refused`: the tool the CLI refused on its own.",
           }),
           builtIn: z
             .boolean()
@@ -561,7 +564,11 @@ const ToolCallQuery = z.object({
   runId: z.uuid().optional().openapi({
     description: "One run's calls: from when it began unless `from` says, however long ago.",
   }),
-  tool: word().optional().openapi({ description: "Part of a tool's name; any case, matched literally." }),
+  tool: word()
+    .optional()
+    .openapi({
+      description: "Part of a tool's name; any case, matched literally. `workspace_app` is any Workspace app's tool.",
+    }),
   outcome: ToolOutcome.optional(),
   from: Instant.optional().openapi({
     description: `Called at or after. Default: ${OPERATOR_TOOL_CALL_DAYS} days before \`to\`.`,
@@ -581,7 +588,12 @@ const ToolCall = z
     runId: z.uuid(),
     agentId: z.uuid(),
     seq: z.number().int().openapi({ description: "The call's step in its run's trace." }),
-    tool: z.string().nullable(),
+    tool: z
+      .string()
+      .nullable()
+      .openapi({
+        description: "Its name. A Workspace app's tool reads `workspace_app`, and so does its `connectorKind`.",
+      }),
     builtIn: z.boolean().openapi({ description: BUILT_IN }),
     connector: z
       .string()

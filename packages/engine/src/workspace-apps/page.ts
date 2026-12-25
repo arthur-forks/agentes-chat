@@ -157,9 +157,9 @@ async function around(deps: AppPageDeps, asking: AppPageAsking) {
 /** Opens an app's page for one person. Throws `workspace_app.not_found` and, outside its audience, `.not_open`. */
 export async function openAppPage(deps: AppPageDeps, asking: AppPageAsking): Promise<OpenedApp> {
   const { opened, version } = await around(deps, asking);
-  if (opened.standing.state === "archived") return { ...opened, page: null, without: "archived" };
   // Its host draws the notice and nothing of the app's: the page itself may be the harm (ADR 0410 §2).
   if (isAppHeld(opened.standing)) return { ...opened, page: null, without: "held" };
+  if (opened.standing.state === "archived") return { ...opened, page: null, without: "archived" };
   if (!version) return { ...opened, page: null, without: "nothing_live" };
   const read = await appVersionFiles(deps, version, "page").catch((error) => {
     if (error instanceof AppFilesLostError) return null;

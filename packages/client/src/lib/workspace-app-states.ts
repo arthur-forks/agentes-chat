@@ -22,7 +22,8 @@ export function appStandingLine(
   { workspace, locale }: { workspace: string; locale: string },
 ): string | null {
   const name = by?.name;
-  if (state === "archived") {
+  // An App hold outlasts an archive, and is what closes it.
+  if (state === "archived" && reason !== "app_hold") {
     const at = by?.at ?? new Date().toISOString();
     const date = formatShortDate(locale, at, new Date(at).getFullYear() !== new Date().getFullYear());
     return name
@@ -64,13 +65,13 @@ export const takesVersions = (standing: WorkspaceAppStanding) => standing.state 
 
 /**
  * What whoever looks after the app may do to it now, the first the one its page offers. A pause of their own can stand
- * beside one of agentes.chat's, and nothing resumes while it or the whole workspace is held. None while it is being deleted: it
- * takes no change then.
+ * beside one of agentes.chat's, and nothing resumes or is restored while it or the whole workspace is held. None while it
+ * is being deleted: it takes no change then.
  */
 export function appActs(standing: WorkspaceAppStanding): WorkspaceAppStateAct[] {
   const { state, reasons, resumable } = standing;
   if (reasons.includes("deleting")) return [];
-  if (state === "archived") return ["restore"];
+  if (state === "archived") return waits(standing) ? [] : ["restore"];
   if (!resumable) return ["pause", "archive"];
   return waits(standing) ? ["archive"] : ["resume", "archive"];
 }

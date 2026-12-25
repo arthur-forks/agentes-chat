@@ -30,7 +30,8 @@ const nameOf = (use: AppUse) => [use.appId, use.day, use.measure, use.word ?? ""
 
 /**
  * Adds uses to their days, in whichever transaction they are part of. Of an app that is gone too, for its workspace's day
- * still holds them, but of no workspace that is. Of `memory` a day keeps the most, not the sum. In one order whoever adds, so that two who do never wait for each other.
+ * still holds them, but of no workspace that is. Of `memory` a day keeps the most, not the sum. In one order whoever adds,
+ * so that two who do never wait for each other.
  */
 export async function addUse(tx: Executor, uses: readonly AppUse[]): Promise<void> {
   const byName = new Map<string, AppUse>();

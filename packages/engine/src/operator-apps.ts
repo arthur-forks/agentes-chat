@@ -9,10 +9,12 @@ import { decodeCursor } from "./cursor";
 import { listedOf, ms, olderThan, orgExists, type PageQuery, pageOf, UuidCursor } from "./operator-paging";
 import { APP_SKILL_FILE } from "./operator-reveal-apps";
 import type { StandingNotice } from "./standing";
+import { APP_EXECUTION_STATES, type AppExecutionState } from "./workspace-apps/activity/read";
 import { type AppFailureCause, causeOf, NO_ANSWER } from "./workspace-apps/activity/reader";
+import { APP_HALTED_WHY, type AppHaltedWhy } from "./workspace-apps/executions/halted";
 import { APP_LISTENER_STATES, listenersOfApp } from "./workspace-apps/listeners/read";
 import { APP_LISTENER_ENDS } from "./workspace-apps/listeners/state";
-import { appLevelSql, isDraftSql } from "./workspace-apps/seen";
+import { appLevelSql, isAppOfOrg, isDraftSql } from "./workspace-apps/seen";
 import type { AppSockets, SocketNumbers } from "./workspace-apps/sockets";
 import { APP_SOCKET_REASONS } from "./workspace-apps/sockets/relay";
 import { type AppPauseReason, type AppStateWord, actsSql, stateColumns, stateOf } from "./workspace-apps/standing";
@@ -172,16 +174,6 @@ export const OPERATOR_APP_REACH = [
   "webhook",
   "listener",
 ] as const;
-export const OPERATOR_EXECUTION_STATES = ["running", "sleeping", "waiting", "halted", "done", "cancelled"] as const;
-export const OPERATOR_HALT_WHY = [
-  "step_failed",
-  "another_path",
-  "body_failed",
-  "too_many_steps",
-  "too_old",
-  "restored",
-  "files_lost",
-] as const satisfies readonly schema.WorkspaceAppExecutionHalt["why"][];
 export const OPERATOR_WEBHOOK_CALL_STATES = [
   "kept",
   "handled",
@@ -235,12 +227,9 @@ async function haltsOf(db: Database, appId: string) {
     .from(workspaceAppExecutions)
     .where(and(eq(workspaceAppExecutions.appId, appId), eq(workspaceAppExecutions.state, "halted")))
     .groupBy(sql`1`, sql`2`, sql`3`, sql`4`);
-  const byBoth = new Map<
-    string,
-    { why: (typeof OPERATOR_HALT_WHY)[number]; error: AppFailureCause | null; count: number }
-  >();
+  const byBoth = new Map<string, { why: AppHaltedWhy; error: AppFailureCause | null; count: number }>();
   for (const { code, reason, away, count, ...row } of rows) {
-    const why = listedOf(OPERATOR_HALT_WHY, row.why);
+    const why = listedOf(APP_HALTED_WHY, row.why);
     if (!why) continue;
     const error = failureOf({ code, reason, away });
     const name = `${why} ${error}`;
@@ -314,7 +303,7 @@ export async function getOperatorApp(
     ...offered,
     audience,
     reach,
-    executions: { states: counted(OPERATOR_EXECUTION_STATES, executions), halts },
+    executions: { states: counted(APP_EXECUTION_STATES, executions), halts },
     webhookCalls: {
       states: counted(
         OPERATOR_WEBHOOK_CALL_STATES,
@@ -366,14 +355,6 @@ const failureOf = ({ code, reason, away }: FailureRow): AppFailureCause | null =
     ? null
     : causeOf({ code, reason: reason ?? undefined, message: away ? "TypeError: fetch failed" : undefined });
 
-const inThisApp = async (db: Database, orgId: string, appId: string) =>
-  (
-    await db
-      .select({ id: workspaceApps.id })
-      .from(workspaceApps)
-      .where(and(eq(workspaceApps.orgId, orgId), eq(workspaceApps.id, appId)))
-  ).length > 0;
-
 /** The Steps that failed of one execution that a page lists, at the most. */
 const FAILED_STEPS = 20;
 
@@ -382,10 +363,10 @@ export async function operatorAppExecutions(
   db: Database,
   orgId: string,
   appId: string,
-  query: PageQuery & { state?: (typeof OPERATOR_EXECUTION_STATES)[number] },
+  query: PageQuery & { state?: AppExecutionState },
 ) {
   const after = query.cursor ? decodeCursor(query.cursor, UuidCursor) : null;
-  if (!(await inThisApp(db, orgId, appId))) return null;
+  if (!(await isAppOfOrg(db, orgId, appId))) return null;
   const ex = workspaceAppExecutions;
   const at = ms(ex.createdAt);
   const rows = await db
@@ -419,8 +400,8 @@ export async function operatorAppExecutions(
   return {
     executions: page.items.map(({ code, reason, away, why, state, ...row }) => ({
       ...row,
-      state: listedOf(OPERATOR_EXECUTION_STATES, state),
-      halt: why === null ? null : { why: listedOf(OPERATOR_HALT_WHY, why), error: failureOf({ code, reason, away }) },
+      state: listedOf(APP_EXECUTION_STATES, state),
+      halt: why === null ? null : { why: listedOf(APP_HALTED_WHY, why), error: failureOf({ code, reason, away }) },
       failedSteps: failed
         .filter(({ execution_id: of }) => of === row.id)
         .slice(0, FAILED_STEPS)
@@ -439,7 +420,7 @@ export async function operatorAppWebhookCalls(
   query: PageQuery & { state?: (typeof OPERATOR_WEBHOOK_CALL_STATES)[number] },
 ) {
   const after = query.cursor ? decodeCursor(query.cursor, UuidCursor) : null;
-  if (!(await inThisApp(db, orgId, appId))) return null;
+  if (!(await isAppOfOrg(db, orgId, appId))) return null;
   const call = workspaceAppWebhookCalls;
   const at = ms(call.receivedAt);
   const rows = await db

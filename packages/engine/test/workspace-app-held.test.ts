@@ -4,7 +4,7 @@
  * everything goes on as from a pause.
  */
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
-import { APP_SUSPENDED_TOLD_EVERY_MS, type AppAnswer, type AppCaller } from "@agenteschat/adapters";
+import { APP_SUSPENDED_TOLD_EVERY_MS, type AppAnswer, type AppCaller, userTopic } from "@agenteschat/adapters";
 import { and, eq, isNull, schema } from "@agenteschat/db";
 import { toolCall } from "../../adapters/test/app-sandbox-contract";
 import {
@@ -16,6 +16,9 @@ import {
   appNoticeCounts,
   appsWithData,
   appTools,
+  appVersionFile,
+  appVersionPage,
+  appVersions,
   askAppDownload,
   callFromPage,
   changeAppState,
@@ -33,8 +36,10 @@ import {
   openPageFile,
   type StandingSandbox,
   setAppHold,
+  snoozeNotification,
   standingSandbox,
   type ToolContext,
+  wakeSnoozedNotifications,
 } from "../src/index";
 import { hasAppSkills } from "../src/workspace-apps/agent-skills";
 import { type ExecutionsApp, executionsSandbox, MINUTE, type Outside } from "./executions-app";
@@ -332,6 +337,30 @@ describe("a held app runs nothing and shows nothing, and goes on as it lifts", (
     expect(await managed()).toMatchObject({ description: "Work that lasts", standing: { state: "live" } });
   });
 
+  test("its source, but to whoever looks after it, who has it to put right", async () => {
+    await open();
+    const { db } = a.f;
+    const editor = await addMember(db, a.f.org.id, "member");
+    await db
+      .insert(schema.workspaceAppAudience)
+      .values({ orgId: a.f.org.id, appId: a.app.id, userId: editor.id, level: "edit" });
+    const deps = a.deps as never;
+    const reads = async (userId: string) => {
+      const by = { ...a.asking, userId };
+      return [
+        await why(appVersions(db, by)),
+        await why(appVersionPage(deps, by, 1)),
+        await why(appVersionFile(deps, by, 1, { path: "index.ts" })),
+      ];
+    };
+    const [all, none] = [Array(3).fill("done"), Array(3).fill("workspace_app.held")];
+    expect(await reads(editor.id)).toEqual(all);
+    await hold(a, true);
+    expect([await reads(editor.id), await reads(a.f.owner.id)]).toEqual([none, all]);
+    await hold(a, false);
+    expect(await reads(editor.id)).toEqual(all);
+  });
+
   test("what it notified people of leaves the inbox and its counts, and is back as it lifts", async () => {
     await open();
     const { db } = a.f;
@@ -344,15 +373,27 @@ describe("a held app runs nothing and shows nothing, and goes on as it lifts", (
     a.later(MINUTE);
     await a.settle();
     expect([await inbox(), await counts()]).toEqual([["one waits"], 1]);
+    // Put off until a time the hold goes past.
+    const { items } = await listNotifications({ db }, a.f.owner.id, a.f.org.id, { app: a.app.id });
+    const deps = { db, pubsub: a.f.pubsub, now: a.now };
+    const until = new Date(a.now().getTime() + MINUTE);
+    await snoozeNotification(deps, a.f.owner.id, a.f.org.id, items[0]?.id as string, until);
+    const said: string[] = [];
+    a.f.pubsub.subscribe(userTopic(a.f.org.id, a.f.owner.id), (event) => {
+      if (event.type === "notification.upserted") said.push(event.type);
+    });
     // Asked for, and in nobody's inbox yet as the hold comes.
     await a.call("raise", { key: "two" });
     await hold(a, true);
     a.later(MINUTE);
     await a.settle();
-    expect([await inbox(), await counts()]).toEqual([[], 0]);
+    a.later(MINUTE);
+    expect(await wakeSnoozedNotifications(deps)).toBe(0);
+    expect([await inbox(), await counts(), said]).toEqual([[], 0, []]);
     await hold(a, false);
     a.later(MINUTE);
     await a.settle();
+    expect(await wakeSnoozedNotifications(deps)).toBe(1);
     expect((await inbox()).sort()).toEqual(["one waits", "two waits"]);
   });
 });
@@ -487,7 +528,13 @@ describe("nobody in the workspace lets it go", () => {
     expect(await why(a.submit({ "index.ts": "export default 1" }, 1))).toBe("workspace_app.held");
     expect([await act("pause"), await act("archive")]).toEqual(["done", "done"]);
     expect(await act("restore")).toBe("workspace_app.held");
+    // Archived, it stays as closed as it was, and says why.
+    const its = { state: "archived", reason: "app_hold", resumable: false };
+    expect(await openAppPage(a.pages, a.asking)).toMatchObject({ page: null, without: "held", standing: its });
+    const [managed] = await managedApps(a.f.db, { orgId: a.f.org.id, userId: a.f.owner.id });
+    expect(managed).toMatchObject({ description: null, standing: { ...its, reasons: ["app_hold"] } });
     await hold(a, false);
+    expect(await openAppPage(a.pages, a.asking)).toMatchObject({ without: "archived", standing: { reasons: [] } });
     expect(await act("restore")).toBe("done");
   });
 

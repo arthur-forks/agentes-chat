@@ -17,7 +17,7 @@ import { recordOperatorEvent } from "./operator-events";
 import { listedOf, ms, olderThan, orgExists, type PageQuery, pageOf, UuidCursor, uuidOf } from "./operator-paging";
 import { getMembership } from "./organizations";
 import type { OutboxJob } from "./outbox";
-import { appLevelSql, appNamed, managesApp } from "./workspace-apps/seen";
+import { appLevelSql, appNamed, isAppOfOrg, managesApp } from "./workspace-apps/seen";
 
 /*
  * Support requests (ADR 0160, ADR 0056): the record that a member asked whoever runs the server for help. It is what
@@ -184,17 +184,10 @@ export async function operatorSupportRequests(db: Database, orgId: string, query
   return { requests: page.items.map(requestOf), next: page.next };
 }
 
-const isAppOf = async (db: Executor, orgId: string, id: string) =>
-  (
-    await db
-      .select({ id: workspaceApps.id })
-      .from(workspaceApps)
-      .where(and(eq(workspaceApps.orgId, orgId), eq(workspaceApps.id, id)))
-  ).length > 0;
-
 /**
  * The operator records that a member asked for help another way (a mail, a call). The account must be a member the
- * app would let in now (not blocked, not being deleted), and an app it names one of the workspace's, else null. The same `ref` again answers the first request.
+ * app would let in now (not blocked, not being deleted), and an app it names one of the workspace's, else null. The same
+ * `ref` again answers the first request.
  */
 export async function operatorRecordSupportRequest(
   db: Database,
@@ -209,7 +202,7 @@ export async function operatorRecordSupportRequest(
   keepWords: boolean,
 ): Promise<OperatorSupportRequest | null> {
   if (!(await getMembership(db, input.userId, orgId))) return null;
-  if (input.appId && !(await isAppOf(db, orgId, input.appId))) return null;
+  if (input.appId && !(await isAppOfOrg(db, orgId, input.appId))) return null;
   return db.transaction(async (tx) => {
     const id = await recordSupportRequest(tx, { orgId, ...input, keepWords });
     const [row] = await selectListed(tx).where(eq(supportRequests.id, id));

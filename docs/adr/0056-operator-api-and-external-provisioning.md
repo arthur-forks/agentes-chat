@@ -645,6 +645,7 @@ the door's fields `packages/engine/src/operator-reveal-apps.ts`. The contract is
 | `GET /workspace-app-sockets`, `GET /orgs/{orgId}/workspace-app-sockets` | Point 3's sockets, of the instance and of a workspace |
 | `GET /orgs/{orgId}` | Point 3's Sign-in clients, and the two limits with their meters |
 | `GET /health` | Whether this server runs and keeps apps, and how many of their processes vanished (`appSandbox`, `appDatabase`) |
+| `GET /orgs/{orgId}/tool-calls`, a run's trace, asks, the audit log | A call of an app's tool reads `workspace_app`, for its tool's name is its people's (`packages/engine/src/operator-app-tools.ts`) |
 | `GET /db-health` | A table or an index of an app is its app's id; a statement on one has no text and no fingerprint of it, only that id |
 
 1. **Standing (§8).** A workspace on hold has every app Paused: people's reads on an app's page still answer, and

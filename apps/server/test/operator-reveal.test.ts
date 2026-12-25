@@ -1051,11 +1051,12 @@ test("member_request of an app: the one the request names, and what its member r
   // Who manages the apps and isn't in its audience reads the facts of its work, never its words.
   const work = { "app_execution.log": hidden, "app_execution.error": hidden, "app_webhook_call.record": hidden };
   expect(await all(requests.ada)).toEqual(same(200, work));
-  // Held by the operator, what it says of itself is shown to nobody.
+  // Held by the operator, what it says of itself is shown to nobody, and its source to who looks after it alone.
   const held = (at: Date | null) =>
     db.update(schema.workspaceApps).set({ operatorHoldAt: at }).where(eq(schema.workspaceApps.id, its.ids.app));
   await held(new Date());
-  expect(await all(requests.bia)).toEqual(same(hidden, { ...front, ...source, "app.description": hidden }));
+  expect(await all(requests.bia)).toEqual(same(hidden, { "app.name": 200 }));
+  expect(await all(requests.ada)).toEqual(same(200, { ...work, "app.description": hidden }));
   await held(null);
   await db.delete(schema.workspaceAppAudience);
 });
@@ -1099,6 +1100,25 @@ test("fault: an app's execution that is Halted opens what hangs on it, one that 
   expect(await outcome(halt)).toEqual(none);
   expect(await outcome({ ...halt, requestId: requests.tenDays })).toBe(200);
   await since(new Date());
+
+  // One that still runs past the Step that failed: they count from that failure, whenever it is read.
+  const stands = (endedAt: Date | null, failedAt: Date) =>
+    Promise.all([
+      db
+        .update(schema.workspaceAppExecutions)
+        .set({ state: endedAt ? "done" : "running", endedAt })
+        .where(eq(schema.workspaceAppExecutions.id, ids.wentOn)),
+      db
+        .update(schema.workspaceAppExecutionSteps)
+        .set({ endedAt: failedAt })
+        .where(eq(schema.workspaceAppExecutionSteps.executionId, ids.wentOn)),
+    ]);
+  const step = { ...ask("app_execution", ids.wentOn, "error", wentOn), seq: 0 };
+  await stands(null, ago(DAY));
+  expect(await outcome(step)).toBe(200);
+  await stands(null, ago(15 * DAY));
+  expect(await outcome(step)).toEqual(none);
+  await stands(new Date(), new Date());
 
   // One of the two proofs, and a request's shape.
   expect((await call({ ...halt, runId: runs.failed })).status).toBe(400);

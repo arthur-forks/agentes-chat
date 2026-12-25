@@ -155,7 +155,7 @@ const AuditPage = z
           targetType: z.string().openapi({ description: "`agent`, `connector`, `routine`, `tool`, `person`…" }),
           targetId: z.string().nullable().openapi({
             description:
-              "Its id. A target with no id of its own goes by its name, which its workspace may have written: a tool's (`tool`), a repository's (`repository`, `git_repo`), a wiki folder's path (`wiki_folder`); one of the server's own settings goes by the server's name for it (`instance_secret`). Null when what is stored is longer than one word.",
+              "Its id. A target with no id of its own goes by its name, which its workspace may have written: a tool's (`tool`; a Workspace app's reads `workspace_app`), a repository's (`repository`, `git_repo`), a wiki folder's path (`wiki_folder`); one of the server's own settings goes by the server's name for it (`instance_secret`). Null when what is stored is longer than one word.",
           }),
           outcome: z.string().nullable().openapi({
             description: "A tool call's: `done`, `failed`, `refused` or `pending` (it waits for a person).",
@@ -207,7 +207,10 @@ const AskPage = z
           }),
           threadRootId: z.uuid().nullable(),
           messageId: z.uuid().nullable().openapi({ description: "The message that shows it." }),
-          tool: z.string().nullable().openapi({ description: "An approval's: the tool it would run." }),
+          tool: z
+            .string()
+            .nullable()
+            .openapi({ description: "An approval's: the tool it would run. A Workspace app's reads `workspace_app`." }),
           variant: z.string().nullable().openapi({
             description:
               "A hand-off's `ask` (the agent asked for a person) or `takeover` (a person took its screen unasked); a consultation's `question` or `note` (work handed to the other agent).",

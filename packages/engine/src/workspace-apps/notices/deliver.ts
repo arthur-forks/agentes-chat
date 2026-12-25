@@ -34,6 +34,7 @@ import { getMembership } from "../../organizations";
 import { enqueue } from "../../outbox";
 import { enqueuePush } from "../../push";
 import type { AppRef } from "../database";
+import { isRowHeld } from "../standing";
 import { type AppReader, appReaders } from "./people";
 import { APP_NOTICE_KIND, noticeJob } from "./push";
 
@@ -112,7 +113,7 @@ export async function deliverAppNotice(deps: AppNoticeDeps, app: AppRef, key: st
   const [asked] = await db.select().from(workspaceAppNotices).where(its);
   const [found] = asked ? await db.select().from(workspaceApps).where(eq(workspaceApps.id, app.id)) : [];
   // Of one the operator holds it waits, as asked, until the operator lets the app go (`tellWaitingNotices`).
-  if (!asked || !found || found.operatorHoldAt) return;
+  if (!asked || !found || isRowHeld(found)) return;
   const { notice } = asked;
   // Archived since: what it left open was cleared, and nothing more comes.
   const to = notice && !found.archivedAt ? await readersOf(db, app, notice) : [];

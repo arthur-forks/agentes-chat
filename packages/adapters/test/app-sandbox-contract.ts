@@ -148,7 +148,7 @@ export function appSandboxContract(name: string, sandbox: () => AppSandbox) {
       });
     });
 
-    test("a deleted app's processes end at once with their calls, whatever their Version, and no other app's do", async () => {
+    test("the processes of an app that is stopped end at once with their calls, whatever their Version, and no other app's do", async () => {
       const busy = toolCall("count").version;
       const [idle, other] = [
         { ...busy, id: `${busy.id}-next` },

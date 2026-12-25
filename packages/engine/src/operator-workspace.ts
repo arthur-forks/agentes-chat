@@ -22,6 +22,7 @@ import { CUSTOM_PREFIX } from "./connectors/custom";
 import { decodeCursor, encodeCursor } from "./cursor";
 import { ValidationError } from "./errors";
 import { getOrMake, stringsOf } from "./format";
+import { approvalTool, isAppToolSql, toolWordSql } from "./operator-app-tools";
 import {
   codeOf,
   errorText,
@@ -344,6 +345,16 @@ const auditFactsOf = (action: string, details: unknown) =>
       )
     : null;
 
+/** An entry's target as it leaves: a call of a Workspace app's tool doesn't say which (ADR 0414 §9). */
+const AUDIT_TARGET = toolWordSql(
+  sql`${auditLog.targetId}`,
+  sql`(${auditLog.targetType} = 'tool' and ${isAppToolSql(
+    sql`${auditLog.targetId}`,
+    sql`${auditLog.orgId}`,
+    sql`${auditLog.details} ? 'workspaceAppId'`,
+  )})`,
+);
+
 /**
  * A workspace's audit log in a range of dates, newest first, in keyset pages: who did what to what, and how an
  * agent's tool call ended. Never an entry's `details`, which hold a tool's input and what a change was made of, but
@@ -365,7 +376,7 @@ export async function operatorAudit(db: Database, orgId: string, query: Operator
       actorId: auditLog.actorId,
       action: auditLog.action,
       targetType: auditLog.targetType,
-      targetId: auditLog.targetId,
+      targetId: AUDIT_TARGET,
       outcome: sql<string | null>`${auditLog.outcome}`,
       runId: auditLog.runId,
       onBehalfOfUserId: auditLog.onBehalfOfUserId,
@@ -382,7 +393,7 @@ export async function operatorAudit(db: Database, orgId: string, query: Operator
         query.actorType ? eq(auditLog.actorType, query.actorType) : undefined,
         query.actorId ? eq(auditLog.actorId, query.actorId) : undefined,
         query.targetType ? eq(auditLog.targetType, query.targetType) : undefined,
-        query.targetId ? eq(auditLog.targetId, query.targetId) : undefined,
+        query.targetId ? sql`${AUDIT_TARGET} = ${query.targetId}` : undefined,
         query.runId ? eq(auditLog.runId, query.runId) : undefined,
         olderThan(auditLog.createdAt, auditLog.id, after),
       ),
@@ -520,7 +531,7 @@ export async function operatorAsks(db: Database, orgId: string, query: OperatorA
             channelId: approvals.channelId,
             threadRootId: approvals.threadRootId,
             messageId: approvals.messageId,
-            tool: approvals.tool,
+            tool: approvalTool,
             approvers: approvals.approvers,
             ownerUserId: approvals.ownerUserId,
             byUserId: approvals.decidedByUserId,

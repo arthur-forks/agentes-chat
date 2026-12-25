@@ -113,7 +113,7 @@ export const actsSql = () =>
   )}) is null)`;
 
 export type AppStateWord = "live" | "paused" | "archived";
-/** What a call, a start or a page is told: `reason` is why it is Paused, as its page says it. */
+/** What a call, a start or a page is told: `reason` is why it is Paused, as its page says it. Archived: an App hold alone. */
 export interface AppStanding {
   state: AppStateWord;
   reason?: AppPauseReason;
@@ -152,8 +152,12 @@ interface StateRow {
 export const RESUME_ENDS: readonly AppPauseReason[] = ["person", "killed", "owner_left"];
 
 export function stateOf({ pauses, pausedAt, archivedAt, ownerTold, stateBy: name }: StateRow): AppState {
-  if (archivedAt)
-    return { state: "archived", reasons: [], resumable: false, by: { name, at: archivedAt }, ownerTold: false };
+  if (archivedAt) {
+    const archived = { state: "archived", resumable: false, by: { name, at: archivedAt } } as const;
+    // An archive ends no App hold: what whoever looks after it is shown stays as closed as before.
+    if (!pauses.includes("app_hold")) return { ...archived, reasons: [], ownerTold: false };
+    return { ...archived, reason: "app_hold", reasons: ["app_hold"], ownerTold };
+  }
   const [reason] = pauses;
   if (!reason) return { state: "live", reasons: [], resumable: false, by: null, ownerTold: false };
   const resumable = pauses.some((one) => RESUME_ENDS.includes(one));
@@ -162,6 +166,9 @@ export function stateOf({ pauses, pausedAt, archivedAt, ownerTold, stateBy: name
 
 /** Nothing of the app is shown to anyone: its page, its files, its tools and skills, what it notified. */
 export const isAppHeld = ({ reason }: AppStanding): boolean => reason === "app_hold";
+/** `isAppHeld` and `heldSql`, of a row that is at hand whole. */
+export const isRowHeld = ({ operatorHoldAt }: Pick<typeof workspaceApps.$inferSelect, "operatorHoldAt">): boolean =>
+  operatorHoldAt !== null;
 
 export const appHeld = () => new ForbiddenError("agentes.chat paused this app", "workspace_app.held");
 

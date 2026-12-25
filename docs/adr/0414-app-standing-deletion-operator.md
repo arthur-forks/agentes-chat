@@ -63,7 +63,8 @@
   `packages/engine/test/workspace-app-held.test.ts` tries every way in and fails for a new one that isn't on its list, as
   `apps/server/test/workspace-app-standing.test.ts` does for a route. Under it people take away and don't add: they may
   pause, archive and narrow the app and take its data out, and what it notified is hidden until it lifts, then back
-  with no push. Once shown it stays shown, and a silent one may be shown later. §11 is
+  with no push. The page of its Versions and their source stay to whoever looks after it, who has the app to put right,
+  and close to who may only have it changed. An archive ends no hold. Once shown it stays shown, and a silent one may be shown later. §11 is
   `packages/engine/src/operator-reveal-apps.ts` (ADR 0056, addendum of 2026-12-21). None of the rest is written yet:
   the deletion of one app (§6) with its event is among it, and of §1 to §5 what stops with a Listener, a Visit and an Assignment, which come with those, and the
   export of an App package. Where the decision already names a place: the purge in `packages/engine/src/workspace-deletion.ts`, the read-only rule in

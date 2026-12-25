@@ -1,6 +1,8 @@
 import { APP_KILL_REASONS } from "@agenteschat/adapters";
 import {
+  APP_EXECUTION_STATES,
   APP_FAILURE_CAUSES,
+  APP_HALTED_WHY,
   APP_LISTENER_ENDS,
   APP_LISTENER_STATES,
   APP_PAUSE_REASONS,
@@ -13,8 +15,6 @@ import {
   OPERATOR_APP_DAYS_MAX,
   OPERATOR_APP_REACH,
   OPERATOR_APP_STATES,
-  OPERATOR_EXECUTION_STATES,
-  OPERATOR_HALT_WHY,
   OPERATOR_SOCKET_CLOSINGS,
   OPERATOR_WEBHOOK_CALL_STATES,
   OPERATOR_WEBHOOK_CALL_WHY,
@@ -93,13 +93,13 @@ const Execution = z
   .object({
     id: z.uuid(),
     createdAt: Time,
-    state: z.enum(OPERATOR_EXECUTION_STATES).nullable(),
+    state: z.enum(APP_EXECUTION_STATES).nullable(),
     haltedAt: Time.nullable().openapi({ description: "Since when it waits for a person." }),
     endedAt: Time.nullable(),
     version: z.number().int().openapi({ description: "The number of the Version it is on." }),
     webhookCallId: z.uuid().nullable().openapi({ description: "The call to one of its webhooks that started it." }),
     halt: z
-      .object({ why: z.enum(OPERATOR_HALT_WHY).nullable(), error: Failure.openapi({ description: failures }) })
+      .object({ why: z.enum(APP_HALTED_WHY).nullable(), error: Failure.openapi({ description: failures }) })
       .nullable()
       .openapi({ description: "Why it stands still, or last did." }),
     failedSteps: z.array(z.object({ seq: Count, error: Failure })).openapi({
@@ -145,9 +145,9 @@ const AppDetail = App.extend({
     "What people approved it for. `audience`: people, roles and agents it is open to, everyone counting as one; `notify`: people it may notify beyond them; `tool`: tools of its agents may be given; `account`: accounts it signs in to services with; `host`: outside addresses; `web`: any public address; `place`: channels and folders it reads; `webhook`: addresses outside services call it at; `listener`: code that keeps running.",
   ),
   executions: z.object({
-    states: counts(OPERATOR_EXECUTION_STATES, "Its Durable executions still kept, by state."),
+    states: counts(APP_EXECUTION_STATES, "Its Durable executions still kept, by state."),
     halts: z
-      .array(z.object({ why: z.enum(OPERATOR_HALT_WHY), error: Failure, count: Count }))
+      .array(z.object({ why: z.enum(APP_HALTED_WHY), error: Failure, count: Count }))
       .openapi({ description: `The Halted ones: why each stands still, and \`error\`. ${failures}` }),
   }),
   webhookCalls: z.object({
@@ -310,7 +310,7 @@ export function registerOperatorApps(
         "Where each stands, and which of its records failed, by number. Never its function's or a Step's name, what it was given or what it logged: a Halted one is the proof (`executionId`) by which the reveal door reads those of its words that a fault needs.",
       request: {
         params: AppParams,
-        query: z.object({ state: z.enum(OPERATOR_EXECUTION_STATES).optional(), ...paging }),
+        query: z.object({ state: z.enum(APP_EXECUTION_STATES).optional(), ...paging }),
       },
       responses: { 200: json(ExecutionPage), ...errors },
     }),

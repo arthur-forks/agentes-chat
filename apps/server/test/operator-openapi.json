@@ -7153,7 +7153,7 @@
                 },
                 "tool": {
                   "type": ["string", "null"],
-                  "description": "A tool call's and its result's. An error's whose `reason` is `brain_stalled`: the CLI's own tool it hung in; `brain_refused`: the tool the CLI refused on its own."
+                  "description": "A tool call's and its result's; one of a Workspace app's tools reads `workspace_app`, for its people named it. An error's whose `reason` is `brain_stalled`: the CLI's own tool it hung in; `brain_refused`: the tool the CLI refused on its own."
                 },
                 "builtIn": {
                   "type": ["boolean", "null"],
@@ -7906,7 +7906,7 @@
           },
           "tool": {
             "type": ["string", "null"],
-            "description": "An approval's: the tool it would run."
+            "description": "An approval's: the tool it would run. A Workspace app's reads `workspace_app`."
           },
           "status": {
             "type": "string",
@@ -8070,7 +8070,8 @@
             "description": "The call's step in its run's trace."
           },
           "tool": {
-            "type": ["string", "null"]
+            "type": ["string", "null"],
+            "description": "Its name. A Workspace app's tool reads `workspace_app`, and so does its `connectorKind`."
           },
           "builtIn": {
             "type": "boolean",
@@ -8679,7 +8680,7 @@
                     },
                     "tool": {
                       "type": ["string", "null"],
-                      "description": "An approval's: the tool it would run."
+                      "description": "An approval's: the tool it would run. A Workspace app's reads `workspace_app`."
                     },
                     "status": {
                       "type": "string",
@@ -9567,7 +9568,7 @@
                 },
                 "targetId": {
                   "type": ["string", "null"],
-                  "description": "Its id. A target with no id of its own goes by its name, which its workspace may have written: a tool's (`tool`), a repository's (`repository`, `git_repo`), a wiki folder's path (`wiki_folder`); one of the server's own settings goes by the server's name for it (`instance_secret`). Null when what is stored is longer than one word."
+                  "description": "Its id. A target with no id of its own goes by its name, which its workspace may have written: a tool's (`tool`; a Workspace app's reads `workspace_app`), a repository's (`repository`, `git_repo`), a wiki folder's path (`wiki_folder`); one of the server's own settings goes by the server's name for it (`instance_secret`). Null when what is stored is longer than one word."
                 },
                 "outcome": {
                   "type": ["string", "null"],
@@ -9771,7 +9772,7 @@
           },
           "tool": {
             "type": ["string", "null"],
-            "description": "An approval's: the tool it would run."
+            "description": "An approval's: the tool it would run. A Workspace app's reads `workspace_app`."
           },
           "variant": {
             "type": ["string", "null"],
@@ -17434,10 +17435,10 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 320,
-              "description": "Part of a tool's name; any case, matched literally."
+              "description": "Part of a tool's name; any case, matched literally. `workspace_app` is any Workspace app's tool."
             },
             "required": false,
-            "description": "Part of a tool's name; any case, matched literally.",
+            "description": "Part of a tool's name; any case, matched literally. `workspace_app` is any Workspace app's tool.",
             "name": "tool",
             "in": "query"
           },

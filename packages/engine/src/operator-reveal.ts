@@ -651,7 +651,7 @@ async function checkFault(db: Database, orgId: string, input: RevealInput, found
     return age(now) <= days || (reported >= 0 && reported <= days);
   };
   const proof = input.executionId
-    ? await executionFault(db, orgId, input.executionId, found, now)
+    ? await executionFault(db, orgId, input.executionId, found)
     : await runFault(db, orgId, input.runId ?? "", found, now);
   if (!proof || !inDays(proof.at)) {
     throw revealRefused(
@@ -673,8 +673,8 @@ async function runFault(db: Database, orgId: string, id: string, found: Found, n
   if (!run || !(run.open || run.failedStep)) return null;
   return { at: run.createdAt, open: run.open, itsOwn: await found.ofRun(run), names: { runId: run.id } };
 }
-async function executionFault(db: Database, orgId: string, id: string, found: Found, now: Date) {
-  const execution = await faultExecution(db, orgId, id, now);
+async function executionFault(db: Database, orgId: string, id: string, found: Found) {
+  const execution = await faultExecution(db, orgId, id);
   if (!execution) return null;
   const { at, open } = execution;
   return { at, open, itsOwn: found.ofExecution?.(execution) ?? false, names: { executionId: execution.id } };
