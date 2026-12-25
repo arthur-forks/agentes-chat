@@ -1170,10 +1170,15 @@ export const VOICE_YIELDS_PROTOCOL = 125;
  */
 export const HELD_EXEC_PROTOCOL = 126;
 /**
+ * From this protocol on (ADR 0144), an `exec`'s Vault keys may carry a certificate (`file`): the runner writes it for
+ * that one command and deletes it after. An older runner would put the file in a variable, so it never gets one.
+ */
+export const CERTIFICATE_PROTOCOL = 127;
+/**
  * From this protocol on (ADR 0411): Workspace apps' Visits. The computer's `apps` switch (`access.tools.apps`), and
  * `visit.*`: a browser of the Visit's own, held to the verbs of `VisitCommand` and to the sites it was opened with, on a
  * profile the app comes back to or on one that goes with it, and in system mode as an OS user of the app's own. The server
- * binds no app to an older runner's computer and sends it none of these. (127 had no profiles, and was never released.)
+ * binds no app to an older runner's computer and sends it none of these.
  */
 export const VISITS_PROTOCOL = 128;
 /** A form summary's bounds: its fields, its submit controls and one label, in characters. */
@@ -1785,10 +1790,14 @@ export const VAULT_EXEC_KEYS = 10;
  * Protocol 45 (ADR 0144): keys from the Vault for one command, each sealed to the agent's `vault.key` with the
  * additional data `vaultAad({ keyId, agentId, use: { kind: "env", name } })`. They go into that one command's
  * environment and its output is redacted; they are never written anywhere.
+ *
+ * `file` (`CERTIFICATE_PROTOCOL`): the box holds a certificate (`CertificateValue` as JSON, use `cert`). It is written
+ * to a folder only that command's user reads, deleted when the command ends: the variable holds its path, and
+ * `NAME_PASSWORD` its password.
  */
 export interface ExecVault {
   keyId: string;
-  keys: { name: string; box: WireSecretBox }[];
+  keys: { name: string; box: WireSecretBox; file?: "pfx" | "p12" | "pem" }[];
 }
 
 /** Which CLI an account signs in. */

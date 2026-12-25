@@ -1214,13 +1214,14 @@ export class TokenRefused extends ValidationError {}
  * A connection whose sign-in stopped working (a refresh refused, a server answering 401, a Composio account gone): no
  * tools until Reconectar, which makes a sign-in anew. Its row and the agents' listings say so. `connection` is the row
  * as the failed call read it: a Reconnect since then put another account at Composio in it, which that failure says
- * nothing about, so it isn't marked. `refused`: the sealed tokens a refresh was refused with, for the same reason.
+ * nothing about, so it isn't marked. `refused`: the sealed key or tokens the call was refused with (null: it had
+ * none), for the same reason.
  */
 export async function markToReconnect(
   db: Database,
   connection: Pick<ConnectorConnection, "id" | "orgId" | "composioAccountId">,
   reason: string,
-  refused?: string,
+  refused?: string | null,
 ) {
   await db
     .update(connectorConnections)
@@ -1235,6 +1236,7 @@ export async function markToReconnect(
           ? eq(connectorConnections.composioAccountId, connection.composioAccountId)
           : isNull(connectorConnections.composioAccountId),
         refused ? eq(connectorConnections.secretCiphertext, refused) : undefined,
+        refused === null ? isNull(connectorConnections.secretCiphertext) : undefined,
       ),
     );
   caches.connections.delete(`${connection.orgId}:active`);
@@ -1244,9 +1246,9 @@ export async function markToReconnect(
  * A server that refused the connection's credentials (HTTP 401) marks it to reconnect, never through Composio: its
  * refusals say whose they are (`composioFailure`).
  */
-export async function noteRefusedSignIn(db: Database, connection: ConnectorConnection, error: unknown) {
+async function noteRefusedSignIn(db: Database, connection: ConnectorConnection, sealed: string | null, error: unknown) {
   if (!(error instanceof StreamableHTTPError) || error.code !== 401 || connection.composioAccountId) return;
-  await markToReconnect(db, connection, error.message);
+  await markToReconnect(db, connection, error.message, sealed);
 }
 
 /**
@@ -1417,7 +1419,7 @@ export async function claimOAuthState(deps: Pick<ConnectorDeps, "db" | "now">, u
   if (!row || row.expiresAt <= at)
     throw new ConflictError("This authorization link is invalid or expired", "oauth.link_expired");
   if (row.userId !== user.id)
-    throw new ForbiddenError("Finish connecting with the account that started it", "oauth.other_account");
+    throw new ForbiddenError("Start connecting again with the account that started it", "oauth.other_account");
   const claimed = await deps.db
     .update(oauthStates)
     .set({ usedAt: at })
@@ -1499,25 +1501,57 @@ export async function completeOAuth(
   return { ...stored, returnTo: row.returnTo };
 }
 
+/** A connection's secret and the sealed form of it in the row, which tells it from what a Reconnect puts there. */
+interface SignIn {
+  secret: ConnectionSecret | null;
+  sealed: string | null;
+}
+
 /** This process's refreshes in flight, by connection id: calls that need the same one share it. */
-const refreshing = new Map<string, Promise<ConnectionSecret | null>>();
+const refreshing = new Map<string, Promise<SignIn>>();
 
 /**
  * Credentials to call a connection's MCP server, refreshing an OAuth token
  * that expires within a minute. Returns the HTTP headers to send.
  */
 export async function connectionHeaders(deps: ConnectorDeps, c: ConnectorConnection): Promise<Record<string, string>> {
+  return (await headersAndSignIn(deps, c)).headers;
+}
+
+async function headersAndSignIn(deps: ConnectorDeps, c: ConnectorConnection) {
   if (c.machineId) throw new ForbiddenError("Computer apps are only available through the runner");
-  const secret = await connectionSecret(deps, c);
-  return secret ? secretHeaders(secret, c.serverUrl) : {};
+  const { secret, sealed } = await connectionSignIn(deps, c);
+  return { headers: secret ? secretHeaders(secret, c.serverUrl) : {}, sealed };
+}
+
+/**
+ * Runs `call` with the headers of the connection's own sign-in (`connectionHeaders`). A server that refuses them marks
+ * the connection to reconnect, unless it was reconnected while the call ran: the refusal is of the sign-in before.
+ */
+export async function withConnectionHeaders<T>(
+  deps: ConnectorDeps,
+  c: ConnectorConnection,
+  call: (headers: Record<string, string>) => Promise<T>,
+): Promise<T> {
+  const { headers, sealed } = await headersAndSignIn(deps, c);
+  try {
+    return await call(headers);
+  } catch (error) {
+    await noteRefusedSignIn(deps.db, c, sealed, error);
+    throw error;
+  }
 }
 
 /** A connection's secret, its OAuth token refreshed first when it expires within a minute. Backend only. */
-export async function connectionSecret(deps: ConnectorDeps, c: ConnectorConnection): Promise<ConnectionSecret | null> {
+export const connectionSecret = async (deps: ConnectorDeps, c: ConnectorConnection): Promise<ConnectionSecret | null> =>
+  (await connectionSignIn(deps, c)).secret;
+
+async function connectionSignIn(deps: ConnectorDeps, c: ConnectorConnection): Promise<SignIn> {
   const secret = await openConnectionSecret(deps.keyWrappers, c);
-  if (!secret) return null;
+  const read = { secret, sealed: c.secretCiphertext };
+  if (!secret) return read;
   const at = deps.now?.() ?? new Date();
-  if (!expiring(c, secret, at)) return secret;
+  if (!expiring(c, secret, at)) return read;
   let pending = refreshing.get(c.id);
   if (!pending) {
     pending = refreshOnce(deps, c.id, at).finally(() => refreshing.delete(c.id));
@@ -1545,16 +1579,16 @@ function expiring(c: ConnectorConnection, secret: ConnectionSecret, at: Date) {
  * refresh with the one just spent fails and breaks the connection. The call that takes the row's lease
  * (`refreshing_until`) asks the provider, with no transaction open while it answers (native mode's PGlite would hold
  * every other query until then); the others read the row until its tokens change, or the lease ends and one of them
- * takes it. Null when the row has no tokens.
+ * takes it. No secret when the row has no tokens.
  */
-async function refreshOnce(deps: ConnectorDeps, id: string, at: Date): Promise<ConnectionSecret | null> {
+async function refreshOnce(deps: ConnectorDeps, id: string, at: Date): Promise<SignIn> {
   const read = async () =>
     (await deps.db.select().from(connectorConnections).where(eq(connectorConnections.id, id)))[0];
   const row = await read();
   const stored = row ? await openConnectionSecret(deps.keyWrappers, row) : null;
-  if (!row?.secretCiphertext || !stored) return null;
-  if (!expiring(row, stored, at)) return stored;
+  if (!row?.secretCiphertext || !stored) return { secret: null, sealed: null };
   const old = row.secretCiphertext;
+  if (!expiring(row, stored, at)) return { secret: stored, sealed: old };
   return underLease({
     async take() {
       const [leased] = await deps.db
@@ -1572,7 +1606,7 @@ async function refreshOnce(deps: ConnectorDeps, id: string, at: Date): Promise<C
     },
     async work() {
       try {
-        return (await refreshTokens(deps, row, stored, at)) ?? stored;
+        return (await refreshTokens(deps, row, stored, at)) ?? { secret: stored, sealed: old };
       } catch (error) {
         if (error instanceof TokenRefused) await markToReconnect(deps.db, row, error.message, old);
         throw error;
@@ -1582,9 +1616,10 @@ async function refreshOnce(deps: ConnectorDeps, id: string, at: Date): Promise<C
       deps.db.update(connectorConnections).set({ refreshingUntil: null }).where(eq(connectorConnections.id, id)),
     async done() {
       const latest = await read();
-      if (!latest?.secretCiphertext) return { value: null };
+      if (!latest?.secretCiphertext) return { value: { secret: null, sealed: null } };
       if (latest.secretCiphertext === old) return null;
-      return { value: await openConnectionSecret(deps.keyWrappers, latest) };
+      const secret = await openConnectionSecret(deps.keyWrappers, latest);
+      return { value: { secret, sealed: latest.secretCiphertext } };
     },
   });
 }
@@ -1598,7 +1633,7 @@ async function refreshTokens(
   c: ConnectorConnection,
   secret: ConnectionSecret,
   at: Date,
-): Promise<ConnectionSecret | null> {
+): Promise<SignIn | null> {
   const refresh = { grant_type: "refresh_token", refresh_token: secret.refreshToken };
   const client = c.oauthClientId ? await getOAuthClient(deps.db, c.oauthClientId) : null;
   let token: TokenResponse;
@@ -1651,7 +1686,7 @@ async function refreshTokens(
       tokenExpiresAt: token.expires_in ? new Date(at.getTime() + token.expires_in * 1000) : null,
     })
     .where(and(eq(connectorConnections.id, c.id), eq(connectorConnections.secretCiphertext, c.secretCiphertext ?? "")));
-  return next;
+  return { secret: next, sealed: sealed.ciphertext };
 }
 
 /** Validates a connector grant: the connection is active in the org and the scope is in its catalog. */

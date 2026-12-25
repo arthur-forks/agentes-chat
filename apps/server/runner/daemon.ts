@@ -237,6 +237,7 @@ import { SystemVisits } from "./system-visits";
 import { roomNews, type SettledTask, TaskManager, type TaskRoomReading } from "./tasks";
 import { runnerTerminalUser, systemTerminalUser, Terminals, type TerminalUser } from "./terminal";
 import { cachedToolchains, quickToolchains, TOOLCHAINS_FILE, xcodeBlocked } from "./toolchains";
+import { sweepCertificates } from "./vault";
 import { OUTSIDE, Visits, type VisitsHere } from "./visits";
 import { XcodeFixer, type XcodeFixOptions } from "./xcode-fix";
 
@@ -1175,6 +1176,7 @@ export class RunnerDaemon implements RequestObserver {
     this.agents = readAgents(this.opts.home);
     this.logo = readCachedLogo(this.opts.home);
     this.desktops.restore();
+    void sweepCertificates();
     let stored: StoredConfig | null = null;
     try {
       stored = readStoredConfig(this.opts.home);
