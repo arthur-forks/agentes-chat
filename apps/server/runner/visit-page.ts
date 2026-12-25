@@ -1,5 +1,6 @@
 import { open, readFile, writeFile } from "node:fs/promises";
 import {
+  APP_LOOK_TEXT_CHARS,
   APP_VISIT_ELEMENT_MS,
   APP_VISIT_FILE_MS,
   APP_VISIT_FRAMES,
@@ -11,6 +12,7 @@ import {
 } from "@agenteschat/adapters/app-guards";
 import { hostOf, hostTakesIn } from "@agenteschat/adapters/app-sandbox/hosts";
 import { isObject } from "@agenteschat/adapters/machine-protocol";
+import type { PageLook } from "@agenteschat/adapters/page-look";
 import type {
   VisitAnswer,
   VisitCommand,
@@ -96,6 +98,7 @@ const PRINT = {
   ...{ transferMode: "ReturnAsStream", printBackground: true, preferCSSPageSize: true },
   ...{ paperWidth: 8.27, paperHeight: 11.69, generateTaggedPDF: false },
 };
+const LOOK = { format: "jpeg", quality: 75 };
 const MAKES: Record<"screenshot" | "pdf", [method: string, params: Params]> = {
   screenshot: ["Page.captureScreenshot", { format: "png" }],
   pdf: ["Page.printToPDF", PRINT],
@@ -266,6 +269,7 @@ export class VisitPage {
   private async does(command: PlainCommand): Promise<VisitValue> {
     if (command.verb === "goto") return this.goTo(command.url);
     await this.stands();
+    if (command.verb === "look") return this.shows();
     if (command.verb === "press") {
       const { key } = command;
       await this.guarded(key, () => this.keys(key));
@@ -425,7 +429,6 @@ export class VisitPage {
   /** What shows now, or the whole page as it prints, with dots where a typed value would be. */
   private async pictureOf({ verb, most }: PictureCommand): Promise<VisitFile> {
     const { file, at } = this.opts.files.newOne();
-    const { values } = this.secrets;
     const { sessionId } = this.tab();
     const disk = await open(at, "wx", 0o600);
     let size = 0;
@@ -436,11 +439,7 @@ export class VisitPage {
       await disk.write(bytes);
     };
     try {
-      if (values.length > 0) await this.call("cover", null, values);
-      const made = await this.send(...MAKES[verb], sessionId, APP_VISIT_FILE_MS).finally(async () => {
-        if (values.length === 0) return;
-        if ((await this.call("uncover", null).catch(() => false)) !== true) throw new Error("the page changed");
-      });
+      const made = await this.covered(() => this.send(...MAKES[verb], sessionId, APP_VISIT_FILE_MS));
       if (verb === "screenshot") await keep(made.data);
       else
         for (let isOver = false; !isOver; ) {
@@ -452,6 +451,24 @@ export class VisitPage {
       await disk.close();
     }
     return { file, name: verb === "pdf" ? "page.pdf" : "screenshot.png", size };
+  }
+
+  /** Does what takes a picture with every typed value covered: a page that went on meanwhile was in it uncovered. */
+  private async covered<T>(takes: () => Promise<T>): Promise<T> {
+    const { values } = this.secrets;
+    if (values.length === 0) return takes();
+    await this.call("cover", null, values);
+    return takes().finally(async () => {
+      if ((await this.call("uncover", null).catch(() => false)) !== true) throw new Error("the page changed");
+    });
+  }
+  /** The page as it stands, for whoever builds the app. */
+  private async shows(): Promise<PageLook> {
+    const { sessionId } = this.tab();
+    const { data } = await this.covered(() => this.send("Page.captureScreenshot", LOOK, sessionId));
+    const text = await this.call("text", await this.matches("body"), null, APP_VISIT_READ_BYTES);
+    // A typed value that a person could go on writing in is part of that text, and may be changed by now.
+    return { picture: String(data), text: typeof text === "string" ? text.slice(0, APP_LOOK_TEXT_CHARS) : "" };
   }
 
   /** Where a file may be put: its own field, which a page often hides, or that field's label. */

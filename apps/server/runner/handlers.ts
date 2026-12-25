@@ -220,6 +220,7 @@ export const NEW_WORK_OPS: ReadonlySet<string> = new Set([
   "browser.capture",
   "browser.warm",
   "browser.layout",
+  "browser.look",
   "browser.snapshot",
   "browser.picture",
   "browser.captcha.detect",
@@ -289,6 +290,7 @@ export const OP_ROUTES: Readonly<Record<MachineOp, "machine" | "agent">> = {
   "browser.warm": "agent",
   // The agent's own Chrome, which in system mode runs as the agent's user in its worker (ADR 0276).
   "browser.layout": "agent",
+  "browser.look": "agent",
   "browser.snapshot": "agent",
   "browser.picture": "agent",
   "browser.captcha.detect": "agent",
@@ -1155,6 +1157,7 @@ async function routeRequest(ctx: HandlerContext, req: MachineRequest, scope: Req
     req.op === "browser.capture" ||
     req.op === "browser.warm" ||
     req.op === "browser.layout" ||
+    req.op === "browser.look" ||
     req.op === "browser.snapshot" ||
     req.op === "browser.picture" ||
     req.op === "browser.captcha.detect" ||
@@ -1470,7 +1473,7 @@ const onDesktop = (ctx: HandlerContext, req: { desktop?: unknown }) => req.deskt
  * Protocol 12: the agent's browser (ADR 0040); `browser.batch` and
  * `browser.capture` from protocol 17 (ADR 0054), `browser.warm` from 27,
  * `browser.layout` and `browser.snapshot` from 106 (ADR 0276), `browser.picture` from 107 (ADR 0040 §22), and
- * `browser.captcha.detect` / `browser.captcha.apply` from 114. CAPTCHA responses contain no solution text.
+ * `browser.captcha.detect` / `browser.captcha.apply` from 114, `browser.look` from 130 (ADR 0412 §11). CAPTCHA responses contain no solution text.
  * Needs the machine's browser switch on; stopping (the browser, its live view)
  * always goes, so Stop works even after the switch went off.
  */
@@ -1485,6 +1488,7 @@ async function handleBrowser(
         | "browser.capture"
         | "browser.warm"
         | "browser.layout"
+        | "browser.look"
         | "browser.snapshot"
         | "browser.picture"
         | "browser.captcha.detect"
@@ -1533,6 +1537,14 @@ async function handleBrowser(
       requireTool(ctx, "browser");
       // The markup is the server's and the page reaches no network: nothing of the agent's to redact.
       return browser.layout(req.agent, ctx.workspaceReal, req.request, onDesktop(ctx, req), scope.signal);
+    case "browser.look": {
+      requireTool(ctx, "browser");
+      const { look, state } = await browser.look(
+        ...([req.agent, ctx.workspaceReal, req.request, scope.signal] as const),
+      );
+      // Its words, redacted like any answer (ADR 0144): never the picture's bytes, which a value could match.
+      return { look: { ...look, text: await redacted(ctx, req.agent, look.text) }, state };
+    }
     case "browser.snapshot":
       requireTool(ctx, "browser");
       // The tab's markup and address, redacted like any answer (ADR 0144).
@@ -2287,6 +2299,9 @@ function describeOp(req: MachineRequest): string {
       const html: unknown = req.request?.html;
       return `browser.layout ${String(req.request?.width ?? "?")}px, ${typeof html === "string" ? html.length : 0} chars`;
     }
+    case "browser.look":
+      // Never its address, which opens a page.
+      return `browser.look ${String(req.request?.width ?? "?")}px`;
     case "browser.stream.start":
       return `browser.stream.start (${String(req.mode ?? "")})`;
     case "browser.input":
@@ -2932,6 +2947,7 @@ export class RequestRunner {
       req.op === "browser.capture" ||
       req.op === "browser.warm" ||
       req.op === "browser.layout" ||
+      req.op === "browser.look" ||
       req.op === "browser.snapshot" ||
       req.op === "browser.picture" ||
       req.op === "browser.captcha.detect" ||
