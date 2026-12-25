@@ -21,7 +21,7 @@ import {
 import { recordAudit } from "../../audit";
 import { enqueueAppChanged } from "../database/changes";
 import type { AppRef } from "../database/records";
-import { appLevelSql } from "../seen";
+import { appLevelSql, isThereSql } from "../seen";
 import type { AppPauseReason } from "../standing";
 import type { AppVersion } from "../versions";
 import {
@@ -246,6 +246,12 @@ export const dropOwnOfMember = (tx: Executor, orgId: string, userId: string, by:
 
 /** Whom an app isn't open to any more: what they lent it goes, and it asks them anew if it opens to them again. */
 export async function settleOwn(db: Database, { id }: AppRef): Promise<void> {
+  // One that was deleted logs out of them first, and then they go with it.
+  const [there] = await db
+    .select({ id: workspaceApps.id })
+    .from(workspaceApps)
+    .where(and(eq(workspaceApps.id, id), isThereSql));
+  if (!there) return;
   const closedTo = (person: SQL) =>
     sql`(select ${appLevelSql(person)} from workspace_apps where workspace_apps.id = ${id}) is null`;
   await db.transaction(async (tx) => {

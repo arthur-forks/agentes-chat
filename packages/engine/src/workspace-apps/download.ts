@@ -23,6 +23,7 @@ import { filesUnder, hasFilesUnder, zipFiles } from "./app-files/archive";
 import { noSuchApp } from "./builds";
 import { readingApp } from "./database/read";
 import { namesOf, quoted, schemaNameOf } from "./database/shape";
+import { isThereSql } from "./seen";
 
 const { workspaceAppDatabases, workspaceAppDownloads, workspaceApps, workspaceAppStoredTotals } = schema;
 
@@ -103,7 +104,11 @@ export async function appsWithData(
       )
       .leftJoin(workspaceAppStoredTotals, eq(workspaceAppStoredTotals.appId, workspaceApps.id))
       .where(
-        and(eq(workspaceApps.orgId, orgId), reachesAll(membership) ? undefined : eq(workspaceApps.ownerUserId, userId)),
+        and(
+          eq(workspaceApps.orgId, orgId),
+          reachesAll(membership) ? undefined : eq(workspaceApps.ownerUserId, userId),
+          isThereSql,
+        ),
       )
       .orderBy(workspaceApps.name, workspaceApps.handle),
     db
@@ -155,7 +160,7 @@ export async function askAppDownload(
     const [there] = await tx
       .select({ id: workspaceApps.id })
       .from(workspaceApps)
-      .where(and(eq(workspaceApps.id, appId), eq(workspaceApps.orgId, orgId)))
+      .where(and(eq(workspaceApps.id, appId), eq(workspaceApps.orgId, orgId), isThereSql))
       .for("update");
     if (!there) throw noSuchApp();
     const mine = and(
@@ -302,7 +307,7 @@ async function mayStillRead(db: Database, row: Row): Promise<string | null> {
     .from(workspaceAppDownloads)
     .innerJoin(workspaceApps, eq(workspaceApps.id, workspaceAppDownloads.appId))
     .leftJoin(workspaceAppDatabases, eq(workspaceAppDatabases.appId, workspaceApps.id))
-    .where(and(eq(workspaceAppDownloads.id, row.id), eq(workspaceApps.orgId, row.orgId)));
+    .where(and(eq(workspaceAppDownloads.id, row.id), eq(workspaceApps.orgId, row.orgId), isThereSql));
   if (!app || !membership || readRefusal(membership.standing)) return null;
   if (!reachesAll(membership) && app.ownerUserId !== row.userId) return null;
   if (row.what === "files") return "";

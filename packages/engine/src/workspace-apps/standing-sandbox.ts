@@ -107,10 +107,7 @@ export function standingSandbox(
     endLooking ??= keepLooking(look);
     try {
       // As they stand now, never as they are remembered.
-      const [suspended, deleted] = await Promise.all([
-        suspendedOf(eq(organizations.id, run.orgId)),
-        deletedOf([run]),
-      ]);
+      const [suspended, deleted] = await Promise.all([suspendedOf(eq(organizations.id, run.orgId)), deletedOf([run])]);
       if (suspended.length > 0 || deleted.length > 0) return stopped();
       return await call(signal ? AbortSignal.any([signal, cut.signal]) : cut.signal);
     } catch (error) {
@@ -134,11 +131,8 @@ export function standingSandbox(
         (signal) => sandbox.call({ ...call, signal }),
       ),
     build: (build) =>
-      whileOpen(
-        { orgId: build.orgId, appId: build.appId, isLogOut: false },
-        build.signal,
-        suspendedBuild,
-        (signal) => sandbox.build({ ...build, signal }),
+      whileOpen({ orgId: build.orgId, appId: build.appId, isLogOut: false }, build.signal, suspendedBuild, (signal) =>
+        sandbox.build({ ...build, signal }),
       ),
     retire: (appId, keep) => sandbox.retire(appId, keep),
     used: (kept) => sandbox.used(kept),

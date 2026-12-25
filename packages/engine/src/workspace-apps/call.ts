@@ -11,6 +11,7 @@ import type { CopyRef } from "./listeners/holds";
 import { declaredPlaces } from "./places/approved";
 import { fitWords } from "./said";
 import { type AppStanding, pauseReason } from "./standing";
+import { ACCOUNT_CHANGED } from "./standing-sandbox";
 import type { AppMeter } from "./usage/meter";
 import { type AppVersion, appVersionProgram } from "./versions";
 
@@ -159,6 +160,33 @@ export const callAppMessage = (
     caller: { via: "event" },
     readOnly: false,
   });
+
+/** What becomes of an account, for the app's own code to hear. */
+export type AppAccountChange = "removed";
+
+/**
+ * Tells the app's code what became of one of its accounts, by its `onChange` (ADR 0408 §7). Also of an app that was just
+ * deleted, whose code runs for nothing else any more (ADR 0414 §6), so it asks for no standing.
+ */
+export const callAppAccountChange = (
+  deps: AppCallDeps,
+  version: AppVersion,
+  { account, key, state, signal }: { account: string; key: string; state: AppAccountChange; signal: AbortSignal },
+): Promise<AppAnswer> =>
+  run(
+    deps,
+    version,
+    { state: "live" },
+    {
+      kind: "handler",
+      name: `${ACCOUNT_CHANGED}${account}`,
+      input: { key, state },
+      caller: { via: "event" },
+      signal,
+      readOnly: false,
+    },
+  );
+
 /**
  * Runs one copy of a Listener until it ends (ADR 0407). `copy`: which it is, by which everything it asks is known. `stop`
  * tells its code to end, `signal` cuts it off.

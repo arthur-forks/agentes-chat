@@ -33,6 +33,7 @@ import { mapInBatches } from "../batches";
 import { ConflictError, NotFoundError, TooManyError, UnavailableError } from "../errors";
 import { assertStorageRoom } from "../limits";
 import type { AppRef } from "./database/records";
+import { isThereSql } from "./seen";
 import { type AppVersion, appVersionFiles } from "./versions";
 
 const { workspaceAppFiles, workspaceApps, workspaceAppVersionFiles, workspaceAppVersions } = schema;
@@ -165,7 +166,7 @@ async function store<K extends { versionId: string }, T>(
       const [app] = await tx
         .select({ id: workspaceApps.id })
         .from(workspaceApps)
-        .where(and(eq(workspaceApps.id, appId), eq(workspaceApps.orgId, orgId)))
+        .where(and(eq(workspaceApps.id, appId), eq(workspaceApps.orgId, orgId), isThereSql))
         .for("no key update");
       if (!app) throw noSuchApp();
       const still = new Set((await knownOf(tx)).map(({ id }) => id));

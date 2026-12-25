@@ -147,7 +147,9 @@ describe("work in flight as its workspace is suspended", () => {
     let now = 0;
     const server = standingSandbox(a.f.db, away, { clock: () => now });
     const { version } = toolCall("wait");
-    const call = server.call(toolCall("wait", { ms: 20_000 }, { version: { ...version, orgId: a.f.org.id, appId: a.app.id } }));
+    const call = server.call(
+      toolCall("wait", { ms: 20_000 }, { version: { ...version, orgId: a.f.org.id, appId: a.app.id } }),
+    );
     await Bun.sleep(300);
     const before = await processes();
     await stands("suspended", server);

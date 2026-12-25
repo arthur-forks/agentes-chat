@@ -3,6 +3,7 @@ import { and, type Database, type Executor, eq, rowsOf, schema, sql, type Transa
 import { noSuchApp } from "../builds";
 import type { CopyRef } from "../listeners/holds";
 import { lockChanges } from "../migrations";
+import { isThereSql } from "../seen";
 import { findDrift } from "./check";
 import {
   BackupRunning,
@@ -49,7 +50,7 @@ export async function ensureAppDatabase(db: Database, app: AppRef, login: string
     const [there] = await tx
       .select({ id: workspaceApps.id })
       .from(workspaceApps)
-      .where(and(eq(workspaceApps.id, app.id), eq(workspaceApps.orgId, app.orgId)))
+      .where(and(eq(workspaceApps.id, app.id), eq(workspaceApps.orgId, app.orgId), isThereSql))
       .for("update");
     if (!there) throw noSuchApp();
     const made = await appDatabaseOf(tx, app);
@@ -87,6 +88,13 @@ export async function dropAppDatabases(tx: Transaction, { orgId, appId }: { orgI
   for (const { id } of records) await dropShape(tx, namesOf(id));
   await tx.delete(workspaceAppDatabases).where(those);
 }
+
+/** Every hour, beside each server's start: `sweepAppDatabases`, which waits for the next hour where a backup runs. */
+export const sweepLeftAppDatabases = (...asked: Parameters<typeof sweepAppDatabases>): Promise<number> =>
+  sweepAppDatabases(...asked).catch((error) => {
+    if (error instanceof BackupRunning) return 0;
+    throw error;
+  });
 
 /**
  * Drops what is left of databases whose record is gone, each by itself. Answers how many went. `failed` hears of one that

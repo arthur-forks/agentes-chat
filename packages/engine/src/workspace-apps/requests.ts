@@ -72,7 +72,7 @@ import {
   webhookPiece,
 } from "./reach";
 import { type AppScheduleLine, schedulesOfApp } from "./schedules/read";
-import { type AppLevel, appNamed, managesApp } from "./seen";
+import { type AppLevel, appNamed, isThereSql, managesApp } from "./seen";
 import { clientsOf } from "./sign-in/clients";
 import {
   type AppVersion,
@@ -781,7 +781,7 @@ async function requestFor(db: Executor, orgId: string, id: string, viewer: Viewe
           .select({ row: workspaceAppRequests, app: workspaceApps })
           .from(workspaceAppRequests)
           .innerJoin(workspaceApps, eq(workspaceApps.id, workspaceAppRequests.appId))
-          .where(and(eq(workspaceAppRequests.id, id), eq(workspaceAppRequests.orgId, orgId)))
+          .where(and(eq(workspaceAppRequests.id, id), eq(workspaceAppRequests.orgId, orgId), isThereSql))
       : [];
   if (!found || !managesApp(viewer.membership, viewer.userId, found.app.ownerUserId)) throw noRequest();
   return found;

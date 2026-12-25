@@ -150,7 +150,10 @@ export function appSandboxContract(name: string, sandbox: () => AppSandbox) {
 
     test("a deleted app's processes end at once with their calls, whatever their Version, and no other app's do", async () => {
       const busy = toolCall("count").version;
-      const [idle, other] = [{ ...busy, id: `${busy.id}-next` }, { ...toolCall("count").version, orgId: busy.orgId }];
+      const [idle, other] = [
+        { ...busy, id: `${busy.id}-next` },
+        { ...toolCall("count").version, orgId: busy.orgId },
+      ];
       for (const version of [busy, idle, other]) await call("count", {}, { version });
       const cut = call("wait", { ms: 20_000 }, { version: busy });
       await Bun.sleep(100);

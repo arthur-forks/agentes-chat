@@ -1424,7 +1424,7 @@ export function buildEngine(o: EngineOptions) {
         },
         app,
       ));
-  const handlers = createJobHandlers({ ...jobDeps, appExecutions, appWebhooks, appSchedules, appMessages, appFiles });
+  const handlers = createJobHandlers({ ...jobDeps, appSandbox, appExecutions, appWebhooks, appSchedules, appMessages, appFiles });
   Object.assign(
     handlers,
     captchaJobHandlers({

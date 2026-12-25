@@ -29,7 +29,7 @@ import type { AccountBreak } from "../accounts/state";
 import { enqueueAppChanged } from "../database/changes";
 import type { AppRef } from "../database/records";
 import { type ReachDeps, versionToAsk } from "../requests";
-import { appNamed } from "../seen";
+import { appNamed, isThereSql } from "../seen";
 import {
   type AppSignIn,
   hostsOf,
@@ -191,7 +191,7 @@ const workingWith = (db: Executor, clientId: string) =>
     .from(accountSignIns)
     .innerJoin(accounts, eq(accounts.id, accountSignIns.accountId))
     .innerJoin(workspaceApps, eq(workspaceApps.id, accounts.appId))
-    .where(and(eq(accountSignIns.clientId, clientId), isNull(accounts.broken)))
+    .where(and(eq(accountSignIns.clientId, clientId), isNull(accounts.broken), isThereSql))
     .orderBy(asc(workspaceApps.name), asc(workspaceApps.id));
 const once = (apps: NamedApp[]) => [...new Map(apps.map((app) => [app.id, app])).values()];
 
@@ -221,7 +221,7 @@ export async function listSignInClients(
       .from(accountSignIns)
       .innerJoin(accounts, eq(accounts.id, accountSignIns.accountId))
       .innerJoin(workspaceApps, eq(workspaceApps.id, accounts.appId))
-      .where(and(eq(accountSignIns.orgId, orgId), isNotNull(accountSignIns.clientId)))
+      .where(and(eq(accountSignIns.orgId, orgId), isNotNull(accountSignIns.clientId), isThereSql))
       .orderBy(asc(workspaceApps.name), asc(workspaceApps.id)),
     db
       .selectDistinct({ id: users.id, name: users.name })

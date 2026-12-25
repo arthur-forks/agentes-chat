@@ -60,7 +60,7 @@ import { auditedAs, type ReachActor } from "./reach";
 import { appArchived, askForNewTools, askForWaiting, askToGoLive, tellOfRequests } from "./requests";
 import { settleSchedules } from "./schedules/state";
 import { secretProblems } from "./secrets";
-import { isDraftSql } from "./seen";
+import { isDraftSql, isThereSql } from "./seen";
 import { type AppSkill, appSkills } from "./skills";
 import { notePauses } from "./standing";
 import { declaredWebhooks, webhooksToApprove } from "./webhooks/approved";
@@ -360,7 +360,7 @@ export async function standsAgainst(
     })
     .from(workspaceApps)
     .leftJoin(workspaceAppVersions, eq(workspaceAppVersions.id, workspaceApps.liveVersionId))
-    .where(and(eq(workspaceApps.id, version.appId), eq(workspaceApps.orgId, version.orgId)));
+    .where(and(eq(workspaceApps.id, version.appId), eq(workspaceApps.orgId, version.orgId), isThereSql));
   if (!now) throw noSuchApp();
   const { liveVersionId } = now;
   const waits = await waitsNow(db, version);

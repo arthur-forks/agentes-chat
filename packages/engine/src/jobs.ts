@@ -226,6 +226,7 @@ import { transcribeVoiceClip, VOICE_JOB, type VoiceDeps } from "./voice";
 import { saveWaitlistContact } from "./waitlist";
 import { CHANNEL_LEAD_JOB, checkInWork, followUpWork, WORK_CHECK_IN_JOB, WORK_FOLLOW_UP_JOB } from "./works";
 import { APP_CHANGED_JOB } from "./workspace-apps/database/changes";
+import { APP_DELETE_JOB, type AppErasureDeps, runAppDeletion } from "./workspace-apps/deletion";
 import { APP_DOWNLOAD_DROP_JOB, APP_DOWNLOAD_JOB, dropAppDownload, writeAppDownload } from "./workspace-apps/download";
 import type { AppExecutions } from "./workspace-apps/executions";
 import { APP_HALTED_JOB, tellOfHaltedNow } from "./workspace-apps/executions/halted";
@@ -270,6 +271,8 @@ export interface JobDeps extends RunExecutorDeps {
   maxHops: number;
   /** Workspace apps' Durable executions (job `EXECUTION_JOB`); null or absent where apps are off. */
   appExecutions?: Pick<AppExecutions, "run" | "goOn"> | null;
+  /** What ends the code of an app that was deleted. Null: this server runs none. */
+  appSandbox?: AppErasureDeps["appSandbox"];
   /** The calls kept for their webhooks (job `WEBHOOK_CALL_JOB`); null or absent where apps are off. */
   appWebhooks?: Pick<AppWebhooks, "run" | "goOn"> | null;
   /** The firings of their schedules (job `FIRING_JOB`); null or absent where apps are off. */
@@ -1262,6 +1265,8 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
         { id: String(payload.appId), orgId: String(orgId) },
         { state: payload.state === true, passed: payload.passed === true },
       ),
+    [APP_DELETE_JOB]: ({ payload, orgId }) =>
+      runAppDeletion(deps, { id: String(payload.appId), orgId: String(orgId) }),
     [APP_NOTICE_JOB]: ({ payload, orgId }) =>
       deliverAppNotice(deps, { id: String(payload.appId), orgId: String(orgId) }, String(payload.key)),
     [APP_LIMIT_JOB]: ({ payload, orgId }) =>

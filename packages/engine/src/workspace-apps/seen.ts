@@ -2,7 +2,7 @@
  * Whom a Workspace app is open to (ADR 0401 §5, §7): the one rule for every list of apps, for opening a page, for having
  * one changed and for what a call is told of its caller.
  */
-import { and, eq, type SQL, schema, sql } from "@agenteschat/db";
+import { and, eq, isNull, type SQL, schema, sql } from "@agenteschat/db";
 import { UUID } from "../authority";
 import { can, type Membership } from "../organizations";
 
@@ -42,6 +42,16 @@ export const asksSql: SQL<boolean> = sql<boolean>`exists (
 export const managesApp = (membership: Membership, userId: string, ownerUserId: string | null): boolean =>
   can(membership, "manage_apps") || ownerUserId === userId;
 
+/**
+ * Over a row of `workspace_apps`: it wasn't deleted. The row of one that was stays until all of it is gone (ADR 0414 §6),
+ * and whatever lists apps or finds one asks this, or that it isn't Archived, which such a one is.
+ */
+export const isThereSql: SQL = isNull(workspaceApps.deletedAt);
+
 /** The workspace's app by its handle or its id. */
 export const appNamed = (orgId: string, app: string) =>
-  and(eq(workspaceApps.orgId, orgId), UUID.test(app) ? eq(workspaceApps.id, app) : eq(workspaceApps.handle, app));
+  and(
+    eq(workspaceApps.orgId, orgId),
+    UUID.test(app) ? eq(workspaceApps.id, app) : eq(workspaceApps.handle, app),
+    isThereSql,
+  );

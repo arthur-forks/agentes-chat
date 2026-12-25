@@ -394,7 +394,8 @@ export class Apps {
       start.dropped.abort(suspendedCall());
     }
     const theirs = [...this.processes].filter(({ version }) => isTheirs(version));
-    if (theirs.length > 0) this.say("info", "suspended workspaces' or deleted apps' processes were ended", { times: theirs.length });
+    if (theirs.length > 0)
+      this.say("info", "suspended workspaces' or deleted apps' processes were ended", { times: theirs.length });
     await Promise.all(theirs.map((process) => process.end("suspended")));
   }
 

@@ -9,7 +9,7 @@ import { oneLine } from "../mail/text";
 import { can, type Membership, requireActiveMembership } from "../organizations";
 import { areAppsOn } from "../tools/scopes";
 import { agentsWithApps, appOfferings } from "./offers";
-import { type AppLevel, appLevelSql, asksSql, isDraftSql, seesAppSql } from "./seen";
+import { type AppLevel, appLevelSql, asksSql, isDraftSql, isThereSql, seesAppSql } from "./seen";
 import { type AppState, stateColumns, stateOf } from "./standing";
 
 const { users, workspaceApps, workspaceAppVersions } = schema;
@@ -87,7 +87,14 @@ async function made(
       .from(workspaceApps)
       .leftJoin(workspaceAppVersions, eq(workspaceAppVersions.id, workspaceApps.liveVersionId))
       .leftJoin(users, eq(users.id, workspaceApps.ownerUserId))
-      .where(and(eq(workspaceApps.orgId, orgId), app === undefined ? undefined : eq(workspaceApps.id, app), which))
+      .where(
+        and(
+          eq(workspaceApps.orgId, orgId),
+          app === undefined ? undefined : eq(workspaceApps.id, app),
+          which,
+          isThereSql,
+        ),
+      )
       .orderBy(
         sql`${workspaceApps.archivedAt} is not null`,
         sql`lower(${workspaceApps.name})`,
