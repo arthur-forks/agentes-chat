@@ -92,6 +92,7 @@ const TABLE: Record<string, Row> = {
   [`GET ${APP}/page/files/{ref}/about`]: { ...READ, held: "shut" },
   [`GET ${APP}/page/files/{ref}/picture`]: { ...READ, held: "shut" },
   [`GET ${APP}/page/files/{ref}/length`]: { ...READ, held: "shut" },
+  [`GET ${APP}/page/people`]: { ...READ, held: "shut" },
   [`GET ${APP}/accounts`]: READ,
   [`GET ${APP}/accounts/{account}/keys`]: { opens: [{ at: { account: "phones" } }] },
   [`GET ${APP}/view`]: READ,
@@ -124,6 +125,9 @@ const TABLE: Record<string, Row> = {
   [`POST ${APP}/page/opened`]: { opens: [{ json: { route: "/" } }], deleting: true },
   [`POST ${APP}/page/errors`]: {
     opens: [{ json: { version: 1, kind: "draw", message: "No", route: "/" } }],
+  },
+  [`POST ${APP}/page/lookup`]: {
+    ...{ opens: [{ json: { things: [{ kind: "person", id: "someone" }] } }], deleting: true, held: "shut" },
   },
   // A page's call answers what it is refused, which `packages/engine/test/workspace-app-standing.test.ts` holds.
   [`POST ${APP}/page/call`]: { opens: [{ json: { tool: "list", input: {}, watch: false } }], deleting: true },

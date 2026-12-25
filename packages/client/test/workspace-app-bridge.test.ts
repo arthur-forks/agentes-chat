@@ -17,7 +17,7 @@ const LIMITS = { bytes: 64 * 1024, messages: 200, watches: 20, reports: 10 };
 type Answer = AppPageAnswer & AppPageNews;
 function opened(
   answer: (ask: Ask) => Answer | Promise<Answer> = () => ({ ok: true, value: 1 }),
-  files: Partial<Pick<AppBridgeHost, "picture" | "pick" | "length" | "record">> = {},
+  files: Partial<Pick<AppBridgeHost, "picture" | "pick" | "length" | "record" | "names" | "people">> = {},
 ) {
   const did: unknown[][] = [];
   const said: Record<string, unknown>[] = [];
@@ -51,6 +51,8 @@ function opened(
       picture: async () => ({ ok: true, value: "UklG" }),
       pick: async () => null,
       length: async () => ({ ok: true, value: 1500 }),
+      names: async (things) => ({ ok: true, value: things.map(({ id }) => ({ name: `the name of ${id}` })) }),
+      people: async () => ({ ok: true, value: { people: [], more: false } }),
       record: async () => null,
       sound: note("sound"),
       ...files,
@@ -517,6 +519,104 @@ describe("what the page is told", () => {
       ["back", "/orders"],
       ["back", "/"],
     ]);
+  });
+});
+
+describe("the names of what a page holds the ids of", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+  const PERSON = { kind: "person", id: "u_ana" };
+
+  test("come in the order asked, and what names nothing reaches no server and has none", async () => {
+    const asked: unknown[] = [];
+    const { hear, said } = opened(undefined, {
+      names: async (things) => {
+        asked.push(things);
+        return { ok: true, value: [null, { name: "Ana Souza" }] };
+      },
+    });
+    const channel = { kind: "channel", id: "c-1" };
+    hear({
+      ...{ type: "lookup", id: 1 },
+      things: [{ kind: "file", id: "../../settings" }, channel, { kind: "secret", id: "a" }, null, "ana", PERSON],
+    });
+    await settle();
+    expect(asked).toEqual([[channel, PERSON]]);
+    expect(said).toEqual([
+      { type: "reply", id: 1, ok: true, value: [null, null, null, null, null, { name: "Ana Souza" }] },
+    ]);
+  });
+
+  test("are asked for fifty at a time at most, and never of nothing", async () => {
+    let asked = 0;
+    const { hear, said } = opened(undefined, {
+      names: async (things) => {
+        asked++;
+        return { ok: true, value: things.map(() => null) };
+      },
+    });
+    hear({ type: "lookup", id: 1, things: Array(51).fill(PERSON) });
+    hear({ type: "lookup", id: 2, things: [] });
+    hear({ type: "lookup", id: 3 });
+    hear({ type: "lookup", id: 4, things: [{ kind: "message", id: "m-1" }] });
+    await settle();
+    expect(asked).toBe(0);
+    expect(said.map(({ id, value }) => [id, value])).toEqual([
+      [1, null],
+      [2, null],
+      [3, null],
+      [4, [null]],
+    ]);
+  });
+
+  test("wait while the server has no room, and none that can't be had says why", async () => {
+    let tries = 0;
+    const { hear, said } = opened(undefined, {
+      names: async () => {
+        tries++;
+        return tries === 1
+          ? { ok: false, error: { code: "rate_limited", seconds: 3, retryable: true } }
+          : { ok: false, error: { code: "failed", retryable: false } };
+      },
+    });
+    hear({ type: "lookup", id: 1, things: [PERSON] });
+    await settle();
+    expect(said).toEqual([]);
+    jest.advanceTimersByTime(3001);
+    await settle();
+    expect([tries, said]).toEqual([2, [{ type: "reply", id: 1, ok: true, value: null }]]);
+  });
+
+  test("of a page that asks without end go two at a time, and pictures aren't held up by them", async () => {
+    let going = 0;
+    const { hear, said } = opened(undefined, {
+      people: () => {
+        going++;
+        return new Promise(() => {});
+      },
+    });
+    for (let id = 1; id <= 30; id++) hear({ type: "lookup", id, people: "a" });
+    hear({ type: "picture", id: 99, ref: "eyJvIjoxfQ.abc-1_9", width: 96 });
+    await settle();
+    expect(going).toBe(2);
+    expect(said.filter((one) => errorOf(one) === "rate_limited")).toHaveLength(30 - 22);
+    expect(said.at(-1)).toMatchObject({ id: 99, value: "UklG" });
+  });
+
+  test("the people that a PersonPicker looks for are asked for by what was typed", async () => {
+    const typed: string[] = [];
+    const found = { people: [{ id: "u_ana", name: "Ana Souza" }], more: false };
+    const { hear, said } = opened(undefined, {
+      people: async (text) => {
+        typed.push(text);
+        return { ok: true, value: found };
+      },
+    });
+    hear({ type: "lookup", id: 1, people: "an" });
+    hear({ type: "lookup", id: 2, people: "a".repeat(5000) });
+    await settle();
+    expect(typed.map((text) => text.length)).toEqual([2, 200]);
+    expect(said[0]).toEqual({ type: "reply", id: 1, ok: true, value: found });
   });
 });
 

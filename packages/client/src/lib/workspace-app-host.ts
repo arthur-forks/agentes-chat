@@ -253,8 +253,8 @@ export function useAppFrame(opened: AppWithPage, kit: KitTexts | null, place: Ap
       () => fail(`The page had not started after ${APP_PAGE_START_MS / 1000} seconds.`),
       APP_PAGE_START_MS,
     );
-    /** What the server says of a file: a wait it asks for, or that there is nothing to say. */
-    const ofFile = async (ask: () => Promise<unknown>): Promise<AppPageAnswer> => {
+    /** What the server says of a file or an id: a wait it asks for, or that there is nothing to say. */
+    const said = async (ask: () => Promise<unknown>): Promise<AppPageAnswer> => {
       try {
         return { ok: true, value: await ask() };
       } catch (error) {
@@ -278,8 +278,10 @@ export function useAppFrame(opened: AppWithPage, kit: KitTexts | null, place: Ap
         pick: (ask) => now.current.pick(ask),
         record: (to) => now.current.record(to),
         sound: (ask) => now.current.sound(ask),
-        picture: (ref, width) => ofFile(() => api.workspaceApps.picture(now.current.orgId, app.id, ref, width)),
-        length: (ref) => ofFile(() => api.workspaceApps.soundLength(now.current.orgId, app.id, ref)),
+        picture: (ref, width) => said(() => api.workspaceApps.picture(now.current.orgId, app.id, ref, width)),
+        length: (ref) => said(() => api.workspaceApps.soundLength(now.current.orgId, app.id, ref)),
+        names: (things) => said(() => api.workspaceApps.names(now.current.orgId, app.id, things)),
+        people: (typed) => said(() => api.workspaceApps.people(now.current.orgId, app.id, typed)),
         call: async (ask) => {
           try {
             return await api.workspaceApps.call(now.current.orgId, app.id, ask);

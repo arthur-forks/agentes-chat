@@ -105,6 +105,8 @@ const LODI_APP_ONLY: Record<string, string> = {
     "a person picks what comes back of what an app's code deleted, in the list they read (ADR 0415 §10)",
   "POST /workspace-apps/:app/page/call":
     "what the app's own page asks as the person looking at it, with what they alone may do there (ADR 0410)",
+  "POST /workspace-apps/:app/page/lookup":
+    "changes nothing: the names that an app's own page draws for the ids it holds (ADR 0410)",
   "POST /workspace-apps/:app/page/errors":
     "the page itself reports what broke in it, for whoever builds the app, who reads it with read_app (ADR 0410)",
   "POST /workspace-apps/:app/page/uploads": APP_UPLOAD,
