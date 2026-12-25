@@ -105,7 +105,7 @@ export function DeleteApp({ app, onDeleted }: { app: ManagedWorkspaceApp; onDele
   };
   return (
     <>
-      <MoreMenu label={t("common.more")}>
+      <MoreMenu plain label={t("common.more")}>
         <MenuItem icon="trash" danger onSelect={() => setAsked(true)}>
           {t("workspaceApps.act.delete")}
         </MenuItem>
