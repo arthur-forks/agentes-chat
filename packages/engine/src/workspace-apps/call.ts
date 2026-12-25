@@ -10,7 +10,7 @@ import { declaredHosts } from "./hosts";
 import type { CopyRef } from "./listeners/holds";
 import { declaredPlaces } from "./places/approved";
 import { fitWords } from "./said";
-import { type AppStanding, pauseReason } from "./standing";
+import { type AppStanding, isAppHeld, pauseReason } from "./standing";
 import type { AppMeter } from "./usage/meter";
 import { type AppVersion, appVersionProgram } from "./versions";
 
@@ -40,10 +40,11 @@ export function valueNestsPast(value: unknown, most: number): boolean {
 
 /**
  * What a Paused app answers (ADR 0401 §7): a read, called from a page with a person behind it. Everything else is refused,
- * whatever calls: a page, an agent, a schedule, an App webhook, and later a Listener. An Archived one answers nothing.
+ * whatever calls: a page, an agent, a schedule, an App webhook, and later a Listener. An Archived one answers nothing,
+ * nor one the operator holds.
  */
-const answersStill = ({ state }: AppStanding, kind: AppCallKind, { via, person }: AppCaller) =>
-  state === "paused" && kind === "read" && via === "page" && !!person;
+const answersStill = (standing: AppStanding, kind: AppCallKind, { via, person }: AppCaller) =>
+  standing.state === "paused" && !isAppHeld(standing) && kind === "read" && via === "page" && !!person;
 
 /**
  * `version` was read from the database, and `tool` is one of its own: whoever calls has checked that the caller may. With

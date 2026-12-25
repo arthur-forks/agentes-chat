@@ -21,7 +21,6 @@ import { recordAudit } from "../audit";
 import { mapInBatches } from "../batches";
 import { ConflictError, NotFoundError } from "../errors";
 import { publishListChanged } from "../events";
-import { assertCanWork } from "../standing";
 import { type ApprovedReach, accountsToApprove, approvedReach, declaredAccounts, isServed } from "./accounts/approved";
 import { settleAccountFields } from "./accounts/connect";
 import { editsApp } from "./apps";
@@ -63,7 +62,7 @@ import { settleSchedules } from "./schedules/state";
 import { secretProblems } from "./secrets";
 import { isDraftSql } from "./seen";
 import { type AppSkill, appSkills } from "./skills";
-import { notePauses } from "./standing";
+import { assertAppCanWork, notePauses } from "./standing";
 import { declaredWebhooks, webhooksToApprove } from "./webhooks/approved";
 import { haltUndeclared } from "./webhooks/state";
 
@@ -239,7 +238,7 @@ export const staleBase = (newest: number | null) =>
 export async function submitAppVersion(deps: AppVersionDeps, change: AppSubmission): Promise<AppSubmissionAnswer> {
   const { db } = deps;
   const { orgId, appId, base, by } = change;
-  await assertCanWork(db, orgId, by.agentId);
+  await assertAppCanWork(db, { id: appId, orgId }, by.agentId);
   const newest = await newestNumber(db, orgId, appId);
   if (newest !== base) throw staleBase(newest);
 
@@ -256,7 +255,7 @@ export async function submitAppVersion(deps: AppVersionDeps, change: AppSubmissi
     return answer;
   }
   // A build and its wait take minutes, and in them the workspace may have been stopped or the asker have left it.
-  await assertCanWork(db, orgId, by.agentId);
+  await assertAppCanWork(db, { id: appId, orgId }, by.agentId);
   if (by.userId !== null && !(await editsApp(db, { orgId, userId: by.userId, app: appId }))) throw noSuchApp();
   const { version, sizes, stands } = await keep(deps, change, answer.built, skills, tables.shape);
   // Whoever has the app's Versions open sees that there is one more. A live one is told with the rest (`wentLive`).

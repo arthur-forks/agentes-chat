@@ -3,11 +3,11 @@ import { type Database, eq, schema, type Transaction } from "@agenteschat/db";
 import { recordAudit } from "../audit";
 import { ForbiddenError } from "../errors";
 import { can, requireActiveMembership } from "../organizations";
-import { assertCanWork } from "../standing";
 import type { AppRef } from "./database";
 import { enqueueAppChanged } from "./database/changes";
 import { holdApp } from "./executions/state";
 import { type Asking, appArchived, managedApp } from "./requests";
+import { assertAppCanWork } from "./standing";
 
 const { workspaceApps } = schema;
 
@@ -26,7 +26,7 @@ export async function onManagedApp<T>(
     const app = await managedApp(tx, asking, membership);
     if (manages && !can(membership, "manage_apps"))
       throw new ForbiddenError("Your roles don't let you manage Workspace apps", "workspace_app.not_manager");
-    if (adds) await assertCanWork(tx, asking.orgId);
+    if (adds) await assertAppCanWork(tx, app);
     const held = await holdApp(tx, app);
     if (!held || held.pause === "archived") throw appArchived();
     return change(tx, app);

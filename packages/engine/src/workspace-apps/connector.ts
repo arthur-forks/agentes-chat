@@ -9,7 +9,7 @@ import { HOW_TO_GET, namesOne } from "../tools/directory";
 import { APPS_BUILD_SCOPE, areAppsOn } from "../tools/scopes";
 import { appAskerRefusal } from "./apps";
 import { buildersFor } from "./guide";
-import { agentsWithApps, appOfferings } from "./offers";
+import { agentsWithApps, appsForPrompt } from "./offers";
 import { seesAppSql } from "./seen";
 import { MADE_CONNECTOR } from "./told";
 
@@ -37,7 +37,7 @@ export async function connectorsMade(db: Database, { orgId, agentId, userId }: A
         seesAppSql(userId),
       ),
     );
-  const offered = await appOfferings(
+  const offered = await appsForPrompt(
     db,
     orgId,
     theirs.map(({ id }) => id),

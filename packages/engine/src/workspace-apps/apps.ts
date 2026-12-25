@@ -26,6 +26,7 @@ import { dropAppGrants, forgetAppGrants, renameAppGrants } from "./offers";
 import { trackCreated } from "./product-events";
 import { appArchived, tellOfRequests } from "./requests";
 import { editsAppSql, isDraftSql } from "./seen";
+import { appHeld } from "./standing";
 import { countedApps } from "./usage/sums";
 import {
   type AppSubmissionAnswer,
@@ -242,6 +243,8 @@ export async function editableApp(
     : [];
   if (!row) throw noSuchApp();
   if (row.archivedAt) throw appArchived();
+  // Its source is the app's own words, which an agent would take in (ADR 0414 §10).
+  if (row.operatorHoldAt) throw appHeld();
   return appOf(row);
 }
 

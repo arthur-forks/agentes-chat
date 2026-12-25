@@ -22,6 +22,7 @@ import {
   removeWorkspaceApp,
   reportPageError,
   setAgentHold,
+  setAppHold,
   setAppsOn,
   setOrgStanding,
   setSurface,
@@ -891,5 +892,21 @@ describe("an agent that may not work now", () => {
     expect(answers).toEqual(Object.keys(TRIES).map((name) => [name, code]));
     expect(await f.db.select().from(schema.workspaceApps)).toMatchObject([{ handle: "orders" }]);
     expect(await f.db.select().from(schema.workspaceAppRequests)).toEqual([]);
+  });
+
+  test("on an app that the operator holds: reads nothing of it and changes nothing, and works on the others", async () => {
+    const ctx = await askedBy(f.owner.id);
+    for (const name of ["Orders", "Other"]) await call(ctx, "create_app", { name });
+    await call(ctx, "change_app", first("orders"));
+    const [app] = await f.db.select().from(schema.workspaceApps).where(eq(schema.workspaceApps.handle, "orders"));
+    const hold = (held: boolean) =>
+      setAppHold({ db: f.db }, f.org.id, app?.id as string, { held, reason: null, notice: "silent" });
+    await hold(true);
+    const { create_app: _, ...onOne } = TRIES;
+    for (const [name, input] of Object.entries(onOne))
+      expect([name, codeOf(await call(ctx, name, input))]).toEqual([name, "workspace_app.held"]);
+    expect((await call(ctx, "change_app", first("other"))).isError).toBeFalsy();
+    await hold(false);
+    expect((await call(ctx, "read_app", { app: "orders" })).isError).toBeFalsy();
   });
 });

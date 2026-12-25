@@ -27,7 +27,7 @@ import { callAppWebhook } from "../call";
 import type { AppRef } from "../database";
 import { errorOf } from "../executions/run";
 import { holdApp } from "../executions/state";
-import { type AppState, stateColumns, stateOf } from "../standing";
+import { type AppState, isAppHeld, stateColumns, stateOf } from "../standing";
 import { type AppVersion, versionOf } from "../versions";
 import { whileAllowed } from "../while-allowed";
 import { withoutAddresses } from "./address";
@@ -177,13 +177,15 @@ export function createReceiver(deps: AppWebhookDeps, line: { isAway: () => boole
       .innerJoin(organizations, eq(organizations.id, webhooks.orgId))
       .innerJoin(workspaceAppVersions, eq(workspaceAppVersions.id, workspaceApps.liveVersionId))
       .where(and(eq(webhooks.keyId, keyId), isNotNull(webhooks.approvedAt)));
-    // An App hold's place, once there is one (ADR 0414): it is told as an Archived app is.
     if (!found || found.closed || found.archivedAt) return null;
+    // Told as an Archived app is, and nothing new is kept (ADR 0406 §7).
+    const standing = stateOf(found);
+    if (isAppHeld(standing)) return null;
     const { webhook } = found;
     const version = versionOf(found.version);
     const declared = webhookOf(version.declaration, webhook.name);
     if (!declared || (declared.signature.signature === "none" && !webhook.unsigned)) return null;
-    return { webhook, app: { id: webhook.appId, orgId: webhook.orgId }, standing: stateOf(found), version, declared };
+    return { webhook, app: { id: webhook.appId, orgId: webhook.orgId }, standing, version, declared };
   }
 
   /* What the platform answers by itself, written down by the minute: whoever has the address may call without end. */

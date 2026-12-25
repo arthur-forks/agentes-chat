@@ -6,13 +6,13 @@
 import { type Database, eq, type schema } from "@agenteschat/db";
 import { ForbiddenError } from "../../errors";
 import { can, requireActiveMembership } from "../../organizations";
-import { assertCanWork } from "../../standing";
 import { enqueueAppChanged } from "../database/changes";
 import { workspaceApps } from "../executions/state";
 import { answersForPrivate } from "../places/held";
 import { audiencePiece, auditReach, openTo } from "../reach";
 import { type Asking, appArchived, managedApp, type ReachDeps, reachChanged } from "../requests";
 import { appLevelSql } from "../seen";
+import { assertAppCanWork } from "../standing";
 
 type App = Awaited<ReturnType<typeof managedApp>>;
 
@@ -107,7 +107,7 @@ export async function joinAppAudience(deps: ReachDeps, asking: Asking): Promise<
     const app = await managedApp(tx, asking, membership, true);
     if (!can(membership, "manage_apps")) throw notManager();
     if (app.archivedAt) throw appArchived();
-    await assertCanWork(tx, orgId);
+    await assertAppCanWork(tx, app);
     const who = { type: "person", id: userId } as const;
     const [found] = await tx
       .select({ level: appLevelSql(userId) })

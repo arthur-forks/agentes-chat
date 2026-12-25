@@ -10,7 +10,7 @@ import { can, type Membership, requireActiveMembership } from "../organizations"
 import { areAppsOn } from "../tools/scopes";
 import { agentsWithApps, appOfferings } from "./offers";
 import { type AppLevel, appLevelSql, asksSql, isDraftSql, seesAppSql } from "./seen";
-import { type AppState, stateColumns, stateOf } from "./standing";
+import { type AppState, isAppHeld, stateColumns, stateOf } from "./standing";
 
 const { users, workspaceApps, workspaceAppVersions } = schema;
 
@@ -99,11 +99,13 @@ async function made(
   const agents = await agentsWithApps(db, orgId, offerings, counts);
   return rows.map(({ ownerId, ownerName, kitMajor, everyone, roles, people, ...row }) => {
     const { id, handle, name, draft, version, level, tools, asks } = row;
+    const standing = stateOf(row);
     return {
       ...{ id, handle, name, draft, version, level, tools, asks },
-      description: row.description === null ? null : oneLine(row.description, APP_LINE_CHARS),
+      // Nothing its maker wrote is shown of one the operator holds, but its name (ADR 0414 §10).
+      description: row.description === null || isAppHeld(standing) ? null : oneLine(row.description, APP_LINE_CHARS),
       owner: ownerId === null ? null : { id: ownerId, name: ownerName ?? "" },
-      standing: stateOf(row),
+      standing,
       hasPage: kitMajor !== null,
       audience: { everyone: everyone > 0, roles, people },
       offered: offered.get(id) ?? 0,

@@ -34,6 +34,7 @@ export {
 } from "./app-files/deleted";
 export { type AppFileRefs, createAppFileRefs } from "./app-files/refs";
 export type { AppSpeech } from "./app-files/words";
+export { type AppHold, type AppHoldChange, setAppHold } from "./app-hold";
 export * from "./apps";
 export { type AppAskDeps, answerApp } from "./ask";
 export { listAppAudit } from "./audit-list";

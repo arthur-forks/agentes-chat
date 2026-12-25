@@ -30,7 +30,6 @@ import { UUID } from "../../authority";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../../errors";
 import { adminsOf } from "../../notification-producers";
 import { can, type Membership, requireActiveMembership } from "../../organizations";
-import { assertCanWork, standingRefusal } from "../../standing";
 import { redactCredentials } from "../../tool-detail";
 import { areAppsOn } from "../../tools/scopes";
 import { type ItemRow, inAudience } from "../../vault/access";
@@ -43,7 +42,7 @@ import { clientsOf, pasteView, type SignInPaste, type SignInView, signInView } f
 import { type SignedIn, settleSignedIn, signedInAs, signInOver } from "../sign-in/flow";
 import { endsAt, sealRefresh } from "../sign-in/renew";
 import { takesInSignIn } from "../sign-in/service";
-import { type AppState, stateColumns, stateOf } from "../standing";
+import { type AppState, appRefusal, assertAppCanWork, stateColumns, stateOf } from "../standing";
 import type { AppStateDeps } from "../states";
 import type { AppVersion } from "../versions";
 import {
@@ -580,7 +579,7 @@ export async function toConnect(
     });
   if (app.archivedAt) throw appArchived();
   // Under a hold people take away and do not add (ADR 0414 §2).
-  if (!isHeld) await assertCanWork(db, asking.orgId);
+  if (!isHeld) await assertAppCanWork(db, app);
   if (!isServed(declared))
     throw new ConflictError("This server can't connect such an account yet", "workspace_app.account_not_served");
   if (!isApprovedNow(account, declared, await approvedAccounts(db, app.id)))
@@ -633,7 +632,7 @@ export async function lendOwnAccount(
     const { declared, row } = await toConnect(tx, asking, account, over, { isHeld: true });
     if (!isOwn(declared) || !row) throw changedMeanwhile();
     // Under a hold it may be lent for less, and nothing else of it changes.
-    const hold = await standingRefusal(tx, orgId);
+    const hold = await appRefusal(tx, app);
     if (hold && !(row.away && !lends.away)) throw hold;
     const agreedHosts = hold ? row.agreedHosts : agreed(declared, lends, row);
     await tx.update(accounts).set({ away: lends.away, agreedHosts }).where(eq(accounts.id, row.id));

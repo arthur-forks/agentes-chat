@@ -27,7 +27,7 @@ import { noticeOn, noticePrefsOf, readNoticePrefs } from "./notice-prefs";
 import { listMemberships, requirePermission } from "./organizations";
 import { enqueuePush } from "./push";
 import type { ApprovalOrigin } from "./tools/run-policy";
-import { APP_NOTICE_KIND, isMuted, noticeAppSql } from "./workspace-apps/notices/push";
+import { APP_NOTICE_KIND, isMuted, noticeAppSql, noticeShownSql } from "./workspace-apps/notices/push";
 import { areAppsOn } from "./workspace-apps/on";
 
 const { notifications, organizationMembers } = schema;
@@ -1460,6 +1460,7 @@ function visible(orgId: string, userId: string, now: Date): SQL {
     isNull(notifications.doneAt),
     or(isNull(notifications.snoozedUntil), lte(notifications.snoozedUntil, now)),
     stillDecides(orgId, userId),
+    noticeShownSql,
   ) as SQL;
 }
 
@@ -1489,6 +1490,7 @@ function doneByMe(orgId: string, userId: string, now: Date): SQL {
     eq(notifications.orgId, orgId),
     eq(notifications.userId, userId),
     eq(notifications.doneByUser, true),
+    noticeShownSql,
     gte(notifications.doneAt, new Date(now.getTime() - DONE_KEPT_MS)),
   ) as SQL;
 }

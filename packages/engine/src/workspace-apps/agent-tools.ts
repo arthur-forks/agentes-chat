@@ -24,7 +24,7 @@ import { onceUpdated } from "./migrations";
 import {
   type AppOffering,
   appOfferingNow,
-  appOfferings,
+  appsForPrompt,
   appToolScope,
   choiceOf,
   heldConnections,
@@ -212,7 +212,7 @@ export function createAppAgentToolSource(deps: AppAgentDeps): ToolSource {
     async tools(ctx) {
       if (!areAppsOn()) return [];
       const ids = heldConnections(await grantedScopeKeys(ctx.db, ctx.orgId, ctx.agentId));
-      const offerings = await appOfferings(ctx.db, ctx.orgId, ids);
+      const offerings = await appsForPrompt(ctx.db, ctx.orgId, ids);
       return offerings.flatMap((offering) => offering.tools.map((offered) => definition(offering, offered)));
     },
   };

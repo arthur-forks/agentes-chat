@@ -19,11 +19,9 @@ import { refusal } from "../database/answers";
 import { type AskingStep, writeOf } from "../executions/ask";
 import { type AppExecutionDeps, holdApp, keepReceipt, receiptOf } from "../executions/state";
 import { mayNotify } from "./people";
+import { noticeJob } from "./push";
 
 const { users, workspaceAppNotices } = schema;
-
-/** Job: every inbox says what an app asked last of one of its keys. */
-export const APP_NOTICE_JOB = "workspace_app.notice";
 
 /** What stands for a key wherever it is written down: the app's own may hold somebody's number or address. */
 export const noticeKey = (key: string) => createHash("sha256").update(key).digest("base64url");
@@ -106,11 +104,7 @@ export async function answerNotice(
             then excluded.notice || '{"anew": true}'::jsonb else excluded.notice end`,
         },
       });
-    await enqueue(tx, {
-      orgId: app.orgId,
-      kind: APP_NOTICE_JOB,
-      payload: { appId: app.id, key: noticeKey(key) },
-    });
+    await enqueue(tx, noticeJob(app, noticeKey(key)));
     if (once) await keepReceipt(tx, app.orgId, once, "null");
   });
   deps.wake?.();

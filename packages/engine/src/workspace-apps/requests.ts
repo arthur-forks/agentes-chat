@@ -26,7 +26,6 @@ import { adminsOf } from "../notification-producers";
 import { notificationSnippet, notify, resolveNotifications } from "../notifications";
 import { can, getMembership, type Membership, requireActiveMembership } from "../organizations";
 import { parseSkillMarkdown } from "../skills";
-import { assertCanWork } from "../standing";
 import { areAppsOn } from "../tools/scopes";
 import { accountsToApprove, approvedReach, declaredAccounts } from "./accounts/approved";
 import { dropAccount } from "./accounts/connect";
@@ -74,6 +73,7 @@ import {
 import { type AppScheduleLine, schedulesOfApp } from "./schedules/read";
 import { type AppLevel, appNamed, managesApp } from "./seen";
 import { clientsOf } from "./sign-in/clients";
+import { assertAppCanWork } from "./standing";
 import {
   type AppVersion,
   type AppVersionDeps,
@@ -400,7 +400,7 @@ export async function changeAppAccess(
       );
     if (change.placesOn?.length) {
       if (!can(membership, "manage_apps")) throw notManager();
-      await assertCanWork(tx, orgId);
+      await assertAppCanWork(tx, app);
     }
     for (const need of change.placesOn ?? []) {
       const { kind } = await letReadAgain(tx, app, need, userId);
@@ -642,7 +642,7 @@ export async function askForWaiting(
     const [app] = await tx.select().from(workspaceApps).where(eq(workspaceApps.id, appId)).for("update");
     if (!app) throw noApp();
     if (app.archivedAt) throw appArchived();
-    await assertCanWork(tx, orgId);
+    await assertAppCanWork(tx, app);
     if (!(await requestOf(tx, version))) await askToGoLive(tx, app, { ...version, by });
   });
   await reachChanged(deps, orgId, appId);
@@ -1082,7 +1082,7 @@ export async function decideReachRequest(
   const answer = await onOpen(deps, asking, async (tx, row, app, membership) => {
     if (!can(membership, "manage_apps")) throw notManager();
     // During a hold people take away and don't add (ADR 0414 §2): it can be declined, and its approval waits.
-    if (approve.length > 0) await assertCanWork(tx, asking.orgId);
+    if (approve.length > 0) await assertAppCanWork(tx, app);
     const pieces = piecesOf(row);
     if (approve.some(({ id }) => !pieces.some((piece) => piece.id === id)))
       throw new ValidationError("The request asks for no such thing", "workspace_app.no_such_piece");

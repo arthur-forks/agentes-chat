@@ -2,6 +2,8 @@
 import { APP_NOTICE_PUSH_EVERY_MS } from "@agenteschat/adapters";
 import { and, type Database, desc, type Executor, eq, gt, isNull, lte, or, schema, sql } from "@agenteschat/db";
 import { enqueue } from "../../outbox";
+import type { AppRef } from "../database";
+import { heldSql } from "../standing";
 
 const { notifications, workspaceAppNoticePeople: people } = schema;
 type Row = typeof notifications.$inferSelect;
@@ -9,6 +11,18 @@ type Row = typeof notifications.$inferSelect;
 export const APP_NOTICE_KIND = "workspace_app_notice";
 /** Over a row of `notifications`: the Workspace app it is from, or about. */
 export const noticeAppSql = sql<string | null>`${notifications.source}->>'workspaceAppId'`;
+/** Over a row of `notifications`: none of what an app notified that the operator holds (ADR 0414 §10). */
+export const noticeShownSql = sql<boolean>`(${notifications.kind} <> ${sql.raw(`'${APP_NOTICE_KIND}'`)}
+  or not exists (select 1 from workspace_apps where ${heldSql} and workspace_apps.org_id = ${notifications.orgId}
+    and workspace_apps.id::text = ${noticeAppSql}))`;
+
+/** Job: every inbox says what an app asked last of one of its keys. */
+export const APP_NOTICE_JOB = "workspace_app.notice";
+export const noticeJob = ({ id, orgId }: AppRef, key: string) => ({
+  orgId,
+  kind: APP_NOTICE_JOB,
+  payload: { appId: id, key },
+});
 
 export interface AppPush {
   /** The newest of what came since the last push. */
@@ -39,6 +53,7 @@ export async function nextAppPush(db: Database, row: Row, now: Date): Promise<Ap
       eq(notifications.waiting, true),
       eq(noticeAppSql, last.appId),
       isNull(notifications.doneAt),
+      noticeShownSql,
       or(isNull(notifications.snoozedUntil), lte(notifications.snoozedUntil, now)),
     );
     const [newest] = await tx

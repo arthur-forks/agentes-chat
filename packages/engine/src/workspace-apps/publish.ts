@@ -8,7 +8,6 @@ import { recordAudit } from "../audit";
 import { ConflictError, ForbiddenError, NotFoundError } from "../errors";
 import { publishListChanged } from "../events";
 import { requireActiveMembership } from "../organizations";
-import { assertCanWork } from "../standing";
 import { areAppsOn } from "../tools/scopes";
 import { type ApprovedReach, approvedReach } from "./accounts/approved";
 import { readableText } from "./apps";
@@ -25,7 +24,7 @@ import { type AppToolApproval, type AppToolKind, appToolChoice, appToolKind, end
 import { appArchived, askForWaiting, requestOf } from "./requests";
 import { type AppScheduleStart, schedulesToStart } from "./schedules/state";
 import { type AppLevel, appLevelSql, appNamed, isDraftSql, managesApp } from "./seen";
-import { type AppState, stateColumns, stateOf } from "./standing";
+import { type AppState, assertAppCanWork, stateColumns, stateOf } from "./standing";
 import {
   type AppVersion,
   type AppVersionDeps,
@@ -132,7 +131,7 @@ export async function publishVersion(
   { stillMay, ...limits }: { stillMay?: () => Promise<unknown>; until?: number; signal?: AbortSignal } = {},
 ): Promise<AppNotLive | null> {
   const { db } = deps;
-  await assertCanWork(db, version.orgId, how.by.agentId);
+  await assertAppCanWork(db, { id: version.appId, orgId: version.orgId }, how.by.agentId);
   await assertApproved(db, version);
   await ensureBuilt(deps, version, { signal: limits.signal });
   await stillMay?.();
@@ -206,7 +205,7 @@ export async function setGoesLiveAlone(
   await deps.db.transaction(async (tx) => {
     const { app } = await managed(tx, asking);
     // Under a hold people take away and do not add (ADR 0414 §2).
-    if (on) await assertCanWork(tx, orgId);
+    if (on) await assertAppCanWork(tx, app);
     const [changed] = await tx
       .update(workspaceApps)
       .set({ goesLiveAlone: on })

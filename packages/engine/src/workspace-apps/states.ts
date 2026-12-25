@@ -10,7 +10,6 @@ import { publishListChanged } from "../events";
 import { adminsOf } from "../notification-producers";
 import { notify } from "../notifications";
 import { getMembership, requireActiveMembership } from "../organizations";
-import { assertCanWork } from "../standing";
 import { settleOwn } from "./accounts/own";
 import { tellOfAccounts } from "./accounts/tell";
 import { requireAppRoom } from "./apps";
@@ -31,7 +30,15 @@ import { type Asking, appArchived, forgetTold, managedApp, tellOfRequests } from
 import type { AppSchedules } from "./schedules";
 import { schedules, startSchedulesAnew } from "./schedules/state";
 import { isDraftSql } from "./seen";
-import { type AppPlatformPause, type AppState, notePauses, RESUME_ENDS, stateColumns, stateOf } from "./standing";
+import {
+  type AppPlatformPause,
+  type AppState,
+  assertAppCanWork,
+  notePauses,
+  RESUME_ENDS,
+  stateColumns,
+  stateOf,
+} from "./standing";
 import { resolveOthers, untold } from "./telling";
 import { sweepComputing } from "./usage/computing";
 import type { AppWebhooks } from "./webhooks";
@@ -63,11 +70,11 @@ export async function changeAppState(
   const { orgId, userId } = asking;
   const { app, changed } = await deps.db.transaction(async (tx) => {
     const membership = await requireActiveMembership(tx, userId, orgId);
-    // Under a hold people take away and do not add (ADR 0414 §2).
-    if (act === "resume" || act === "restore") await assertCanWork(tx, orgId);
     // Before the app's row, as making one does.
     if (act === "restore") await lockHandles(tx, orgId);
     const app = await managedApp(tx, asking, membership, true);
+    // Under a hold people take away and do not add (ADR 0414 §2).
+    if (act === "resume" || act === "restore") await assertAppCanWork(tx, app);
     if (app.archivedAt && (act === "pause" || act === "resume")) throw appArchived();
     const set = await whatChanges(tx, app, act, userId);
     if (!set) return { app, changed: false };
@@ -96,7 +103,9 @@ export async function changeAppState(
   const { id, handle, name } = app;
   const [now] = await deps.db.select(stateColumns()).from(workspaceApps).where(eq(workspaceApps.id, id));
   // Deleted since: it does nothing any more.
-  const state: AppState = now ? stateOf(now) : { state: "archived", reasons: [], resumable: false, by: null };
+  const state: AppState = now
+    ? stateOf(now)
+    : { state: "archived", reasons: [], resumable: false, by: null, ownerTold: false };
   return { ...state, app: { id, handle, name } };
 }
 const DONE: Record<AppStateAct, string> = {
@@ -277,13 +286,15 @@ const pauseGroup = (appId: string, rest = "") => `app-paused:${appId}:${rest}`;
 
 /**
  * Makes the inbox of whoever looks after an app say what the platform paused it for, once each time, and nothing that is
- * over: its owner, or whoever manages the workspace's apps where it has none who is there. Asking again does no more.
+ * over: its owner, or whoever manages the workspace's apps where it has none who is there. An App hold that is shown is
+ * told to all of them, and a silent one to nobody. Asking again does no more.
  */
 async function tellOfPauses(deps: AppStateDeps, { id, orgId }: AppRef, passed: boolean): Promise<void> {
   const [app] = await deps.db.select().from(workspaceApps).where(eq(workspaceApps.id, id));
   const owner = app?.ownerUserId;
-  const people =
-    owner && (await getMembership(deps.db, owner, orgId)) ? [owner] : await adminsOf(deps, orgId, "manage_apps");
+  const theirs = owner && (await getMembership(deps.db, owner, orgId)) ? [owner] : [];
+  const managers = await adminsOf(deps, orgId, "manage_apps");
+  const people = theirs.length > 0 ? theirs : managers;
   // What a person ends waits on them. The rest ends by itself.
   const since: Partial<Record<AppPlatformPause, { since: string; waiting: boolean }>> = {
     killed: { since: String(app?.killedAt?.getTime()), waiting: true },
@@ -292,11 +303,21 @@ async function tellOfPauses(deps: AppStateDeps, { id, orgId }: AppRef, passed: b
     database: { since: String(await brokenSince(deps.db, id)), waiting: false },
     files: { since: String(app?.liveVersionId), waiting: false },
   };
+  const held =
+    app?.operatorHoldNotice === "shown"
+      ? [
+          {
+            ...{ reason: "app_hold" as const, waiting: false, people: [...new Set([...theirs, ...managers])] },
+            groupKey: pauseGroup(id, `app_hold:${app.operatorHoldAt?.getTime()}`),
+          },
+        ]
+      : [];
   const noted = app && !app.archivedAt ? (app.notedPauses as AppPlatformPause[]) : [];
-  const now = noted.flatMap((reason) => {
+  const ofPlatform = noted.flatMap((reason) => {
     const one = since[reason];
     return one ? [{ reason, waiting: one.waiting, groupKey: pauseGroup(id, `${reason}:${one.since}`), people }] : [];
   });
+  const now = [...held, ...ofPlatform];
   // One webhook or schedule alone, or its messages, which kept failing: the app goes on (ADR 0406 §2, §5, §6).
   const paused = app && !app.archivedAt ? await pausedAlone(deps.db, id) : [];
   const alone = paused.map(({ kind, name, pausedAt }) => ({
@@ -306,7 +327,7 @@ async function tellOfPauses(deps: AppStateDeps, { id, orgId }: AppRef, passed: b
   await resolveOthers(deps, orgId, "workspace_app_paused", pauseGroup(id), [...now, ...alone]);
   if (!app) return;
   const source = { workspaceAppId: id, label: app.name };
-  for (const { reason, its, waiting, groupKey } of [...now.map((one) => ({ ...one, its: {} })), ...alone])
+  for (const { reason, its, waiting, groupKey, people } of [...now.map((one) => ({ ...one, its: {} })), ...alone])
     await notify(deps, {
       orgId,
       userIds: await untold(deps.db, orgId, groupKey, people),

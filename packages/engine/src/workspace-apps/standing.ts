@@ -6,11 +6,15 @@
 import { APP_PROTOCOLS } from "@agenteschat/adapters";
 import { and, type Executor, eq, isNull, type SQL, schema, sql } from "@agenteschat/db";
 import { recordAudit } from "../audit";
-import { appsPauseSql } from "../standing";
+import { ForbiddenError } from "../errors";
+import { appsPauseSql, standingRefusal } from "../standing";
 import { enqueueAppChanged } from "./database/changes";
 import { isDraftSql } from "./seen";
 
 const { workspaceApps } = schema;
+
+/** Over a row of `workspace_apps`: whether the operator holds it. */
+export const heldSql = sql<boolean>`(workspace_apps.operator_hold_at is not null)`;
 
 const ofOrg = (what: SQL) => sql`(select ${what} from organizations where organizations.id = workspace_apps.org_id)`;
 const when = (is: SQL, reason: string) => sql`case when ${is} then ${sql.raw(`'${reason}'`)} end`;
@@ -21,6 +25,8 @@ const when = (is: SQL, reason: string) => sql`case when ${is} then ${sql.raw(`'$
  */
 const pauses = () =>
   [
+    // The operator's stop, before all else: with it nothing of the app is shown (ADR 0414 §10). Until the operator lets it go.
+    ["app_hold", when(heldSql, "app_hold")],
     // `deleting` or `workspace_hold`.
     ["workspace", ofOrg(appsPauseSql)],
     // Its database failed the standing check (ADR 0404). Until the check passes.
@@ -68,6 +74,7 @@ const pauses = () =>
   ] as const;
 
 export const APP_PAUSE_REASONS = [
+  "app_hold",
   "deleting",
   "workspace_hold",
   "database",
@@ -118,6 +125,8 @@ export interface AppState extends AppStanding {
   resumable: boolean;
   /** Who paused it, or who archived it, and when. Null `name`: their account is gone. */
   by: { name: string | null; at: Date } | null;
+  /** Of an App hold, whether the app's owner was told of it (ADR 0414 §10). */
+  ownerTold: boolean;
 }
 
 /** For a query over `workspace_apps`: what `stateOf` reads. */
@@ -125,6 +134,7 @@ export const stateColumns = () => ({
   pauses: pausesSql(),
   pausedAt: workspaceApps.pausedAt,
   archivedAt: workspaceApps.archivedAt,
+  ownerTold: sql<boolean>`coalesce(workspace_apps.operator_hold_notice = 'shown', false)`,
   stateBy: sql<string | null>`(select u.name from users u where u.id = case
     when workspace_apps.archived_at is not null then workspace_apps.archived_by_user_id
     else workspace_apps.paused_by_user_id end)`,
@@ -133,18 +143,46 @@ interface StateRow {
   pauses: AppPauseReason[];
   pausedAt: Date | null;
   archivedAt: Date | null;
+  ownerTold: boolean;
   stateBy: string | null;
 }
 
 /** What a person's resume ends. Everything else ends with its own cause. */
 export const RESUME_ENDS: readonly AppPauseReason[] = ["person", "killed", "owner_left"];
 
-export function stateOf({ pauses, pausedAt, archivedAt, stateBy: name }: StateRow): AppState {
-  if (archivedAt) return { state: "archived", reasons: [], resumable: false, by: { name, at: archivedAt } };
+export function stateOf({ pauses, pausedAt, archivedAt, ownerTold, stateBy: name }: StateRow): AppState {
+  if (archivedAt)
+    return { state: "archived", reasons: [], resumable: false, by: { name, at: archivedAt }, ownerTold: false };
   const [reason] = pauses;
-  if (!reason) return { state: "live", reasons: [], resumable: false, by: null };
+  if (!reason) return { state: "live", reasons: [], resumable: false, by: null, ownerTold: false };
   const resumable = pauses.some((one) => RESUME_ENDS.includes(one));
-  return { state: "paused", reason, reasons: pauses, resumable, by: pausedAt && { name, at: pausedAt } };
+  return { state: "paused", reason, reasons: pauses, resumable, by: pausedAt && { name, at: pausedAt }, ownerTold };
+}
+
+/** Nothing of the app is shown to anyone: its page, its files, its tools and skills, what it notified. */
+export const isAppHeld = ({ reason }: AppStanding): boolean => reason === "app_hold";
+
+export const appHeld = () => new ForbiddenError("agentes.chat paused this app", "workspace_app.held");
+
+/**
+ * Why nobody may add to the app now, or null: its workspace may not work (`standingRefusal`), or the operator holds it.
+ * Under either, people take away and do not add (ADR 0414 §2, §10).
+ */
+export async function appRefusal(
+  db: Executor,
+  { id, orgId }: { id: string; orgId: string },
+  agentId?: string | null,
+): Promise<ForbiddenError | null> {
+  const refused = await standingRefusal(db, orgId, agentId);
+  if (refused) return refused;
+  const its = and(eq(workspaceApps.id, id), heldSql);
+  const [held] = await db.select({ id: workspaceApps.id }).from(workspaceApps).where(its);
+  return held ? appHeld() : null;
+}
+/** Throws `appRefusal`. */
+export async function assertAppCanWork(...asked: Parameters<typeof appRefusal>): Promise<void> {
+  const refused = await appRefusal(...asked);
+  if (refused) throw refused;
 }
 
 /** The word a refusal carries (`paused` + `reason`), or null while the app acts. */
