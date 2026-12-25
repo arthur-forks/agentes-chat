@@ -75,8 +75,7 @@ test("a Version whose App migrations fail says why, and takes no other test's pl
 });
 
 test("an agent that a test gives work really does it, and is told that it is a test", async () => {
-  const { assignments, jobs, share } = atWork.of(t.l);
-  t.l.executions.deps.assignments = assignments as never;
+  const { jobs, share } = atWork.of(t.l);
   await share({ isOn: true });
   await t.next();
   const { id } = answered(
@@ -183,7 +182,7 @@ describe("to everybody else there is one app", () => {
       activity: await appActivity({ db } as never, t.l.asking),
       executions: await appExecutions({ db } as never, { orgId, userId }, {}),
       // Its size and its use count the tests in.
-      operator: (await listOperatorApps(db, orgId, { limit: 50 })).apps.map((one) => ({ ...one, bytes: null })),
+      operator: (await listOperatorApps(db, orgId, { limit: 50 }))?.apps.map((one) => ({ ...one, bytes: null })),
       operatorApp: { ...(await getOperatorApp(db, orgId, t.l.app.id)), bytes: null, used: null },
       notices: await db.select().from(schema.notifications),
     });
@@ -212,7 +211,7 @@ test("as its app is deleted a test goes first, with all it kept", async () => {
   const { store } = await t.f.artifactDeps.blobs.forOrg(t.f.org.id);
   const stored = async () => (await store.list("", 10_000)).filter((key) => key.includes(id));
   const left = async () => ({
-    ...rowsOf<object>(
+    ...rowsOf<{ schemas: number; roles: number }>(
       await db.execute(sql`select (select count(*)::int from pg_namespace where nspname like 'app\\_%') as schemas,
         (select count(*)::int from pg_roles where rolname like 'app\\_%') as roles`),
     )[0],

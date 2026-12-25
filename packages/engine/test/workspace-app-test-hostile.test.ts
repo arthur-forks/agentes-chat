@@ -5,7 +5,7 @@
  */
 import { afterAll, afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
 import { eq, isNotNull, rowsOf, schema, sql } from "@agenteschat/db";
-import { makeVersionLive } from "../src/index";
+import { type AppOutbound, makeVersionLive } from "../src/index";
 import { executionsSandbox } from "./executions-app";
 import { file } from "./places-app";
 import { answered, by, caught, code, outsideService, type TestedApp, testedApp } from "./tested-app";
@@ -222,7 +222,7 @@ async function quiet() {
   await t.l.tick();
   await t.l.work();
   await Bun.sleep(1500);
-  await t.deps.outbound?.settled?.();
+  await (t.deps.outbound as AppOutbound).settled();
 }
 async function blobs(): Promise<string[]> {
   const { store } = await t.f.artifactDeps.blobs.forOrg(t.f.org.id);

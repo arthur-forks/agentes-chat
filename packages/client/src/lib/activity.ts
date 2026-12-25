@@ -76,6 +76,7 @@ export type ActivityKind =
   | "buildingApp"
   | "publishingApp"
   | "sharingApp"
+  | "testingApp"
   | "readingApp"
   | "writingWiki"
   | "readingWiki"
