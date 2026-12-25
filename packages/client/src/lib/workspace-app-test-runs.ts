@@ -5,7 +5,7 @@
 import type { TFunction } from "i18next";
 import type { WorkspaceAppNotReached, WorkspaceAppTestRun, WorkspaceAppTestRunLine } from "../api/types";
 import { formatBytes } from "./files";
-import { durationText, formatFullDate, formatShortDate, joinNames, whenAt } from "./format";
+import { durationText, formatFullDate, formatShortDate, formatTime, joinNames, whenAt } from "./format";
 import { failureLine, outsideRows } from "./workspace-app-activity";
 import { appRoute } from "./workspace-app-address";
 import { appTestPath } from "./workspace-app-test";
@@ -67,6 +67,7 @@ export interface NotReachedRow {
   facts: string[];
   /** Where it would have led: that place on the page of its own test. */
   opens: string | null;
+  time: string;
 }
 
 /** Each as it would have looked. `at`: the app and its Version, for where one leads. */
@@ -104,6 +105,7 @@ export function notReachedRows(
         said?.due ? formatShortDate(locale, said.due, true, "UTC") : "",
       ].filter(Boolean),
       opens: route && appTestPath(orgId, app, version, route),
+      time: formatTime(locale, at),
     };
   });
 }

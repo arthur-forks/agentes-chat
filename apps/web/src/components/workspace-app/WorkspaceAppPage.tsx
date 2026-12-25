@@ -14,7 +14,7 @@ import { reachTitle } from "@agenteschat/client/lib/workspace-app-reach";
 import { appActs, appStandingLine, takesVersions } from "@agenteschat/client/lib/workspace-app-states";
 import { AppMark, Button, Chip, EmptyState, Icon, Notice } from "@agenteschat/ui";
 import { Link, useRouter } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingPage } from "@/components/Loading";
 import { NavToggle } from "@/components/NavDrawer";
@@ -51,7 +51,8 @@ export function WorkspaceAppPage({ app }: { app: string }) {
     isFetching,
   } = useWorkspaceAppPage(org.id, app, pages);
   const card = useLendingCard(opened);
-  const { route, go, back } = useAppRoute(org.id, app);
+  const pathOf = useCallback((route?: string) => appPath(org.id, app, route), [org.id, app]);
+  const { route, go, back } = useAppRoute(pathOf);
   const api = useApi();
   const [sharing, setSharing] = useState(false);
   const [connecting, setConnecting] = useState<string | null>(null);
@@ -168,7 +169,13 @@ export function WorkspaceAppPage({ app }: { app: string }) {
       )}
       {/* One line at a time: a page out of date first, then a Version to make live, then what the app asks. */}
       {!hasNew && ready && takesVersions(standing) ? (
-        <Ready orgId={org.id} app={opened.app.handle} version={ready} manages={manages} />
+        <Ready
+          orgId={org.id}
+          app={opened.app.handle}
+          version={ready}
+          manages={manages}
+          tries={opened.viewer.level === "edit" && !closed}
+        />
       ) : (
         !hasNew && manages && !closed && <Asks orgId={org.id} opened={opened} onShare={() => setSharing(true)} />
       )}
@@ -262,7 +269,19 @@ function ManageLink({ app, ...rest }: { app: string }) {
 }
 
 /** Over the page, for whoever may read the app's source: a newer Version waits to be made live by whoever may do that. */
-function Ready({ orgId, app, version, manages }: { orgId: string; app: string; version: number; manages: boolean }) {
+function Ready({
+  orgId,
+  app,
+  version,
+  manages,
+  tries,
+}: {
+  orgId: string;
+  app: string;
+  version: number;
+  manages: boolean;
+  tries: boolean;
+}) {
   const { t } = useTranslation();
   const [making, setMaking] = useState(false);
   return (
@@ -273,6 +292,13 @@ function Ready({ orgId, app, version, manages }: { orgId: string; app: string; v
           <span>{t("workspaceApps.versions.ready", { version })}</span>
         </span>
         <span className="ac-acts">
+          {tries && (
+            <Button variant="link" asChild>
+              <Link to="/org/$orgId/app-tests/$app/$version/$" params={{ orgId, app, version, _splat: "" }}>
+                {t("workspaceApps.test.open")}
+              </Link>
+            </Button>
+          )}
           <Button variant="link" asChild>
             <Link to="/org/$orgId/app-versions/$app/$version" params={{ orgId, app, version }}>
               {t("workspaceApps.versions.see")}
@@ -328,7 +354,7 @@ function Asks({
   );
 }
 
-function Shell({ head, children }: { head?: ReactNode; children: ReactNode }) {
+export function Shell({ head, children }: { head?: ReactNode; children: ReactNode }) {
   return (
     <div className="app-page">
       <header className="app-page__head">
@@ -340,12 +366,12 @@ function Shell({ head, children }: { head?: ReactNode; children: ReactNode }) {
   );
 }
 
-const State = ({
+export const State = ({
   title,
   line,
   lock,
   actions,
-}: NonNullable<ReturnType<typeof appWithoutPage>> & { actions?: ReactNode }) => (
+}: Omit<NonNullable<ReturnType<typeof appWithoutPage>>, "line"> & { line?: string; actions?: ReactNode }) => (
   <div className="app-page__state">
     <EmptyState size="page" icon={lock ? "lock" : "info"} title={title} actions={actions}>
       {line}

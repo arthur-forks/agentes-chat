@@ -10,7 +10,8 @@ import {
 import { appPath } from "@agenteschat/client/lib/workspace-app-address";
 import { managedAppNamed } from "@agenteschat/client/lib/workspace-app-manage";
 import { appActs, appStandingLine } from "@agenteschat/client/lib/workspace-app-states";
-import { EmptyState, Icon, Notice, PageHeader, Section, SettingNote } from "@agenteschat/ui";
+import { appTestPath } from "@agenteschat/client/lib/workspace-app-test";
+import { Chip, EmptyState, Icon, Notice, PageHeader, Section, SettingNote } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { AppLink } from "@/chat/AppLink";
@@ -18,6 +19,7 @@ import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { usePageTitle } from "@/lib/page-title";
 import { AppActs } from "../AppState";
+import { NotReached } from "../tests/NotReached";
 import { AppText, DecisionButtons, Failure, named, Outsider, StateChip } from "./ActivityParts";
 import { ExecutionSteps } from "./ExecutionSteps";
 import "../app-tools.css";
@@ -40,7 +42,7 @@ export function ExecutionPage({ app, id, step }: { app: string; id: string; step
       <Link
         to="/org/$orgId/app-manage/$app"
         params={{ orgId: org.id, app: execution?.app.handle ?? app }}
-        search={{ tab: "activity" }}
+        search={{ tab: "activity", ...(execution?.isTest ? { of: "tests" } : {}) }}
         className="ac-back"
       >
         <Icon name="chevronLeft" />
@@ -67,7 +69,7 @@ export function ExecutionPage({ app, id, step }: { app: string; id: string; step
 function Execution({ execution, step }: { execution: WorkspaceAppExecution; step: string | undefined }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
-  const { app, state, readsAll, detailed, link, input, result, log } = execution;
+  const { app, state, version, readsAll, detailed, link, input, result, log, isTest, notReached } = execution;
   const acts = executionActs(t, execution);
   const halted = haltedNotice(t, i18n.language, execution);
   const texts = [
@@ -88,7 +90,12 @@ function Execution({ execution, step }: { execution: WorkspaceAppExecution; step
     <>
       <PageHeader
         title={named(executionTitle(execution))}
-        count={<StateChip state={state} />}
+        count={
+          <>
+            <StateChip state={state} />
+            {isTest && <Chip>{t("workspaceApps.test.title", { version })}</Chip>}
+          </>
+        }
         meta={t("workspaceApps.activity.execution.of", { app: app.name })}
         actions={acts.length > 0 && <DecisionButtons app={app.handle} acts={acts} count={1} />}
       />
@@ -101,6 +108,7 @@ function Execution({ execution, step }: { execution: WorkspaceAppExecution; step
           </Notice>
         )}
         {!readsAll && <Outsider app={app.id} />}
+        {isTest && notReached && <NotReached rows={notReached} app={app} version={version} />}
         {halted?.failure && <Failure failure={halted.failure} />}
         <dl className="app-act__facts">
           {executionFacts(t, i18n.language, execution).map(({ key, title, value, execution: other }) => (
@@ -126,7 +134,10 @@ function Execution({ execution, step }: { execution: WorkspaceAppExecution; step
               <dt>{t("workspaceApps.activity.execution.link")}</dt>
               <dd>
                 {/* Not the router's own: it writes a "?" of the app's as a letter of the path. */}
-                <AppLink path={appPath(org.id, app.handle, link)} className="ac-link">
+                <AppLink
+                  path={isTest ? appTestPath(org.id, app.handle, version, link) : appPath(org.id, app.handle, link)}
+                  className="ac-link"
+                >
                   {named(link)}
                 </AppLink>
               </dd>

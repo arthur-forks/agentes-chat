@@ -1,5 +1,5 @@
 import { APP_PAGE_MOVES, APP_PAGE_MOVES_MS } from "@agenteschat/adapters/app-guards";
-import { appAddress, appPath, appRoute } from "@agenteschat/client/lib/workspace-app-address";
+import { appAddress, appRoute } from "@agenteschat/client/lib/workspace-app-address";
 import { useRouter, useRouterState } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef } from "react";
 
@@ -14,13 +14,14 @@ interface Kept {
 /**
  * Where an app's page is, kept in the address after `/apps/<app>` (ADR 0410 §1), so a link opens a record and the
  * browser's back button goes back inside the app first. Read and written straight on the history: the router reads a
- * search as values and writes `?v=1.0` back as `?v=1`.
+ * search as values and writes `?v=1.0` back as `?v=1`. `pathOf`: a route's address in the product, one function while it
+ * is the same page.
  */
-export function useAppRoute(orgId: string, app: string) {
+export function useAppRoute(pathOf: (route?: string) => string) {
   const { history } = useRouter();
   // The address moves with the router, which draws again.
   useRouterState({ select: (s) => s.location.href });
-  const base = appPath(orgId, app);
+  const base = pathOf();
   const { href, state } = history.location;
   const kept = state as Kept;
   const after = href.startsWith(base) ? href.slice(base.length) : null;
@@ -42,7 +43,7 @@ export function useAppRoute(orgId: string, app: string) {
   const go = useCallback(
     (to: string) => {
       const { href, state } = history.location;
-      const path = appPath(orgId, app, to);
+      const path = pathOf(to);
       if (path === href) return;
       const now = Date.now();
       moves.current = moves.current.filter((at) => now - at < APP_PAGE_MOVES_MS);
@@ -53,7 +54,7 @@ export function useAppRoute(orgId: string, app: string) {
       moves.current.push(now);
       history.push(path, { appRoute: to, appDepth: depth + 1 } as never);
     },
-    [history, orgId, app],
+    [history, pathOf],
   );
   const back = useCallback(
     (fallback: string) => {
@@ -62,9 +63,9 @@ export function useAppRoute(orgId: string, app: string) {
       if (((history.location.state as Kept).appDepth ?? 0) > 0) {
         leaving.current = true;
         history.back();
-      } else history.replace(appPath(orgId, app, fallback), { appRoute: fallback, appDepth: 0 } as never);
+      } else history.replace(pathOf(fallback), { appRoute: fallback, appDepth: 0 } as never);
     },
-    [history, orgId, app],
+    [history, pathOf],
   );
   return { route, go, back };
 }

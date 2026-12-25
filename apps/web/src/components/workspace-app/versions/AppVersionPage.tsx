@@ -82,10 +82,24 @@ export function AppVersionPage({ app, number, against }: Shown) {
         count={<VersionChip state={state} />}
         meta={[versionBy(t, version.version), relativeTime(t, i18n.language, createdAt)].filter(Boolean).join(" · ")}
         actions={
-          label && (
-            <Button variant="primary" onClick={() => setGoing(true)}>
-              {label}
-            </Button>
+          (label || version.tries) && (
+            <>
+              {version.tries && (
+                <Button asChild>
+                  <Link
+                    to="/org/$orgId/app-tests/$app/$version/$"
+                    params={{ orgId: org.id, app: version.app.handle, version: number, _splat: "" }}
+                  >
+                    {t("workspaceApps.test.open")}
+                  </Link>
+                </Button>
+              )}
+              {label && (
+                <Button variant="primary" onClick={() => setGoing(true)}>
+                  {label}
+                </Button>
+              )}
+            </>
           )
         }
       />

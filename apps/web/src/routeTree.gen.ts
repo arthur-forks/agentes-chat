@@ -76,6 +76,8 @@ import { Route as OrgOrgIdThreadsThreadIdRouteImport } from './routes/org.$orgId
 import { Route as OrgOrgIdWikiSlugRouteImport } from './routes/org.$orgId.wiki_.$slug'
 import { Route as OrgOrgIdAgentsAgentIdIndexRouteImport } from './routes/org.$orgId.agents.$agentId.index'
 import { Route as OrgOrgIdAgentsAgentIdMemoryRouteImport } from './routes/org.$orgId.agents.$agentId.memory'
+import { Route as OrgOrgIdAppTestRunsAppIndexRouteImport } from './routes/org.$orgId.app-test-runs.$app.index'
+import { Route as OrgOrgIdAppTestRunsAppRunRouteImport } from './routes/org.$orgId.app-test-runs.$app.$run'
 import { Route as OrgOrgIdAppVersionsAppIndexRouteImport } from './routes/org.$orgId.app-versions.$app.index'
 import { Route as OrgOrgIdAppVersionsAppVersionRouteImport } from './routes/org.$orgId.app-versions.$app.$version'
 import { Route as OrgOrgIdAppsAppSplatRouteImport } from './routes/org.$orgId.apps.$app.$'
@@ -94,6 +96,7 @@ import { Route as OrgOrgIdAppManageAppExecutionsExecutionRouteImport } from './r
 import { Route as OrgOrgIdAppManageAppListenersListenerRouteImport } from './routes/org.$orgId.app-manage.$app_.listeners.$listener'
 import { Route as OrgOrgIdAppManageAppSchedulesScheduleRouteImport } from './routes/org.$orgId.app-manage.$app_.schedules.$schedule'
 import { Route as OrgOrgIdAppManageAppWebhooksWebhookRouteImport } from './routes/org.$orgId.app-manage.$app_.webhooks.$webhook'
+import { Route as OrgOrgIdAppTestsAppVersionSplatRouteImport } from './routes/org.$orgId.app-tests.$app.$version.$'
 import { Route as OrgOrgIdSettingsDevicesPhonesPhoneIdRouteImport } from './routes/org.$orgId.settings_.devices.phones.$phoneId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -434,6 +437,18 @@ const OrgOrgIdAgentsAgentIdMemoryRoute =
     path: '/agents/$agentId/memory',
     getParentRoute: () => OrgOrgIdRoute,
   } as any)
+const OrgOrgIdAppTestRunsAppIndexRoute =
+  OrgOrgIdAppTestRunsAppIndexRouteImport.update({
+    id: '/app-test-runs/$app/',
+    path: '/app-test-runs/$app/',
+    getParentRoute: () => OrgOrgIdRoute,
+  } as any)
+const OrgOrgIdAppTestRunsAppRunRoute =
+  OrgOrgIdAppTestRunsAppRunRouteImport.update({
+    id: '/app-test-runs/$app/$run',
+    path: '/app-test-runs/$app/$run',
+    getParentRoute: () => OrgOrgIdRoute,
+  } as any)
 const OrgOrgIdAppVersionsAppIndexRoute =
   OrgOrgIdAppVersionsAppIndexRouteImport.update({
     id: '/app-versions/$app/',
@@ -538,6 +553,12 @@ const OrgOrgIdAppManageAppWebhooksWebhookRoute =
     path: '/app-manage/$app/webhooks/$webhook',
     getParentRoute: () => OrgOrgIdRoute,
   } as any)
+const OrgOrgIdAppTestsAppVersionSplatRoute =
+  OrgOrgIdAppTestsAppVersionSplatRouteImport.update({
+    id: '/app-tests/$app/$version/$',
+    path: '/app-tests/$app/$version/$',
+    getParentRoute: () => OrgOrgIdRoute,
+  } as any)
 const OrgOrgIdSettingsDevicesPhonesPhoneIdRoute =
   OrgOrgIdSettingsDevicesPhonesPhoneIdRouteImport.update({
     id: '/settings_/devices/phones/$phoneId',
@@ -612,6 +633,7 @@ export interface FileRoutesByFullPath {
   '/org/$orgId/skills/': typeof OrgOrgIdSkillsIndexRoute
   '/org/$orgId/threads/': typeof OrgOrgIdThreadsIndexRoute
   '/org/$orgId/agents/$agentId/memory': typeof OrgOrgIdAgentsAgentIdMemoryRoute
+  '/org/$orgId/app-test-runs/$app/$run': typeof OrgOrgIdAppTestRunsAppRunRoute
   '/org/$orgId/app-versions/$app/$version': typeof OrgOrgIdAppVersionsAppVersionRoute
   '/org/$orgId/apps/$app/$': typeof OrgOrgIdAppsAppSplatRoute
   '/org/$orgId/dm/agent/$agentId': typeof OrgOrgIdDmAgentAgentIdRoute
@@ -624,12 +646,14 @@ export interface FileRoutesByFullPath {
   '/org/$orgId/settings/lent/$app': typeof OrgOrgIdSettingsLentAppRoute
   '/org/$orgId/settings/roles/$roleId': typeof OrgOrgIdSettingsRolesRoleIdRoute
   '/org/$orgId/agents/$agentId/': typeof OrgOrgIdAgentsAgentIdIndexRoute
+  '/org/$orgId/app-test-runs/$app/': typeof OrgOrgIdAppTestRunsAppIndexRoute
   '/org/$orgId/app-versions/$app/': typeof OrgOrgIdAppVersionsAppIndexRoute
   '/org/$orgId/app-manage/$app/accounts/$account': typeof OrgOrgIdAppManageAppAccountsAccountRoute
   '/org/$orgId/app-manage/$app/executions/$execution': typeof OrgOrgIdAppManageAppExecutionsExecutionRoute
   '/org/$orgId/app-manage/$app/listeners/$listener': typeof OrgOrgIdAppManageAppListenersListenerRoute
   '/org/$orgId/app-manage/$app/schedules/$schedule': typeof OrgOrgIdAppManageAppSchedulesScheduleRoute
   '/org/$orgId/app-manage/$app/webhooks/$webhook': typeof OrgOrgIdAppManageAppWebhooksWebhookRoute
+  '/org/$orgId/app-tests/$app/$version/$': typeof OrgOrgIdAppTestsAppVersionSplatRoute
   '/org/$orgId/settings/devices/phones/$phoneId': typeof OrgOrgIdSettingsDevicesPhonesPhoneIdRoute
   '/org/$orgId/app-manage/$app/executions/': typeof OrgOrgIdAppManageAppExecutionsIndexRoute
 }
@@ -699,6 +723,7 @@ export interface FileRoutesByTo {
   '/org/$orgId/skills': typeof OrgOrgIdSkillsIndexRoute
   '/org/$orgId/threads': typeof OrgOrgIdThreadsIndexRoute
   '/org/$orgId/agents/$agentId/memory': typeof OrgOrgIdAgentsAgentIdMemoryRoute
+  '/org/$orgId/app-test-runs/$app/$run': typeof OrgOrgIdAppTestRunsAppRunRoute
   '/org/$orgId/app-versions/$app/$version': typeof OrgOrgIdAppVersionsAppVersionRoute
   '/org/$orgId/apps/$app/$': typeof OrgOrgIdAppsAppSplatRoute
   '/org/$orgId/dm/agent/$agentId': typeof OrgOrgIdDmAgentAgentIdRoute
@@ -711,12 +736,14 @@ export interface FileRoutesByTo {
   '/org/$orgId/settings/lent/$app': typeof OrgOrgIdSettingsLentAppRoute
   '/org/$orgId/settings/roles/$roleId': typeof OrgOrgIdSettingsRolesRoleIdRoute
   '/org/$orgId/agents/$agentId': typeof OrgOrgIdAgentsAgentIdIndexRoute
+  '/org/$orgId/app-test-runs/$app': typeof OrgOrgIdAppTestRunsAppIndexRoute
   '/org/$orgId/app-versions/$app': typeof OrgOrgIdAppVersionsAppIndexRoute
   '/org/$orgId/app-manage/$app/accounts/$account': typeof OrgOrgIdAppManageAppAccountsAccountRoute
   '/org/$orgId/app-manage/$app/executions/$execution': typeof OrgOrgIdAppManageAppExecutionsExecutionRoute
   '/org/$orgId/app-manage/$app/listeners/$listener': typeof OrgOrgIdAppManageAppListenersListenerRoute
   '/org/$orgId/app-manage/$app/schedules/$schedule': typeof OrgOrgIdAppManageAppSchedulesScheduleRoute
   '/org/$orgId/app-manage/$app/webhooks/$webhook': typeof OrgOrgIdAppManageAppWebhooksWebhookRoute
+  '/org/$orgId/app-tests/$app/$version/$': typeof OrgOrgIdAppTestsAppVersionSplatRoute
   '/org/$orgId/settings/devices/phones/$phoneId': typeof OrgOrgIdSettingsDevicesPhonesPhoneIdRoute
   '/org/$orgId/app-manage/$app/executions': typeof OrgOrgIdAppManageAppExecutionsIndexRoute
 }
@@ -788,6 +815,7 @@ export interface FileRoutesById {
   '/org/$orgId/skills/': typeof OrgOrgIdSkillsIndexRoute
   '/org/$orgId/threads/': typeof OrgOrgIdThreadsIndexRoute
   '/org/$orgId/agents/$agentId/memory': typeof OrgOrgIdAgentsAgentIdMemoryRoute
+  '/org/$orgId/app-test-runs/$app/$run': typeof OrgOrgIdAppTestRunsAppRunRoute
   '/org/$orgId/app-versions/$app/$version': typeof OrgOrgIdAppVersionsAppVersionRoute
   '/org/$orgId/apps/$app/$': typeof OrgOrgIdAppsAppSplatRoute
   '/org/$orgId/dm/agent/$agentId': typeof OrgOrgIdDmAgentAgentIdRoute
@@ -800,12 +828,14 @@ export interface FileRoutesById {
   '/org/$orgId/settings_/lent/$app': typeof OrgOrgIdSettingsLentAppRoute
   '/org/$orgId/settings_/roles/$roleId': typeof OrgOrgIdSettingsRolesRoleIdRoute
   '/org/$orgId/agents/$agentId/': typeof OrgOrgIdAgentsAgentIdIndexRoute
+  '/org/$orgId/app-test-runs/$app/': typeof OrgOrgIdAppTestRunsAppIndexRoute
   '/org/$orgId/app-versions/$app/': typeof OrgOrgIdAppVersionsAppIndexRoute
   '/org/$orgId/app-manage/$app_/accounts/$account': typeof OrgOrgIdAppManageAppAccountsAccountRoute
   '/org/$orgId/app-manage/$app_/executions/$execution': typeof OrgOrgIdAppManageAppExecutionsExecutionRoute
   '/org/$orgId/app-manage/$app_/listeners/$listener': typeof OrgOrgIdAppManageAppListenersListenerRoute
   '/org/$orgId/app-manage/$app_/schedules/$schedule': typeof OrgOrgIdAppManageAppSchedulesScheduleRoute
   '/org/$orgId/app-manage/$app_/webhooks/$webhook': typeof OrgOrgIdAppManageAppWebhooksWebhookRoute
+  '/org/$orgId/app-tests/$app/$version/$': typeof OrgOrgIdAppTestsAppVersionSplatRoute
   '/org/$orgId/settings_/devices/phones/$phoneId': typeof OrgOrgIdSettingsDevicesPhonesPhoneIdRoute
   '/org/$orgId/app-manage/$app_/executions/': typeof OrgOrgIdAppManageAppExecutionsIndexRoute
 }
@@ -878,6 +908,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/skills/'
     | '/org/$orgId/threads/'
     | '/org/$orgId/agents/$agentId/memory'
+    | '/org/$orgId/app-test-runs/$app/$run'
     | '/org/$orgId/app-versions/$app/$version'
     | '/org/$orgId/apps/$app/$'
     | '/org/$orgId/dm/agent/$agentId'
@@ -890,12 +921,14 @@ export interface FileRouteTypes {
     | '/org/$orgId/settings/lent/$app'
     | '/org/$orgId/settings/roles/$roleId'
     | '/org/$orgId/agents/$agentId/'
+    | '/org/$orgId/app-test-runs/$app/'
     | '/org/$orgId/app-versions/$app/'
     | '/org/$orgId/app-manage/$app/accounts/$account'
     | '/org/$orgId/app-manage/$app/executions/$execution'
     | '/org/$orgId/app-manage/$app/listeners/$listener'
     | '/org/$orgId/app-manage/$app/schedules/$schedule'
     | '/org/$orgId/app-manage/$app/webhooks/$webhook'
+    | '/org/$orgId/app-tests/$app/$version/$'
     | '/org/$orgId/settings/devices/phones/$phoneId'
     | '/org/$orgId/app-manage/$app/executions/'
   fileRoutesByTo: FileRoutesByTo
@@ -965,6 +998,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/skills'
     | '/org/$orgId/threads'
     | '/org/$orgId/agents/$agentId/memory'
+    | '/org/$orgId/app-test-runs/$app/$run'
     | '/org/$orgId/app-versions/$app/$version'
     | '/org/$orgId/apps/$app/$'
     | '/org/$orgId/dm/agent/$agentId'
@@ -977,12 +1011,14 @@ export interface FileRouteTypes {
     | '/org/$orgId/settings/lent/$app'
     | '/org/$orgId/settings/roles/$roleId'
     | '/org/$orgId/agents/$agentId'
+    | '/org/$orgId/app-test-runs/$app'
     | '/org/$orgId/app-versions/$app'
     | '/org/$orgId/app-manage/$app/accounts/$account'
     | '/org/$orgId/app-manage/$app/executions/$execution'
     | '/org/$orgId/app-manage/$app/listeners/$listener'
     | '/org/$orgId/app-manage/$app/schedules/$schedule'
     | '/org/$orgId/app-manage/$app/webhooks/$webhook'
+    | '/org/$orgId/app-tests/$app/$version/$'
     | '/org/$orgId/settings/devices/phones/$phoneId'
     | '/org/$orgId/app-manage/$app/executions'
   id:
@@ -1053,6 +1089,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/skills/'
     | '/org/$orgId/threads/'
     | '/org/$orgId/agents/$agentId/memory'
+    | '/org/$orgId/app-test-runs/$app/$run'
     | '/org/$orgId/app-versions/$app/$version'
     | '/org/$orgId/apps/$app/$'
     | '/org/$orgId/dm/agent/$agentId'
@@ -1065,12 +1102,14 @@ export interface FileRouteTypes {
     | '/org/$orgId/settings_/lent/$app'
     | '/org/$orgId/settings_/roles/$roleId'
     | '/org/$orgId/agents/$agentId/'
+    | '/org/$orgId/app-test-runs/$app/'
     | '/org/$orgId/app-versions/$app/'
     | '/org/$orgId/app-manage/$app_/accounts/$account'
     | '/org/$orgId/app-manage/$app_/executions/$execution'
     | '/org/$orgId/app-manage/$app_/listeners/$listener'
     | '/org/$orgId/app-manage/$app_/schedules/$schedule'
     | '/org/$orgId/app-manage/$app_/webhooks/$webhook'
+    | '/org/$orgId/app-tests/$app/$version/$'
     | '/org/$orgId/settings_/devices/phones/$phoneId'
     | '/org/$orgId/app-manage/$app_/executions/'
   fileRoutesById: FileRoutesById
@@ -1577,6 +1616,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgOrgIdAgentsAgentIdMemoryRouteImport
       parentRoute: typeof OrgOrgIdRoute
     }
+    '/org/$orgId/app-test-runs/$app/': {
+      id: '/org/$orgId/app-test-runs/$app/'
+      path: '/app-test-runs/$app'
+      fullPath: '/org/$orgId/app-test-runs/$app/'
+      preLoaderRoute: typeof OrgOrgIdAppTestRunsAppIndexRouteImport
+      parentRoute: typeof OrgOrgIdRoute
+    }
+    '/org/$orgId/app-test-runs/$app/$run': {
+      id: '/org/$orgId/app-test-runs/$app/$run'
+      path: '/app-test-runs/$app/$run'
+      fullPath: '/org/$orgId/app-test-runs/$app/$run'
+      preLoaderRoute: typeof OrgOrgIdAppTestRunsAppRunRouteImport
+      parentRoute: typeof OrgOrgIdRoute
+    }
     '/org/$orgId/app-versions/$app/': {
       id: '/org/$orgId/app-versions/$app/'
       path: '/app-versions/$app'
@@ -1703,6 +1756,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgOrgIdAppManageAppWebhooksWebhookRouteImport
       parentRoute: typeof OrgOrgIdRoute
     }
+    '/org/$orgId/app-tests/$app/$version/$': {
+      id: '/org/$orgId/app-tests/$app/$version/$'
+      path: '/app-tests/$app/$version/$'
+      fullPath: '/org/$orgId/app-tests/$app/$version/$'
+      preLoaderRoute: typeof OrgOrgIdAppTestsAppVersionSplatRouteImport
+      parentRoute: typeof OrgOrgIdRoute
+    }
     '/org/$orgId/settings_/devices/phones/$phoneId': {
       id: '/org/$orgId/settings_/devices/phones/$phoneId'
       path: '/settings/devices/phones/$phoneId'
@@ -1752,6 +1812,7 @@ interface OrgOrgIdRouteChildren {
   OrgOrgIdSkillsIndexRoute: typeof OrgOrgIdSkillsIndexRoute
   OrgOrgIdThreadsIndexRoute: typeof OrgOrgIdThreadsIndexRoute
   OrgOrgIdAgentsAgentIdMemoryRoute: typeof OrgOrgIdAgentsAgentIdMemoryRoute
+  OrgOrgIdAppTestRunsAppRunRoute: typeof OrgOrgIdAppTestRunsAppRunRoute
   OrgOrgIdAppVersionsAppVersionRoute: typeof OrgOrgIdAppVersionsAppVersionRoute
   OrgOrgIdAppsAppSplatRoute: typeof OrgOrgIdAppsAppSplatRoute
   OrgOrgIdDmAgentAgentIdRoute: typeof OrgOrgIdDmAgentAgentIdRoute
@@ -1764,12 +1825,14 @@ interface OrgOrgIdRouteChildren {
   OrgOrgIdSettingsLentAppRoute: typeof OrgOrgIdSettingsLentAppRoute
   OrgOrgIdSettingsRolesRoleIdRoute: typeof OrgOrgIdSettingsRolesRoleIdRoute
   OrgOrgIdAgentsAgentIdIndexRoute: typeof OrgOrgIdAgentsAgentIdIndexRoute
+  OrgOrgIdAppTestRunsAppIndexRoute: typeof OrgOrgIdAppTestRunsAppIndexRoute
   OrgOrgIdAppVersionsAppIndexRoute: typeof OrgOrgIdAppVersionsAppIndexRoute
   OrgOrgIdAppManageAppAccountsAccountRoute: typeof OrgOrgIdAppManageAppAccountsAccountRoute
   OrgOrgIdAppManageAppExecutionsExecutionRoute: typeof OrgOrgIdAppManageAppExecutionsExecutionRoute
   OrgOrgIdAppManageAppListenersListenerRoute: typeof OrgOrgIdAppManageAppListenersListenerRoute
   OrgOrgIdAppManageAppSchedulesScheduleRoute: typeof OrgOrgIdAppManageAppSchedulesScheduleRoute
   OrgOrgIdAppManageAppWebhooksWebhookRoute: typeof OrgOrgIdAppManageAppWebhooksWebhookRoute
+  OrgOrgIdAppTestsAppVersionSplatRoute: typeof OrgOrgIdAppTestsAppVersionSplatRoute
   OrgOrgIdSettingsDevicesPhonesPhoneIdRoute: typeof OrgOrgIdSettingsDevicesPhonesPhoneIdRoute
   OrgOrgIdAppManageAppExecutionsIndexRoute: typeof OrgOrgIdAppManageAppExecutionsIndexRoute
 }
@@ -1813,6 +1876,7 @@ const OrgOrgIdRouteChildren: OrgOrgIdRouteChildren = {
   OrgOrgIdSkillsIndexRoute: OrgOrgIdSkillsIndexRoute,
   OrgOrgIdThreadsIndexRoute: OrgOrgIdThreadsIndexRoute,
   OrgOrgIdAgentsAgentIdMemoryRoute: OrgOrgIdAgentsAgentIdMemoryRoute,
+  OrgOrgIdAppTestRunsAppRunRoute: OrgOrgIdAppTestRunsAppRunRoute,
   OrgOrgIdAppVersionsAppVersionRoute: OrgOrgIdAppVersionsAppVersionRoute,
   OrgOrgIdAppsAppSplatRoute: OrgOrgIdAppsAppSplatRoute,
   OrgOrgIdDmAgentAgentIdRoute: OrgOrgIdDmAgentAgentIdRoute,
@@ -1829,6 +1893,7 @@ const OrgOrgIdRouteChildren: OrgOrgIdRouteChildren = {
   OrgOrgIdSettingsLentAppRoute: OrgOrgIdSettingsLentAppRoute,
   OrgOrgIdSettingsRolesRoleIdRoute: OrgOrgIdSettingsRolesRoleIdRoute,
   OrgOrgIdAgentsAgentIdIndexRoute: OrgOrgIdAgentsAgentIdIndexRoute,
+  OrgOrgIdAppTestRunsAppIndexRoute: OrgOrgIdAppTestRunsAppIndexRoute,
   OrgOrgIdAppVersionsAppIndexRoute: OrgOrgIdAppVersionsAppIndexRoute,
   OrgOrgIdAppManageAppAccountsAccountRoute:
     OrgOrgIdAppManageAppAccountsAccountRoute,
@@ -1840,6 +1905,7 @@ const OrgOrgIdRouteChildren: OrgOrgIdRouteChildren = {
     OrgOrgIdAppManageAppSchedulesScheduleRoute,
   OrgOrgIdAppManageAppWebhooksWebhookRoute:
     OrgOrgIdAppManageAppWebhooksWebhookRoute,
+  OrgOrgIdAppTestsAppVersionSplatRoute: OrgOrgIdAppTestsAppVersionSplatRoute,
   OrgOrgIdSettingsDevicesPhonesPhoneIdRoute:
     OrgOrgIdSettingsDevicesPhonesPhoneIdRoute,
   OrgOrgIdAppManageAppExecutionsIndexRoute:

@@ -32662,6 +32662,10 @@ export const en = {
       /** The test ended while its page was open. `ended` is a chip. */
       over: {
         ended: "Ended",
+        /** Over the page, where its line was. */
+        said: "The test of Version {{version}} ended.",
+        /** Where the page was. */
+        title: "Nothing is left to show",
         line: "This test ended. Its test data is gone, or its Version went live.",
         open: "Open a new test",
       },

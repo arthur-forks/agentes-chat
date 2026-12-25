@@ -31129,6 +31129,8 @@ export const ptBR = {
       anewLine: "Os dados e arquivos de teste são apagados, e o que foi pareado nele é desconectado.",
       over: {
         ended: "Encerrado",
+        said: "O teste da Versão {{version}} acabou.",
+        title: "Não há mais nada para mostrar",
         line: "Este teste acabou. Os dados de teste não existem mais, ou a Versão dele entrou no ar.",
         open: "Abrir um teste novo",
       },

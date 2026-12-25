@@ -21,7 +21,7 @@ import {
   seedDm,
   seedState,
 } from "./fake-api";
-import { fakeExecution } from "./fakes/workspace-app-executions";
+import { fakeExecution, fakeTestRun } from "./fakes/workspace-app-executions";
 import { fakeListener } from "./fakes/workspace-app-listeners";
 import { fakeSchedule } from "./fakes/workspace-app-schedules";
 import { fakeAppVersions } from "./fakes/workspace-app-versions";
@@ -169,6 +169,21 @@ const PAGES: Record<string, Titled | Keeps | Elsewhere> = {
     path: at("app-versions/orders/8"),
     state: () => seedState({ appVersions: [fakeAppVersions()] }),
     title: "Versão 8 · Orders · Acme",
+  },
+  "/org/$orgId/app-tests/$app/$version/$": {
+    path: at("app-tests/orders/8"),
+    state: () => seedState({ openedApps: [fakeWorkspaceApp({ tests: { 8: {} } })] }),
+    title: "Teste da Versão 8 · Orders · Acme",
+  },
+  "/org/$orgId/app-test-runs/$app/": {
+    path: at("app-test-runs/orders?version=8"),
+    state: () => seedState({ openedApps: [fakeWorkspaceApp()] }),
+    title: "Testes da Versão 8 · Orders · Acme",
+  },
+  "/org/$orgId/app-test-runs/$app/$run": {
+    path: at("app-test-runs/orders/run-1"),
+    state: () => seedState({ openedApps: [fakeWorkspaceApp()], appActivity: { testRuns: [fakeTestRun("run-1")] } }),
+    title: "Chamou orders.add · Orders · Acme",
   },
   "/org/$orgId/apps/": { path: at("apps"), title: "Apps do workspace · Acme" },
   "/org/$orgId/apps/$app/$": {

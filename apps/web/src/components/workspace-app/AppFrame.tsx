@@ -1,8 +1,8 @@
 import { PAGE_SANDBOX } from "@agenteschat/client/lib/isolated-page";
-import { type AppPages, useAppFrame, useKitTexts } from "@agenteschat/client/lib/workspace-app-host";
+import { type AppPages, type AppPlaying, useAppFrame, useKitTexts } from "@agenteschat/client/lib/workspace-app-host";
 import type { AppOpenKind, AppPageParts, AppWithPage } from "@agenteschat/client/lib/workspace-app-page";
 import { Button, EmptyState } from "@agenteschat/ui";
-import { type Ref, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, type Ref, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingPage } from "@/components/Loading";
@@ -30,6 +30,9 @@ export function AppFrame({
   onOpen,
   onConnect,
   onReview,
+  playing,
+  shown,
+  broken,
 }: {
   opened: AppWithPage;
   pages: AppPages | undefined;
@@ -40,10 +43,18 @@ export function AppFrame({
   onOpen: (kind: AppOpenKind, id: string) => void;
   onConnect: (account: string) => void;
   onReview: (what: string | undefined) => void;
+  /** Of a page opened as a test, what its host plays of it (ADR 0412 §9). */
+  playing?: AppPlaying;
+  /** Another look or language than the person's own. A language has its strings by then, and its document is a new one. */
+  shown?: { theme?: "light" | "dark" | null; language?: string | null };
+  /** In place of what is said where the page left nothing to look at. `why`: its code's own words. */
+  broken?: (why: string | null, retry: () => void) => ReactNode;
 }) {
   const { t, i18n } = useTranslation();
+  const language = shown?.language ?? i18n.language;
   const { org } = useOrg();
-  const { resolved: theme } = useTheme();
+  const { resolved } = useTheme();
+  const theme = shown?.theme ?? resolved;
   const toast = useToast();
   const iframe = useRef<HTMLIFrameElement>(null);
   const strings = (code: string) => i18n.getResourceBundle(code, "translation") ?? {};
@@ -58,9 +69,9 @@ export function AppFrame({
   );
   const frame = useAppFrame(opened, files.kit, {
     orgId: org.id,
-    t,
-    language: i18n.language,
-    strings: { own: strings(i18n.language), english: strings(DEFAULT_LOCALE) },
+    t: i18n.getFixedT(language),
+    language,
+    strings: { own: strings(language), english: strings(DEFAULT_LOCALE) },
     look: { theme, accent: org.accent ?? null },
     route,
     inset: 0,
@@ -74,6 +85,7 @@ export function AppFrame({
     open: (kind, id) => pressedInside() && onOpen(kind, id),
     connect: (account) => pressedInside() && onConnect(account),
     review: (what) => pressedInside() && onReview(what),
+    playing,
     file: added.file,
     pick: added.pick,
     record: added.record,
@@ -113,7 +125,9 @@ export function AppFrame({
       </div>
     );
   if (stage === "failed")
-    return (
+    return broken ? (
+      broken(frame.broke, frame.retry)
+    ) : (
       <div className="app-page__state">
         <EmptyState
           size="page"
@@ -192,8 +206,11 @@ function Dim({ around, onClear }: { around: RefObject<HTMLIFrameElement | null>;
     const frame = around.current;
     if (!frame) return;
     const measure = () => {
-      const { left, top, right, bottom } = frame.getBoundingClientRect();
-      const [l, t, r, b] = [left, top, right, bottom].map((px) => `${px}px`);
+      const its = frame.getBoundingClientRect();
+      // Wider than the room there is for it, only what shows of it is left out.
+      const room = (frame.parentElement?.parentElement ?? frame).getBoundingClientRect();
+      const [left, right] = [Math.max(its.left, room.left), Math.min(its.right, room.right)];
+      const [l, t, r, b] = [left, its.top, right, its.bottom].map((px) => `${px}px`);
       setHole(
         `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${l} ${t}, ${r} ${t}, ${r} ${b}, ${l} ${b}, ${l} ${t})`,
       );
