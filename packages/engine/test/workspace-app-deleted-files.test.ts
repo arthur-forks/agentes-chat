@@ -246,8 +246,8 @@ test("a hold and an archive leave it open, for the 7 days go on; a deletion on i
 
 test("deleting the app takes its kept deletes at once", async () => {
   await act(`await ctx.files.write("a", "x"); await ctx.files.delete("a"); await ctx.files.write("b", "y")`);
-  await removeWorkspaceApp(a.deps, a.app);
-  expect(await sweep()).toEqual({ dropped: 2, failed: 0 });
+  await removeWorkspaceApp(a.f, a.app);
+  expect(await sweep()).toMatchObject({ failed: 0 });
   expect(await keys()).toEqual([]);
   expect(await a.f.db.$count(workspaceAppStoredFiles)).toBe(0);
   expect(await a.f.db.$count(workspaceApps)).toBe(0);

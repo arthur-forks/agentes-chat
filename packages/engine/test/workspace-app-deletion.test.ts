@@ -1,10 +1,8 @@
 /** Deleting an app (ADR 0414 §6): all of it goes, whatever tables there are, and what it did among people stays. */
 import { beforeEach, describe, expect, test } from "bun:test";
-import { eq, rowsOf, type SQL, schema, sql } from "@agenteschat/db";
-import { deleteWorkspaceApp, drainOutbox, sweepStoredFiles } from "../src/index";
-import { APP_CHANGED_JOB } from "../src/workspace-apps/database/changes";
-import { APP_DELETE_JOB, runAppDeletion } from "../src/workspace-apps/deletion";
-import { appChanged } from "../src/workspace-apps/states";
+import { rowsOf, type SQL, schema, sql } from "@agenteschat/db";
+import { deleteWorkspaceApp } from "../src/index";
+import { workOffDeletion } from "./deletion-work";
 import type { WebhooksApp } from "./webhooks-app";
 import { eachWithInbox } from "./whatsapp-inbox-app";
 
@@ -116,7 +114,14 @@ async function tablesWith(text: string): Promise<string[]> {
 
 /** A row in a table that has none yet: its keys name rows there are, and in one that knows of apps its words are the app's id. */
 async function fill(table: string) {
-  type Column = { name: string; type: string; word: string | null; needed: boolean; of: string | null; ofColumn: string };
+  type Column = {
+    name: string;
+    type: string;
+    word: string | null;
+    needed: boolean;
+    of: string | null;
+    ofColumn: string;
+  };
   const columns = await rows<Column>(sql`
     select a.attname as name, format_type(a.atttypid, null) as type,
       (select e.enumlabel from pg_enum e where e.enumtypid = a.atttypid order by e.enumsortorder limit 1) as word, a.attnotnull and not a.atthasdef and a.attidentity = '' as needed,
@@ -154,18 +159,9 @@ async function fill(table: string) {
   );
 }
 
-/** What the workers do of a deletion: its job, what follows the marking, and their minute. */
-async function work() {
-  const { db, pubsub } = a.f;
-  const jobs = {
-    [APP_DELETE_JOB]: ({ payload, orgId }: { payload: Record<string, unknown>; orgId: string | null }) =>
-      runAppDeletion({ db, pubsub, appSandbox: a.appSandbox }, { id: String(payload.appId), orgId: String(orgId) }),
-    [APP_CHANGED_JOB]: ({ payload, orgId }: { payload: Record<string, unknown>; orgId: string | null }) =>
-      appChanged({ db, pubsub }, { id: String(payload.appId), orgId: String(orgId) }, { state: payload.state === true }),
-  };
-  await drainOutbox(db, jobs, { now: new Date(Date.now() + 1000) });
-  await sweepStoredFiles({ db, blobs: a.deps.blobs });
-}
+const work = () => workOffDeletion({ ...a.f, appSandbox: a.appSandbox, blobs: a.deps.blobs });
+const stored = async () =>
+  (await (await a.deps.blobs.forConfig(a.f.org.id, null)).list("")).filter((key) => key.includes(a.app.id));
 
 describe("what goes and what stays", () => {
   test("nothing of the app is left in the database, the store, the outbox or among its roles", async () => {
@@ -191,12 +187,16 @@ describe("what goes and what stays", () => {
     }
     const databaseId = (await db.select().from(schema.workspaceAppDatabases))[0]?.id.replaceAll("-", "");
     const named = async () => ({
-      ...(await rows<object>(sql`select
+      ...(
+        await rows<object>(sql`select
         (select count(*)::int from pg_roles where rolname = ${`app_${databaseId}`}) as roles,
         (select count(*)::int from pg_namespace where nspname = ${`app_${databaseId}`}) as schemas,
-        (select count(*)::int from pg_proc where proname like ${`app_${databaseId}%`}) as functions`))[0],
+        (select count(*)::int from pg_proc where proname like ${`app_${databaseId}%`}) as functions`)
+      )[0],
     });
     expect(await named()).toEqual({ roles: 1, schemas: 1, functions: 2 });
+
+    expect((await stored()).length).toBeGreaterThan(30);
 
     await deleteWorkspaceApp(a.deps as never, a.asking);
     await work();
@@ -209,5 +209,6 @@ describe("what goes and what stays", () => {
       if (what === GOES && name.startsWith("workspace_app"))
         expect({ name, rows: await db.$count(sql`${sql.identifier(name)}` as never) }).toEqual({ name, rows: 0 });
     expect(await named()).toEqual({ roles: 0, schemas: 0, functions: 0 });
+    expect(await stored()).toEqual([]);
   }, 60_000);
 });

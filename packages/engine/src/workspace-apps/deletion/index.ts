@@ -11,10 +11,10 @@ import { and, type Database, eq, isNull, schema, sql, type Transaction } from "@
 import { recordAudit } from "../../audit";
 import { publishListChanged } from "../../events";
 import { requireActiveMembership } from "../../organizations";
-import { enqueue } from "../../outbox";
+import { BusyJobError, enqueue } from "../../outbox";
 import { closedRefusal, orgStanding, standingRefusal } from "../../standing";
 import type { AppCallDeps } from "../call";
-import { enqueueAppChanged } from "../database/changes";
+import { allOfAppChanged, enqueueAppChanged } from "../database/changes";
 import type { AppRef } from "../database/records";
 import { lockHandles } from "../handles";
 import { dropAppGrants, forgetAppGrants } from "../offers";
@@ -113,9 +113,13 @@ const eraseNow = (db: Database, { id }: AppRef) =>
       .where(and(eq(outbox.dedupeKey, `${APP_DELETE_JOB}:${id}`), eq(outbox.status, "pending")));
   });
 
-/** Every list of the workspace's apps, and what its agents were given of them. */
-async function gone({ pubsub }: Pick<AppErasureDeps, "pubsub">, { orgId }: AppRef) {
+/**
+ * Its open pages hear it, every list of the workspace's apps, and what its agents were given of them. At once: the job that
+ * tells of a change goes with the app, whose jobs are taken away too.
+ */
+async function gone({ db, pubsub }: Pick<AppErasureDeps, "db" | "pubsub">, { id, orgId }: AppRef) {
   forgetAppGrants(orgId);
+  if (pubsub) await allOfAppChanged(db, pubsub, { id, orgId });
   await publishListChanged(pubsub, orgId, "workspace_apps");
 }
 
@@ -141,4 +145,20 @@ export async function removeWorkspaceApp(
   if (!goesOn) return false;
   await gone(deps, { id, orgId });
   return eraseApp(deps, { id, orgId }, may);
+}
+
+/**
+ * Every app of a workspace that is deleted or starts over, one after another, and so that the transaction that ends either
+ * has none left to take: an app's tables hold more locks than one transaction may. False: `may` said no.
+ */
+export async function removeOrgApps(deps: AppErasureDeps, orgId: string, may: MayErase): Promise<boolean> {
+  const all = await deps.db.select({ id: workspaceApps.id }).from(workspaceApps).where(eq(workspaceApps.orgId, orgId));
+  for (const { id } of all) if (!(await removeWorkspaceApp(deps, { id, orgId }, may))) return false;
+  return true;
+}
+
+/** Asked by that transaction, once it holds the workspace's row: hands the job back over an app made meanwhile. */
+export async function requireNoApps(tx: Transaction, orgId: string): Promise<void> {
+  if ((await tx.$count(workspaceApps, eq(workspaceApps.orgId, orgId))) > 0)
+    throw new BusyJobError("an app was made as the others went", 1000);
 }

@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AppRefusal } from "@agenteschat/adapters";
 import { createDatabase, dumpPglite, eq, pgliteUrl, schema } from "@agenteschat/db";
-import { BusyJobError, dropAppDatabases } from "../../src/index";
+import { BusyJobError, dropAppDatabase } from "../../src/index";
 import { BACKUP_LOCK } from "../../src/workspace-apps/database/shape";
 import {
   type App,
@@ -247,7 +247,7 @@ describe.skipIf(!SERVER)("a copy restored beside the database it came from", () 
     await restore(first.own, await backup(first.own), "copy");
     const { db, databases } = await serving(first.own.url("copy"));
     expect(await databases.start()).toEqual({ state: "on" });
-    await db.transaction((tx) => dropAppDatabases(tx, { orgId: gone.orgId, appId: gone.id }));
+    await db.transaction((tx) => dropAppDatabase(tx, { orgId: gone.orgId, appId: gone.id }));
     await works(databases, kept);
     await works(first.databases, gone);
     expect(await first.databases.check()).toEqual([]);
@@ -256,7 +256,7 @@ describe.skipIf(!SERVER)("a copy restored beside the database it came from", () 
 });
 
 describe.skipIf(!SERVER)("a backup and a deletion take turns", () => {
-  const drop = (app: App) => first.db.transaction((tx) => dropAppDatabases(tx, { orgId: app.orgId, appId: app.id }));
+  const drop = (app: App) => first.db.transaction((tx) => dropAppDatabase(tx, { orgId: app.orgId, appId: app.id }));
   const waiting = (on: string) => until(first.admin, `select 1 from pg_locks where not granted and ${on}`);
 
   test("a deletion that meets a dump comes back after it, and so does a start that has apps to put right", async () => {
@@ -319,7 +319,7 @@ describe.skipIf(!SERVER)("a backup and a deletion take turns", () => {
     let ended = false;
     let dumping: Promise<string> | undefined;
     await first.db.transaction(async (tx) => {
-      await dropAppDatabases(tx, { orgId: gone.orgId, appId: gone.id });
+      await dropAppDatabase(tx, { orgId: gone.orgId, appId: gone.id });
       dumping = backup(first.own).finally(() => {
         ended = true;
       });

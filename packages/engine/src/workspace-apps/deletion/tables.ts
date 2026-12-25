@@ -5,7 +5,7 @@
 import { APP_DROP_LOCKS, APP_DROP_TABLES, APP_DROP_WAIT_MS } from "@agenteschat/adapters";
 import { rowsOf, type SQL, sql, type Transaction } from "@agenteschat/db";
 import { BusyJobError } from "../../outbox";
-import { type AppDatabaseRecord, dropAppDatabases } from "../database/records";
+import { type AppDatabaseRecord, dropAppDatabase } from "../database/records";
 import { lockShapes, mayBecome, namesOf, quoted, takeBackupTurn } from "../database/shape";
 import { lockChanges } from "../migrations";
 
@@ -27,9 +27,15 @@ async function nextOf(tx: Transaction, schemaName: string): Promise<string[]> {
         and pg_get_userbyid(c.relowner) = ${schemaName}
       order by c.relname limit ${APP_DROP_TABLES}`),
   );
-  let locks = 0;
-  // One alone goes whatever it takes: an app's table can't take more than the room there is.
-  return those.filter((one, i) => (locks += one.locks) <= APP_DROP_LOCKS || i === 0).map(({ name }) => name);
+  const next: string[] = [];
+  let left = APP_DROP_LOCKS;
+  for (const { name, locks } of those) {
+    left -= locks;
+    // One alone goes whatever it takes: an app's table can't take more than the room there is.
+    if (left < 0 && next.length > 0) break;
+    next.push(name);
+  }
+  return next;
 }
 
 /** Waits this long and no longer for a table that something still reads: whoever waits holds up all that comes after. */
@@ -64,7 +70,7 @@ export async function dropNextTables(
       await run("reset role");
       return true;
     }
-    await dropAppDatabases(tx, { orgId, appId: id });
+    await dropAppDatabase(tx, { orgId, appId: id });
     return false;
   } catch (error) {
     if (isLockTimeout(error)) throw new BusyJobError("something of the app is still in use", APP_DROP_WAIT_MS);

@@ -5,8 +5,8 @@
  * minute's to take (`app-files/sweep.ts`), however long their store can't be reached.
  */
 import type { AppSandbox, PubSub } from "@agenteschat/adapters";
-import { and, type Database, eq, isNotNull, lt, schema, sql, untimedTransaction } from "@agenteschat/db";
 import type { Transaction } from "@agenteschat/db";
+import { and, type Database, eq, isNotNull, lt, schema, sql, untimedTransaction } from "@agenteschat/db";
 import { BusyJobError, enqueueBatch } from "../../outbox";
 import { type AppRef, appDatabaseOf } from "../database/records";
 import { dropJobs, dropLateGrants, dropNotices } from "./loose";
@@ -38,7 +38,9 @@ export async function eraseApp(deps: AppErasureDeps, app: AppRef, may?: MayErase
       const [there] = await tx
         .select({ id: workspaceApps.id })
         .from(workspaceApps)
-        .where(and(eq(workspaceApps.id, app.id), eq(workspaceApps.orgId, app.orgId), isNotNull(workspaceApps.deletedAt)))
+        .where(
+          and(eq(workspaceApps.id, app.id), eq(workspaceApps.orgId, app.orgId), isNotNull(workspaceApps.deletedAt)),
+        )
         .for("update");
       if (!there) throw new Gone();
       return work(tx);

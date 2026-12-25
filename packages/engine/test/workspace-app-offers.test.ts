@@ -305,7 +305,7 @@ test("what a routine does of an app's without asking goes by the tool's name now
     { tool: "orders.add", kind: "internal", offered: false },
   );
   expect(await kept()).toEqual(["sales_orders_list", "GMAIL_SEND_EMAIL"]);
-  await removeWorkspaceApp(deps, { orgId: f.org.id, id: app.id });
+  await removeWorkspaceApp(f, { orgId: f.org.id, id: app.id });
   expect(await kept()).toEqual(["GMAIL_SEND_EMAIL"]);
 });
 
@@ -322,7 +322,7 @@ test("a new handle takes what agents were given and denied with it, and an app t
   await f.db
     .insert(schema.approvalRules)
     .values({ orgId: f.org.id, agentId: f.agent.id, connectionId: app.id, tool: "orders.list" });
-  await removeWorkspaceApp(deps, { orgId: f.org.id, id: app.id });
+  await removeWorkspaceApp(f, { orgId: f.org.id, id: app.id });
   expect(await held()).toEqual([]);
   expect(
     await f.db

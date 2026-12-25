@@ -2,15 +2,8 @@
  * Workspace apps (ADR 0401): whose one is, what it is called and how its source changes. An app starts as a Draft, which
  * only its owner can use, and its owner is always a person.
  */
-import {
-  APP_DRAFTS,
-  APP_NAME_CHARS,
-  type AppSourceFile,
-  type BlobStoreResolver,
-  type PubSub,
-} from "@agenteschat/adapters";
+import { APP_DRAFTS, APP_NAME_CHARS, type AppSourceFile, type PubSub } from "@agenteschat/adapters";
 import { and, type Database, desc, type Executor, eq, isNull, schema } from "@agenteschat/db";
-import { mapInBatches } from "../batches";
 import { toolPrefixOfConnection } from "../connectors/connections";
 import { activeConnection } from "../connectors/transport";
 import { ConflictError, ForbiddenError, isUniqueViolation, ValidationError } from "../errors";
@@ -18,11 +11,9 @@ import { publishListChanged } from "../events";
 import { can, getMembership } from "../organizations";
 import { assertCanWork } from "../standing";
 import { noSuchApp } from "./builds";
-import { enqueueAppChanged } from "./database/changes";
-import { dropAppDatabases } from "./database/records";
 import { appHandles, handleStarts, isReservedHandle, lockHandles } from "./handles";
-import { dropAppGrants, forgetAppGrants, renameAppGrants } from "./offers";
-import { appArchived, tellOfRequests } from "./requests";
+import { forgetAppGrants, renameAppGrants } from "./offers";
+import { appArchived } from "./requests";
 import { editsAppSql, isDraftSql } from "./seen";
 import { countedApps } from "./usage/sums";
 import {
@@ -35,15 +26,7 @@ import {
   versionOf,
 } from "./versions";
 
-const {
-  connectorConnections,
-  organizationMembers,
-  organizations,
-  workspaceAppDownloads,
-  workspaceAppFiles,
-  workspaceApps,
-  workspaceAppVersions,
-} = schema;
+const { connectorConnections, organizationMembers, organizations, workspaceApps, workspaceAppVersions } = schema;
 
 export interface WorkspaceApp {
   id: string;

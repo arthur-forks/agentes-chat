@@ -1265,8 +1265,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
         { id: String(payload.appId), orgId: String(orgId) },
         { state: payload.state === true, passed: payload.passed === true },
       ),
-    [APP_DELETE_JOB]: ({ payload, orgId }) =>
-      runAppDeletion(deps, { id: String(payload.appId), orgId: String(orgId) }),
+    [APP_DELETE_JOB]: ({ payload, orgId }) => runAppDeletion(deps, { id: String(payload.appId), orgId: String(orgId) }),
     [APP_NOTICE_JOB]: ({ payload, orgId }) =>
       deliverAppNotice(deps, { id: String(payload.appId), orgId: String(orgId) }, String(payload.key)),
     [APP_LIMIT_JOB]: ({ payload, orgId }) =>
@@ -1337,6 +1336,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
           connectors: deps.connectors,
           githubApp: deps.githubApp,
           mail: deps.mail,
+          appSandbox: deps.appSandbox,
           log: deps.log,
         },
         String(job.payload.orgId),
@@ -1353,6 +1353,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
           hub: deps.sandbox?.machines?.hub ?? null,
           mail: deps.mail,
           artifacts: deps.artifacts,
+          appSandbox: deps.appSandbox,
           ...(blobs ? { blobs } : {}),
         },
         String(job.payload.orgId),
