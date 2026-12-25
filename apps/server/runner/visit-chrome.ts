@@ -9,11 +9,17 @@ const [OFF, PROXY] = ["--disable-features=", "--proxy-server="];
  */
 const THIS_COMPUTER = ["localhost", "*.localhost", "127.*", "::1", "::ffff:7f*"];
 
+/**
+ * Not a Visit's: with it the pages of the Visit before open again by themselves, and the one that came meanwhile is at
+ * times lost to them. What only lasts as long as the browser is open is kept another way (`VisitPage.quit`).
+ */
+const RESTORE = "--restore-last-session";
+
 /** The command line of an agent's Chrome as a Visit has it: plain HTTP goes nowhere, and nothing to this computer itself. */
 export function visitChromeArgs(args: readonly string[]): string[] {
   const its = (flag: string) => args.find((arg) => arg.startsWith(flag))?.slice(flag.length);
   const proxy = its(PROXY) ?? "direct://";
-  const others = args.filter((arg) => ![OFF, PROXY, "--proxy-bypass-list="].some((flag) => arg.startsWith(flag)));
+  const others = args.filter((arg) => ![OFF, PROXY, RESTORE, "--proxy-bypass-list="].some((flag) => arg.startsWith(flag)));
   return [
     `${OFF}${[its(OFF), ...FEATURES_OFF].filter(Boolean).join(",")}`,
     `${PROXY}http=${NOWHERE};https=${proxy}`,

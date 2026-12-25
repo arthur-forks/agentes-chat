@@ -411,6 +411,20 @@ describe.skipIf(!canVisit)("the browser profiles of an app", () => {
     expect(await who(await open(shop, APP))).toBe("nobody");
   });
 
+  test("a Visit opens on nothing, whatever page the one before it was on", async () => {
+    const { open } = computer();
+    await signIn(await open(shop, APP, client(3)));
+    // The page a second Visit is on is what a third would find.
+    for (const _ of [1, 2]) {
+      const { run, close } = await open(shop, APP, client(3));
+      expect(await run({ verb: "html", target: "html" })).toEqual({
+        value: "<html><head></head><body></body></html>",
+      });
+      await run({ verb: "goto", url: `${HOME}/who` });
+      await close();
+    }
+  });
+
   test("it is there still once the runner starts again", async () => {
     const first = computer();
     await signIn(await first.open(shop, APP, client(1)));
