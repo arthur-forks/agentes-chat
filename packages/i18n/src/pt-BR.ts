@@ -7227,6 +7227,9 @@ export const ptBR = {
       proposalAppliedAuto_other: "{{count}} melhorias foram aplicadas automaticamente",
       changeRequestAgent: "<b>{{name}}</b> pede um novo agente: <b>{{agent}}</b>",
       changeRequestAction: "<b>{{name}}</b> pede uma mudança no workspace",
+      changeRequestTeam_one: "<b>{{name}}</b> propõe um time de <b>{{count}} agente</b>",
+      changeRequestTeam_other: "<b>{{name}}</b> propõe um time de <b>{{count}} agentes</b>",
+      changeRequestSkill: "<b>{{name}}</b> pede para instalar a skill <b>{{skill}}</b>",
       approvalCover: "<b>{{name}}</b> escolheu você em Quem aprova por mim",
       approvalCoverDeclined: "<b>{{name}}</b> não vai mais aprovar por você",
       approvalCoverEnded: "<b>{{name}}</b> encerrou quem aprova por você",
@@ -19560,6 +19563,9 @@ export const ptBR = {
       titleNoLetters: "O título precisa de letras ou números.",
       lockAdminsOnly: "Só admins trancam páginas.",
     },
+    forwardGone: "Esta mensagem não está mais lá, ou você não pode vê-la.",
+    forwardConfidential: "Mensagens confidenciais não podem ser encaminhadas.",
+    forwardNothing: "Esta mensagem não tem nada para encaminhar.",
     replyGone: "A mensagem que você estava respondendo não está mais aqui.",
     /** GIFs and stickers (ADR 0091). */
     media: {
@@ -22765,6 +22771,19 @@ export const ptBR = {
     empty: "Nenhum uso de IA nesse período.",
   },
   /** The pictures of the usage people share, and the month told as a story (ADR 0296). */
+  forward: {
+    action: "Encaminhar",
+    title: "Encaminhar mensagem",
+    from: "Encaminhada de <who/>",
+    search: "Pessoa, agente ou canal",
+    to: "Para onde vai",
+    comment: "Escreva um comentário",
+    most: "Até {{count}} conversas por vez.",
+    sentTo: "Encaminhada para {{names}}",
+    sentToMany_one: "Encaminhada para {{count}} conversa",
+    sentToMany_other: "Encaminhada para {{count}} conversas",
+    failed: "Não foi para {{names}}. {{reason}}",
+  },
   usageShare: {
     title: "Compartilhar",
     picture: "Imagem",

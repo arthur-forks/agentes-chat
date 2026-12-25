@@ -7630,6 +7630,10 @@ export const en = {
       changeRequestAgent: "<b>{{name}}</b> asks for a new agent: <b>{{agent}}</b>",
       /** A card of a workspace change (an invite, a role, a channel) sent on to who may apply it. */
       changeRequestAction: "<b>{{name}}</b> asks for a change in the workspace",
+      /** Cards an agent posted that wait for an answer in their conversation: a team, a skill to install. */
+      changeRequestTeam_one: "<b>{{name}}</b> proposes a team of <b>{{count}} agent</b>",
+      changeRequestTeam_other: "<b>{{name}}</b> proposes a team of <b>{{count}} agents</b>",
+      changeRequestSkill: "<b>{{name}}</b> asks to install the skill <b>{{skill}}</b>",
       approvalCover: "<b>{{name}}</b> picked you in Who approves for me",
       approvalCoverDeclined: "<b>{{name}}</b> won't approve for you any more",
       approvalCoverEnded: "<b>{{name}}</b> ended who approves for you",
@@ -20097,6 +20101,9 @@ export const en = {
       titleNoLetters: "A title needs letters or numbers.",
       lockAdminsOnly: "Only admins lock pages.",
     },
+    forwardGone: "This message isn't there anymore, or you can't see it.",
+    forwardConfidential: "Confidential messages can't be forwarded.",
+    forwardNothing: "There's nothing in this message to forward.",
     replyGone: "The message you were replying to isn't here anymore.",
     media: {
       off: "GIFs and stickers are off in this workspace.",
@@ -23565,6 +23572,25 @@ export const en = {
     empty: "No AI use in this period.",
   },
   /** The pictures of the usage people share, and the month told as a story (ADR 0296). */
+  /** Passing a message on to other conversations. */
+  forward: {
+    /** In a message's menu, and the dialog's button. */
+    action: "Forward",
+    title: "Forward message",
+    /** Over the message someone passed on: `<who/>` is its author's face and name. */
+    from: "Forwarded from <who/>",
+    /** The search field over people, agents and channels. */
+    search: "Person, agent or channel",
+    to: "Where it goes",
+    comment: "Write a comment",
+    most: "Up to {{count}} conversations at a time.",
+    /** `{{names}}`: one or two conversations ("Ana and #eng"). */
+    sentTo: "Forwarded to {{names}}",
+    sentToMany_one: "Forwarded to {{count}} conversation",
+    sentToMany_other: "Forwarded to {{count}} conversations",
+    /** Some or all didn't go; `{{reason}}` is a whole sentence. */
+    failed: "Not forwarded to {{names}}. {{reason}}",
+  },
   usageShare: {
     title: "Share",
     picture: "Picture",

@@ -2,6 +2,7 @@
 import { APP_READ_ITEMS } from "@agenteschat/adapters";
 import { type Executor, rowsOf, type SQL, schema, sql } from "@agenteschat/db";
 import { z } from "zod";
+import { asQuote, forwardedOf } from "../../forwarded";
 import { appAuthorOf } from "../../integrations/author";
 import { voiceOf } from "../../message-preview";
 import { NotTaken } from "../app-files/path";
@@ -132,10 +133,15 @@ const namesOf = (type: "person" | "agent", ids: SQL) =>
 const attachedIds = ({ artifacts: files }: Record<string, unknown>): string[] =>
   Array.isArray(files) ? files.flatMap((one) => (z.uuid().safeParse(one?.id).success ? [one.id as string] : [])) : [];
 
-/** A voice message is its words, and none of ours in their place where nothing was heard. */
+/**
+ * A voice message is its words, and none of ours in their place where nothing was heard. One that passes another on (ADR
+ * 0337) has that one's quoted under its own, as everyone in the channel sees them.
+ */
 const textOf = ({ body, meta }: MessageRow) => {
   const voice = voiceOf(meta);
-  return voice?.noWords ? (voice.text ?? "") : body;
+  const words = voice?.noWords ? (voice.text ?? "") : body;
+  const passed = forwardedOf(meta);
+  return passed?.body ? [words, asQuote(passed)].filter(Boolean).join("\n\n") : words;
 };
 
 const messageColumns = sql`m.id, m.thread_id, m.body, m.meta, m.created_at, m.edited_at, m.author_type, m.author_user_id,

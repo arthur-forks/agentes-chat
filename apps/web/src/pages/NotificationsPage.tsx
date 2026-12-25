@@ -50,6 +50,7 @@ import {
   inboxListFilter,
   isAppRequestNotice,
   isAppStateNotice,
+  isCardAsk,
   isExpandable,
   isHistoryFilter,
   MENTION_RE,
@@ -1167,7 +1168,7 @@ function InboxRead({
         {n.kind === "reaction"
           ? l.quote && <p className="ib-read__say">{t("notifications.quote", { text: l.quote })}</p>
           : // An app's request says why on its own card, and a change's has it there too.
-            !appRequest && n.kind !== "change_request" && said}
+            !appRequest && (n.kind !== "change_request" || isCardAsk(n)) && said}
         {/* A finished run says nothing extra: only a stopped one shows where it stopped. */}
         {steps && failed && (
           <div className="nt-steprow">
@@ -1179,7 +1180,7 @@ function InboxRead({
             <span className="ib-read__warn">{stepWords}</span>
           </div>
         )}
-        {n.kind === "change_request" && <ChangeRequestCard n={n} say={said} />}
+        {n.kind === "change_request" && !isCardAsk(n) && <ChangeRequestCard n={n} say={said} />}
         {appRequest && (
           <div className="nt-steprow">
             <ReachRequest id={appRequest} wide gone={t("errors.said.gone")} />

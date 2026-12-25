@@ -32,7 +32,12 @@ import { ALL_TOOLS, BUILTIN_SCOPES, CONNECTOR_ALL, grantScopes, NOT_IN_ALL } fro
 import { appHandles, handleStarts, lockHandles } from "../workspace-apps/handles";
 import { APP_READ_SCOPE, APP_WRITE_SCOPE, workspaceAppIds } from "../workspace-apps/offers";
 import { CONNECTOR_CATALOG, type ConnectorDefinition } from "./catalog";
-import { type ComposioConnectors, completeComposioOAuth, forgetComposioAccount } from "./composio";
+import {
+  abandonComposioOAuth,
+  type ComposioConnectors,
+  completeComposioOAuth,
+  forgetComposioAccount,
+} from "./composio";
 import { beginMcpOAuth, isCustom, storeCustomConnection } from "./custom";
 import { underLease } from "./lease";
 import { offersCatalog } from "./listing";
@@ -1207,12 +1212,15 @@ export class TokenRefused extends ValidationError {}
 
 /**
  * A connection whose sign-in stopped working (a refresh refused, a server answering 401, a Composio account gone): no
- * tools until Reconectar, which makes a sign-in anew. Its row and the agents' listings say so.
+ * tools until Reconectar, which makes a sign-in anew. Its row and the agents' listings say so. `connection` is the row
+ * as the failed call read it: a Reconnect since then put another account at Composio in it, which that failure says
+ * nothing about, so it isn't marked. `refused`: the sealed tokens a refresh was refused with, for the same reason.
  */
 export async function markToReconnect(
   db: Database,
-  connection: Pick<ConnectorConnection, "id" | "orgId">,
+  connection: Pick<ConnectorConnection, "id" | "orgId" | "composioAccountId">,
   reason: string,
+  refused?: string,
 ) {
   await db
     .update(connectorConnections)
@@ -1223,6 +1231,10 @@ export async function markToReconnect(
         eq(connectorConnections.id, connection.id),
         isNull(connectorConnections.revokedAt),
         ne(connectorConnections.status, "needs_reconnect"),
+        connection.composioAccountId
+          ? eq(connectorConnections.composioAccountId, connection.composioAccountId)
+          : isNull(connectorConnections.composioAccountId),
+        refused ? eq(connectorConnections.secretCiphertext, refused) : undefined,
       ),
     );
   caches.connections.delete(`${connection.orgId}:active`);
@@ -1425,7 +1437,11 @@ export async function completeOAuth(
   input: { state: string; code: string },
 ): Promise<{ connection: ConnectorConnection; returnTo: string; outcome: ConnectOutcome }> {
   const at = deps.now?.() ?? new Date();
-  const row = await claimOAuthState(deps, user, input.state);
+  const row = await claimOAuthState(deps, user, input.state).catch(async (error: unknown) => {
+    // Another person came back from Composio's page: that sign-in is over, for who started it too.
+    if (error instanceof ForbiddenError) await abandonComposioOAuth(deps, input.state);
+    throw error;
+  });
   // Still an admin (a member, for their own connection), in a workspace not being deleted? Both can change during the
   // round trip.
   await requireChangePermission(deps.db, user.id, row.orgId, row.personal ? "read" : "manage_connectors");
@@ -1558,7 +1574,7 @@ async function refreshOnce(deps: ConnectorDeps, id: string, at: Date): Promise<C
       try {
         return (await refreshTokens(deps, row, stored, at)) ?? stored;
       } catch (error) {
-        if (error instanceof TokenRefused) await markToReconnect(deps.db, row, error.message);
+        if (error instanceof TokenRefused) await markToReconnect(deps.db, row, error.message, old);
         throw error;
       }
     },

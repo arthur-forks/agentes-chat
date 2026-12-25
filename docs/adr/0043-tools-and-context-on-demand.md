@@ -184,3 +184,13 @@ the app's own past the size at which a connector gets one. Two things differ.
 2. **Its App skills follow its tools.** They are listed with the agent's skills only when the app's tools are loaded
    for the run. Otherwise the app's line says how many App skills it has, and a `find_tools` answer that returns one
    of its tools lists them (ADR 0020, addendum of 2026-12-21).
+
+## Addendum (2026-12-25): what an email's run starts with
+
+A turn that text from outside feeds is locked (`turnLock`, `chat`): Claude Code starts with no tool of its own, ToolSearch included, and without it lists every MCP tool with its schema. `EVERY_TOOL` counts on ToolSearch, so a run an email started (ADR 0333) carried the whole catalog on each model call, for an answer of a few lines.
+
+- **A stranger's email** (`EMAIL_RUN`): on every brain it lists the few tools its answer is made with (its own thread, the reply, the web, the help pages, searching and reading the workspace, `request_approval`, `follow_up`, and `expand`, without which old tool results are never sent cut short) and `find_tools` / `use_tool` for the rest, nearly all of which asks a person first. The list is the same in every such run of an agent, so its cached prefix holds, and no judge is asked what the email needs.
+- **Its rules** leave out the lines on what it doesn't have (channels, mentions, charts, live files, memory) or that tell it to do unasked what there waits for a person (`NOT_IN_EMAIL_RUNS`). No line that keeps something in goes.
+- **A member's email** starts as on the other brains: the everyday tools and the groups the judge picks (§3).
+
+`agent-mail-tokens.test.ts` measures both lists of the same run, in characters of tool definitions, in a workspace with a computer and no connected app: a stranger's 83,500 (74 tools) to 11,200 (14), a member's 78,400 (75) to 22,900 (24) before the judge's groups. Each connected app and scope adds to the first number, and to a stranger's second only a word in `find_tools`.

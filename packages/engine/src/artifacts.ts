@@ -1448,6 +1448,32 @@ function fileClosedToAgent(agentId: string) {
     and (${artifacts.createdByType} <> 'agent' or ${artifacts.createdById} <> ${agentId}))`;
 }
 
+/**
+ * What a search over everything hands an agent, without the files it can't open: in the trash since (the index follows
+ * a moment later) or closed to it (the index doesn't know).
+ */
+export async function fileHitsForAgent<T extends { kind: string; sourceId: string }>(
+  db: Executor,
+  agent: { orgId: string; agentId: string },
+  hits: T[],
+): Promise<T[]> {
+  const ids = hits.filter((h) => h.kind === "file").map((h) => h.sourceId);
+  if (ids.length === 0) return hits;
+  const rows = await db
+    .select({ id: artifacts.id })
+    .from(artifacts)
+    .where(
+      and(
+        eq(artifacts.orgId, agent.orgId),
+        inArray(artifacts.id, ids),
+        isNull(artifacts.deletedAt),
+        not(fileClosedToAgent(agent.agentId)),
+      ),
+    );
+  const open = new Set(rows.map((r) => r.id));
+  return hits.filter((h) => h.kind !== "file" || open.has(h.sourceId));
+}
+
 /** Closed to agents by whoever shares it (ADR 0202), but for the agent that made it or one named on it. */
 const closedTo = (
   a: Pick<ArtifactRow, "agentBase" | "agentViewIds" | "agentEditIds" | "createdByType" | "createdById">,
@@ -3561,6 +3587,67 @@ async function madeForAgentsOnly(db: Database, orgId: string, artifactId: string
 }
 
 /**
+ * A copy of a file as it is now, in `channelId` (an agent's: its run's conversation). A live file is copied whole: its
+ * document at its head and its pictures (ADR 0196 §8).
+ */
+async function copyArtifact(
+  deps: ArtifactDeps,
+  actor: ArtifactActor,
+  orgId: string,
+  a: ArtifactRow,
+  channelId: string | null,
+): Promise<ArtifactView> {
+  const kind = a.kind;
+  if (isLiveArtifactKind(kind)) return copyLiveArtifact(deps, actor, orgId, a, kind, { channelId });
+  const v = await versionRow(deps.db, a, undefined);
+  const body = (await readVersion(deps, a, v)).body;
+  if (kind !== "file") {
+    return createArtifact(deps, actor, orgId, { title: a.title, content: decode(kind, body), channelId });
+  }
+  return createFileArtifact(deps, actor, orgId, {
+    title: a.title,
+    name: v.fileName ?? "file",
+    bytes: body,
+    contentType: v.contentType,
+    channelId,
+  });
+}
+
+/**
+ * A file of a message a person forwards to `channelId` (ADR 0337): the same one when whoever reads there may open it
+ * already (it lives there, is shared with the workspace or lives in a public channel), else a copy placed there as the
+ * person's. Returns its id, or null for one that doesn't go: deleted, one they can't open, a poll or a choice card,
+ * which belong to the conversation that answers them.
+ */
+export async function bringArtifact(
+  deps: ArtifactDeps,
+  actor: Extract<ArtifactActor, { type: "person" }>,
+  orgId: string,
+  artifactId: string,
+  channelId: string,
+): Promise<string | null> {
+  const a = await loadArtifact(deps.db, orgId, artifactId);
+  if (!a || a.kind === "poll" || a.kind === "choices" || !(await canRead(deps.db, actor, orgId, a))) return null;
+  if (a.channelId === channelId || a.share === "everyone") return a.id;
+  const [origin] = a.channelId
+    ? await deps.db
+        .select({ kind: channels.kind, visibility: channels.visibility })
+        .from(channels)
+        .where(and(eq(channels.id, a.channelId), eq(channels.orgId, orgId)))
+    : [];
+  if (origin?.kind === "channel" && origin.visibility === "public") return a.id;
+  const copy = await copyArtifact(deps, actor, orgId, a, channelId);
+  await recordAudit(deps.db, {
+    orgId,
+    actor: { type: "person", id: actor.userId },
+    action: "artifact.shared",
+    target: { type: "artifact", id: a.id },
+    details: { fromChannelId: a.channelId, toChannelId: channelId, copyId: copy.id },
+  });
+  return copy.id;
+}
+
+/**
  * An agent brings an artifact into its run's conversation (`share_artifact`). Visible here already (same channel,
  * org-wide, shared with the workspace or a public channel, or already where a room's run saves its files): the same
  * file is attached. From a DM or a private channel: a copy is saved here, so the people here can open it, when the
@@ -3646,23 +3733,7 @@ export async function shareArtifact(
   let shared: ArtifactView = view(a, editableKind(a.kind));
   let copied = false;
   if (!openHere) {
-    const kind = a.kind;
-    if (isLiveArtifactKind(kind)) {
-      // A live file is copied whole: its document at its head and its pictures (ADR 0196 §8).
-      shared = await copyLiveArtifact(deps, actor, orgId, a, kind, {});
-    } else {
-      const v = await versionRow(db, a, undefined);
-      const body = (await readVersion(deps, a, v)).body;
-      shared =
-        kind === "file"
-          ? await createFileArtifact(deps, actor, orgId, {
-              title: a.title,
-              name: v.fileName ?? "file",
-              bytes: body,
-              contentType: v.contentType,
-            })
-          : await createArtifact(deps, actor, orgId, { title: a.title, content: decode(kind, body) });
-    }
+    shared = await copyArtifact(deps, actor, orgId, a, null);
     copied = true;
   }
   await recordAudit(db, {

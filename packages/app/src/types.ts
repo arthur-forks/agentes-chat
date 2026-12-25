@@ -151,7 +151,7 @@ export interface ChannelMessage {
   id: string;
   /** The id of the message it answers in a thread. Null: it is in the channel itself. */
   thread: string | null;
-  /** As it was written. A voice message is its words. */
+  /** As it was written. A voice message is its words, and what a person forwarded is quoted under theirs. */
   text: string;
   at: string;
   editedAt: string | null;

@@ -1,4 +1,4 @@
-import type { PubSub } from "@agenteschat/adapters";
+import type { PubSub, SearchHit } from "@agenteschat/adapters";
 import {
   and,
   arrayContained,
@@ -22,6 +22,7 @@ import { accessLevelNote, accessLinesAt, resolveApps } from "../access";
 import { recordAgentActions } from "../agent-actions";
 import { agentsByHandle, handleOf } from "../agents";
 import { type AgentsDmReads, agentsDmReads, readerOfMessage, readerOfRun } from "../agents-dm-reads";
+import { fileHitsForAgent } from "../artifacts";
 import { runAuthorityById, UUID } from "../authority";
 import { caches } from "../cache";
 import { callTranscriptTool } from "../calls/tools";
@@ -34,6 +35,7 @@ import { agentsDmsOf, consultationOrigin } from "../consultations";
 import { personAgentDmKey } from "../dms";
 import type { MemoryUpdate } from "../events";
 import { cutExpandable, cutMarked, cutText } from "../format";
+import { forwardedNote } from "../forwarded";
 import { type DescribedMessage, describeMessages, messageIdOf } from "../message-links";
 import { announceMessageMemories } from "../message-memories";
 import { ownBodySql, ownTyped, ownTypedSql } from "../message-origin";
@@ -55,6 +57,7 @@ import {
   agentVisibleChannels,
   indexSource,
   MIN_TEXT_RANK,
+  openHits,
   type QueryEmbedding,
   searchForUser,
   searchVisible,
@@ -275,23 +278,24 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
         // over the retrieval floor, so one different word doesn't end in "No results". That retry ranks by words
         // alone: past the floor a vector only reorders, not worth a second embedding.
         const anyWords = withoutKindWords(str(input.query));
-        const search = async (anyWord: boolean) => {
+        const search = async (anyWord: boolean, limit: number) => {
           const words = anyWord
             ? { text: anyWords, kinds, limit, wordsOnly: true }
             : { text: str(input.query), kinds, limit, wordsOnly };
           const match = anyWord ? ({ match: "any", minTextRank: MIN_TEXT_RANK } as const) : {};
-          const found = await (reader
+          return reader
             ? searchForUser(deps, reader, ctx.orgId, { ...words, ...match, reach: channels })
             : searchVisible(deps, {
                 ...words,
                 ...match,
                 orgId: ctx.orgId,
                 visibleChannelIds: theirDm && !channels.includes(theirDm) ? [...channels, theirDm] : channels,
-              }));
-          return wikiHitsForAgent(ctx.db, await wikiActorOfCall(ctx), found);
+              });
         };
+        const openTo = async (hits: SearchHit[]) =>
+          fileHitsForAgent(ctx.db, ctx, await wikiHitsForAgent(ctx.db, await wikiActorOfCall(ctx), hits));
         const [allWords, steps, handedHits] = await Promise.all([
-          search(false),
+          openHits(limit, (most) => search(false, most), openTo),
           kinds
             ? []
             : ownPastSteps(ctx.db, ctx.orgId, ctx.agentId, ctx.runId, ownScope ?? channels, str(input.query), dm),
@@ -301,7 +305,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
         ]);
         const usual =
           allWords.length === 0 && steps.length === 0 && handedHits.length === 0 && anyWords
-            ? await search(true)
+            ? await openHits(limit, (most) => search(true, most), openTo)
             : allWords;
         const usualIds = new Set(usual.map((h) => h.sourceId));
         const found = [...usual, ...handedHits.filter((h) => !usualIds.has(h.sourceId))];
@@ -576,7 +580,9 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           if (only === "") return nothingToExpand;
           const body = message.meta?.readOutside === true ? neutralizeUntrusted(message.body) : message.body;
           // The posts first, cut to their starts: the result's own limit then falls on the body, never inside one.
-          const content = only ?? [outsideContextNote(message.meta, { cutFor: id }), body].filter(Boolean).join("\n");
+          const content =
+            only ??
+            [outsideContextNote(message.meta, { cutFor: id }), body, forwardedNote(message)].filter(Boolean).join("\n");
           return {
             content: `${from([message.channelId])}${content}`,
             ...(carriesOutside(message.meta) ? { outside: true as const } : {}),

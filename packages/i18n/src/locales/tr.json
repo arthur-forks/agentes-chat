@@ -6632,6 +6632,9 @@
       "proposalAppliedAuto_other": "{{count}} iyileştirme otomatik olarak uygulandı",
       "changeRequestAgent": "<b>{{name}}</b> yeni bir ajan istiyor: <b>{{agent}}</b>",
       "changeRequestAction": "<b>{{name}}</b>, çalışma alanında bir değişiklik istiyor",
+      "changeRequestTeam_one": "<b>{{name}}</b>, <b>{{count}} ajandan</b> oluşan bir ekip öneriyor",
+      "changeRequestTeam_other": "<b>{{name}}</b>, <b>{{count}} ajandan</b> oluşan bir ekip öneriyor",
+      "changeRequestSkill": "<b>{{name}}</b>, <b>{{skill}}</b> becerisinin yüklenmesini istiyor",
       "approvalCover": "<b>{{name}}</b> sizi Benim yerime kim onaylar bölümünde seçti",
       "approvalCoverDeclined": "<b>{{name}}</b> artık sizin yerinize onaylamayacak",
       "approvalCoverEnded": "<b>{{name}}</b> sizin yerinize onaylayan kişiyi kaldırdı",
@@ -18604,6 +18607,9 @@
       "titleNoLetters": "Başlıkta harf veya rakam olmalı.",
       "lockAdminsOnly": "Sayfaları yalnızca yöneticiler kilitler."
     },
+    "forwardGone": "Bu mesaj artık orada değil ya da onu göremiyorsun.",
+    "forwardConfidential": "Gizli mesajlar iletilemez.",
+    "forwardNothing": "Bu mesajda iletilecek bir şey yok.",
     "replyGone": "Yanıtladığın mesaj artık burada değil.",
     "media": {
       "off": "Bu çalışma alanında GIF'ler ve çıkartmalar kapalı.",
@@ -21661,6 +21667,19 @@
       "cached": "Modellerin okuduklarının {{percent}} kadarı önbellekten geldi."
     },
     "empty": "Bu dönemde yapay zeka kullanımı yok."
+  },
+  "forward": {
+    "action": "İlet",
+    "title": "Mesajı ilet",
+    "from": "İletilen mesaj: <who/>",
+    "search": "Kişi, ajan veya kanal",
+    "to": "Nereye gidecek",
+    "comment": "Yorum yaz",
+    "most": "Bir seferde en fazla {{count}} sohbet.",
+    "sentTo": "İletildi: {{names}}",
+    "sentToMany_one": "{{count}} sohbete iletildi",
+    "sentToMany_other": "{{count}} sohbete iletildi",
+    "failed": "İletilemedi: {{names}}. {{reason}}"
   },
   "usageShare": {
     "title": "Paylaş",

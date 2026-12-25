@@ -6662,6 +6662,9 @@
       "proposalAppliedAuto_other": "{{count}} Verbesserungen wurden automatisch angewendet",
       "changeRequestAgent": "<b>{{name}}</b> bittet um einen neuen Agenten: <b>{{agent}}</b>",
       "changeRequestAction": "<b>{{name}}</b> bittet um eine Änderung im Workspace",
+      "changeRequestTeam_one": "<b>{{name}}</b> schlägt ein Team mit <b>{{count}} Agenten</b> vor",
+      "changeRequestTeam_other": "<b>{{name}}</b> schlägt ein Team mit <b>{{count}} Agenten</b> vor",
+      "changeRequestSkill": "<b>{{name}}</b> möchte den Skill <b>{{skill}}</b> installieren",
       "approvalCover": "<b>{{name}}</b> hat dich bei Wer für mich freigibt gewählt",
       "approvalCoverDeclined": "<b>{{name}}</b> gibt nicht mehr für dich frei",
       "approvalCoverEnded": "<b>{{name}}</b> hat deine Vertretung für Freigaben beendet",
@@ -18679,6 +18682,9 @@
       "titleNoLetters": "Ein Titel braucht Buchstaben oder Zahlen.",
       "lockAdminsOnly": "Nur Admins sperren Seiten."
     },
+    "forwardGone": "Diese Nachricht ist nicht mehr da, oder du kannst sie nicht sehen.",
+    "forwardConfidential": "Vertrauliche Nachrichten können nicht weitergeleitet werden.",
+    "forwardNothing": "In dieser Nachricht gibt es nichts zum Weiterleiten.",
     "replyGone": "Die Nachricht, auf die du geantwortet hast, ist nicht mehr da.",
     "media": {
       "off": "GIFs und Sticker sind in diesem Workspace ausgeschaltet.",
@@ -21736,6 +21742,19 @@
       "cached": "{{percent}} von dem, was die Modelle gelesen haben, kam aus dem Cache."
     },
     "empty": "Keine KI-Nutzung in diesem Zeitraum."
+  },
+  "forward": {
+    "action": "Weiterleiten",
+    "title": "Nachricht weiterleiten",
+    "from": "Weitergeleitet von <who/>",
+    "search": "Person, Agent oder Kanal",
+    "to": "Wohin sie geht",
+    "comment": "Kommentar schreiben",
+    "most": "Bis zu {{count}} Unterhaltungen auf einmal.",
+    "sentTo": "Weitergeleitet an {{names}}",
+    "sentToMany_one": "An {{count}} Unterhaltung weitergeleitet",
+    "sentToMany_other": "An {{count}} Unterhaltungen weitergeleitet",
+    "failed": "Nicht weitergeleitet an {{names}}. {{reason}}"
   },
   "usageShare": {
     "title": "Teilen",

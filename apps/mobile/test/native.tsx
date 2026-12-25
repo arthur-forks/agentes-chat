@@ -833,6 +833,8 @@ export function ScreenBar() {
     <>
       <Bar options={options} />
       {typeof options.header === "object" ? options.header : null}
+      {/* A sheet route's own footer, pinned under what it scrolls. */}
+      {options.footer ?? null}
     </>
   ) : null;
 }

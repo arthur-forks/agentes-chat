@@ -7153,6 +7153,11 @@
       "proposalAppliedAuto_other": "Automatycznie zastosowano {{count}} ulepszenia",
       "changeRequestAgent": "<b>{{name}}</b> prosi o nowego agenta: <b>{{agent}}</b>",
       "changeRequestAction": "<b>{{name}}</b> prosi o zmianę w przestrzeni roboczej",
+      "changeRequestTeam_one": "<b>{{name}}</b> proponuje zespół: <b>{{count}} agent</b>",
+      "changeRequestTeam_few": "<b>{{name}}</b> proponuje zespół: <b>{{count}} agenci</b>",
+      "changeRequestTeam_many": "<b>{{name}}</b> proponuje zespół: <b>{{count}} agentów</b>",
+      "changeRequestTeam_other": "<b>{{name}}</b> proponuje zespół: <b>{{count}} agenta</b>",
+      "changeRequestSkill": "<b>{{name}}</b> prosi o zainstalowanie umiejętności <b>{{skill}}</b>",
       "approvalCover": "<b>{{name}}</b> wybrał(a) cię w Kto zatwierdza za mnie",
       "approvalCoverDeclined": "<b>{{name}}</b> nie będzie już zatwierdzać za ciebie",
       "approvalCoverEnded": "<b>{{name}}</b> zakończył(a) zastępstwo w zatwierdzaniu za ciebie",
@@ -19970,6 +19975,9 @@
       "titleNoLetters": "Tytuł musi zawierać litery lub cyfry.",
       "lockAdminsOnly": "Tylko administratorzy blokują strony."
     },
+    "forwardGone": "Tej wiadomości już tam nie ma albo nie możesz jej zobaczyć.",
+    "forwardConfidential": "Poufnych wiadomości nie można przekazywać dalej.",
+    "forwardNothing": "W tej wiadomości nie ma nic do przekazania.",
     "replyGone": "Wiadomości, na którą odpowiadasz, już tu nie ma.",
     "media": {
       "off": "GIF-y i naklejki są wyłączone w tej przestrzeni roboczej.",
@@ -23126,6 +23134,21 @@
       "cached": "{{percent}} tego, co przeczytały modele, pochodziło z cache."
     },
     "empty": "Brak użycia AI w tym okresie."
+  },
+  "forward": {
+    "action": "Przekaż dalej",
+    "title": "Przekaż wiadomość dalej",
+    "from": "Przekazano od: <who/>",
+    "search": "Osoba, agent lub kanał",
+    "to": "Dokąd trafi",
+    "comment": "Napisz komentarz",
+    "most": "Najwyżej {{count}} rozmów naraz.",
+    "sentTo": "Przekazano do: {{names}}",
+    "sentToMany_one": "Przekazano do {{count}} rozmowy",
+    "sentToMany_few": "Przekazano do {{count}} rozmów",
+    "sentToMany_many": "Przekazano do {{count}} rozmów",
+    "sentToMany_other": "Przekazano do {{count}} rozmowy",
+    "failed": "Nie przekazano do: {{names}}. {{reason}}"
   },
   "usageShare": {
     "title": "Udostępnij",

@@ -4621,7 +4621,10 @@ export interface Approval {
   email?: ApprovalEmail | null;
   /** Why it asks (ADR 0053 §8): what the agent found and why this action. Shown above the action. */
   why?: string | null;
-  /** Asked while nobody watched: by a routine (its name) or by an unattended run. Null: a person was there. */
+  /**
+   * Asked while nobody watched: by a routine (its name) or by an unattended run. Null: a person was there, or an email
+   * is behind it, which its card shows.
+   */
   origin?: ApprovalOrigin | null;
   /**
    * An outsider's email led to it and it may hold something from inside the workspace: it is approved only where all of
@@ -10908,7 +10911,9 @@ export type NotificationKind =
   /**
    * ADR 0137: someone asked the right hand for a change only others decide and sent it ("Pedir a um admin"). Waiting;
    * `source.proposalId` (or `source.messageId` for a new agent's card), `source.agentId` and `label` the agent,
-   * `latest.text` why. Done once someone decides.
+   * `latest.text` why. Done once someone decides. Also a card an agent posted, quietly, for who may answer it: a team,
+   * an app to connect or a skill to install (`source.action` `team_proposal`, `connect_app`, `install_skill`), `label`
+   * the app or the skill, `latest.agents` how many agents, answered at `source.messageId` (`isCardAsk`).
    */
   | "change_request"
   | "proposal_waiting"
@@ -11055,7 +11060,7 @@ export interface NotificationSource {
   handoffId?: string;
   /** `change_request`: the proposal to decide. */
   proposalId?: string;
-  /** `change_request` of a right hand's card of a workspace change (`messageId`): the action. */
+  /** `change_request` of a right hand's card of a workspace change (`messageId`): the action; else the card's kind. */
   action?: string;
   /** `browser_handoff`: the agent's screen it is on, when not its browser (ADR 0058: `desktop`). */
   screen?: ScreenKind;
@@ -11156,6 +11161,8 @@ export interface NotificationLatest {
   limitFrom?: string;
   /** `usage_limit`: this month's requests; `computer_down`, `computer_back`: the runs that waited for the computer. */
   runs?: number;
+  /** `change_request` of a team's card: how many agents it proposes. */
+  agents?: number;
   /** `usage_limit`: the share of the requests made with the agent named in `title`. */
   share?: number;
   /** `workspace_app_notice`: one row for the `count` others of `day` (UTC, `YYYY-MM-DD`). */

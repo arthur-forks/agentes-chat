@@ -16331,6 +16331,15 @@
   "notifications.what.changeRequestAction": {
     "value": "<b>{{name}}</b> asks for a change in the workspace"
   },
+  "notifications.what.changeRequestTeam": {
+    "value": {
+      "one": "<b>{{name}}</b> proposes a team of <b>{{count}} agent</b>",
+      "other": "<b>{{name}}</b> proposes a team of <b>{{count}} agents</b>"
+    }
+  },
+  "notifications.what.changeRequestSkill": {
+    "value": "<b>{{name}}</b> asks to install the skill <b>{{skill}}</b>"
+  },
   "notifications.what.approvalCover": {
     "value": "<b>{{name}}</b> picked you in Who approves for me"
   },
@@ -45522,6 +45531,15 @@
   "errors.wiki.lockAdminsOnly": {
     "value": "Only admins lock pages."
   },
+  "errors.forwardGone": {
+    "value": "This message isn't there anymore, or you can't see it."
+  },
+  "errors.forwardConfidential": {
+    "value": "Confidential messages can't be forwarded."
+  },
+  "errors.forwardNothing": {
+    "value": "There's nothing in this message to forward."
+  },
   "errors.replyGone": {
     "value": "The message you were replying to isn't here anymore."
   },
@@ -53107,6 +53125,39 @@
   },
   "usageOverview.empty": {
     "value": "No AI use in this period."
+  },
+  "forward.action": {
+    "value": "Forward"
+  },
+  "forward.title": {
+    "value": "Forward message"
+  },
+  "forward.from": {
+    "value": "Forwarded from <who/>"
+  },
+  "forward.search": {
+    "value": "Person, agent or channel"
+  },
+  "forward.to": {
+    "value": "Where it goes"
+  },
+  "forward.comment": {
+    "value": "Write a comment"
+  },
+  "forward.most": {
+    "value": "Up to {{count}} conversations at a time."
+  },
+  "forward.sentTo": {
+    "value": "Forwarded to {{names}}"
+  },
+  "forward.sentToMany": {
+    "value": {
+      "one": "Forwarded to {{count}} conversation",
+      "other": "Forwarded to {{count}} conversations"
+    }
+  },
+  "forward.failed": {
+    "value": "Not forwarded to {{names}}. {{reason}}"
   },
   "usageShare.title": {
     "value": "Share"

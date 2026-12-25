@@ -48,6 +48,7 @@ import {
   expireAgentProposalAsks,
   expireApprovals,
   expireBrowserHandoffs,
+  expireCardAsks,
   expireConsultations,
   expireFolderRequests,
   expireQuestions,
@@ -906,8 +907,10 @@ export function startWorkers(deps: WorkerDeps) {
   every("consultations", WORKER_INTERVALS_MS.approvals, async () => {
     const expired = await expireConsultations({ db, pubsub: deps.pubsub, judge: deps.context?.judge });
     if (expired > 0) log.info("agent consultations expired", { expired });
-    const asks = await expireAgentProposalAsks({ db, pubsub: deps.pubsub });
-    if (asks > 0) log.info("expired agent proposals left the inbox", { asks });
+    const asks =
+      (await expireAgentProposalAsks({ db, pubsub: deps.pubsub })) +
+      (await expireCardAsks({ db, pubsub: deps.pubsub }));
+    if (asks > 0) log.info("expired cards left the inbox", { asks });
   });
 
   every("folderRequests", WORKER_INTERVALS_MS.approvals, async () => {

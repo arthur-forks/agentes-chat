@@ -444,6 +444,22 @@ describe("what it reads of what it was given", () => {
     expect((await p.heard(`return ctx.needs.room.read("${alone.id}")`)).code).toBe("ENOENT");
   });
 
+  test("a message that somebody forwarded, quoted under their own words or alone", async () => {
+    const passed = (body: string) => ({
+      forwarded: {
+        ...{ messageId: crypto.randomUUID(), author: { type: "person", id: null }, authorName: "Rui" },
+        ...{ body, createdAt: new Date().toISOString() },
+      },
+    });
+    await p.said({ channelId: p.room, body: "Look at this", meta: passed("The boiler is out\nagain") });
+    await p.said({ channelId: p.room, body: "", meta: passed("Call the plumber") });
+    const { messages } = await p.look("return ctx.needs.room.history()");
+    expect(messages.slice(0, 2).map(({ text }: { text: string }) => text)).toEqual([
+      "> **Rui:** Call the plumber",
+      "Look at this\n\n> **Rui:** The boiler is out\n> again",
+    ]);
+  });
+
   test("a folder with the ones in it, each where it is, and nothing beside it", async () => {
     const deep = await p.folder("2026", p.papers);
     const other = await p.folder("Other");

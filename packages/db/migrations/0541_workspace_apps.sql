@@ -1503,7 +1503,7 @@ LANGUAGE sql IMMUTABLE PARALLEL SAFE BEGIN ATOMIC
     AND NOT jsonb_exists_any(meta, ARRAY['notice', 'approvalId', 'questionId', 'secretRequest', 'secretRequestId', 'deviceWait', 'actionCard',
       'browserHandoff', 'missionPlan', 'missionCommand', 'missionDelivery', 'missionReport', 'longWork', 'routineBrief',
       'fileConversation', 'taskConversation'])
-    AND (body <> '' OR jsonb_path_exists(meta, '$.artifacts[*].id'));
+    AND (body <> '' OR coalesce(meta#>>'{forwarded,body}', '') <> '' OR jsonb_path_exists(meta, '$.artifacts[*].id'));
 END;--> statement-breakpoint
 -- A file at all: in the Drive, not in the trash, no block or vote, and of no confidential thread: neither made there, nor
 -- ever on a message of one.
