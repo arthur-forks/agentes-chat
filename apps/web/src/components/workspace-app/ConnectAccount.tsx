@@ -1,11 +1,12 @@
 import type { WorkspaceAppAccount, WorkspaceAppSignInOutcome } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { joinNames } from "@agenteschat/client/lib/format";
+import { joinSentences } from "@agenteschat/client/lib/format";
 import {
   type AccountFieldInHand,
   type AccountForm,
   accountAct,
   accountIs,
+  accountLine,
   accountWhy,
   checkText,
   fieldLabel,
@@ -34,6 +35,7 @@ import type { TFunction } from "i18next";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
+import { useOpenAppPage } from "@/hooks/useOpenAppPage";
 import { softBreaks } from "@/lib/soft-breaks";
 import { useToast } from "@/lib/toast";
 import { AskFor } from "./AskFor";
@@ -93,6 +95,7 @@ function Opened({ onDone, ...shown }: Shown & { onDone: () => void }) {
   const [fills] = useState(shown.account.mayConnect);
   if (!fills) return <Look {...shown} />;
   const { account } = shown;
+  if (account.held) return <OnPage {...shown} onDone={onDone} />;
   return signsIn(account) ? (
     <SignInAccount {...shown} account={account} onDone={onDone} />
   ) : (
@@ -110,10 +113,7 @@ function Look({ app, account, outcome, onClose }: Shown) {
       open
       onOpenChange={(on) => !on && onClose()}
       title={softBreaks(account.account, "._")}
-      description={softBreaks(
-        t("workspaceApps.accounts.line", { app: app.name, hosts: joinNames(account.hosts, t) }),
-        "._",
-      )}
+      description={softBreaks(accountLine(t, app.name, account), "._")}
       closeLabel={t("common.close")}
       size="sm"
     >
@@ -124,6 +124,42 @@ function Look({ app, account, outcome, onClose }: Shown) {
       </DialogBody>
       <DialogFooter note={!account.ask && !account.mayDisconnect ? t("workspaceApps.reach.askManager") : undefined}>
         {account.ask ? <AskFor ask={account.ask} /> : <Button onClick={onClose}>{t("common.close")}</Button>}
+      </DialogFooter>
+    </Dialog>
+  );
+}
+
+/** One the app signs in to by itself (ADR 0408 §8): there is nothing to fill in here, and a page of the app's asks the rest. */
+function OnPage({ app, account, onClose, onDone }: Shown & { onDone: () => void }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const openPage = useOpenAppPage(org.id, app.id);
+  const act = accountAct(account);
+  return (
+    <Dialog
+      open
+      onOpenChange={(on) => !on && onClose()}
+      title={softBreaks(t(`workspaceApps.accounts.title.${act}`, { account: account.account }), "._")}
+      description={softBreaks(accountLine(t, app.name, account), "._")}
+      closeLabel={t("common.close")}
+      size="sm"
+    >
+      <DialogBody>
+        <Notice icon={account.state === "connected" ? "check" : "alert"} title={accountIs(t, account)}>
+          {softBreaks(joinSentences(t, accountWhy(t, account) ?? "", t("workspaceApps.accounts.onPage")), "._")}
+        </Notice>
+      </DialogBody>
+      <DialogFooter>
+        <Button onClick={onClose}>{t("common.cancel")}</Button>
+        <Button
+          variant="primary"
+          onClick={() => {
+            onDone();
+            openPage(account.held?.at ?? null);
+          }}
+        >
+          {t("workspaceApps.accounts.openPage")}
+        </Button>
       </DialogFooter>
     </Dialog>
   );
@@ -143,10 +179,7 @@ function Fill({ app, account, away, onClose, onDone }: Shown & { onDone: () => v
       open
       onOpenChange={(on) => !on && (done ? onDone() : onClose())}
       title={softBreaks(t(`workspaceApps.accounts.title.${act}`, { account: account.account }), "._")}
-      description={softBreaks(
-        t("workspaceApps.accounts.line", { app: app.name, hosts: joinNames(account.hosts, t) }),
-        "._",
-      )}
+      description={softBreaks(accountLine(t, app.name, account), "._")}
       closeLabel={t("common.close")}
       unsaved={hand.isChanged && !done}
     >

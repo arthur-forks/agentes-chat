@@ -89,6 +89,7 @@ export const strings: Partial<PushStrings> = {
   appPassedTitle: (app) => `Teraz to Ty opiekujesz się aplikacją ${app}`,
   appHaltedTitle: (app, n) => `Zatrzymane wykonania aplikacji ${app} czekają na Ciebie: ${n}`,
   appHaltedCallsTitle: (app, webhook, n) => `Zatrzymane wywołania ${webhook} aplikacji ${app} czekają na Ciebie: ${n}`,
+  appHaltedChangesTitle: (app, account, n) => `${app}: nieobsłużone zmiany konta ${account}: ${n}`,
   appWebhookPausedTitle: (webhook, app) => `Wstrzymano webhook ${webhook} aplikacji ${app}`,
   appSchedulePausedTitle: (schedule, app) => `Wstrzymano harmonogram ${schedule} aplikacji ${app}`,
   appListenerHaltedTitle: (app, listener) =>
@@ -103,6 +104,7 @@ export const strings: Partial<PushStrings> = {
       ? `Pominięto odpowiedź na posty aplikacji ${app}`
       : `Pominięte z rzędu odpowiedzi na posty aplikacji ${app}: ${n}`,
   appAccountTitle: (account, app) => `Konto ${account} aplikacji ${app} wymaga ponownego połączenia`,
+  appAccountsTitle: (app, n) => `Konta aplikacji ${app} do ponownego połączenia: ${n}`,
   appAccountHostTitle: (account, app) => `${app} prosi o użycie Twojego konta ${account} pod nowym adresem`,
   appAccountNewTitle: (account, app) => `${app} prosi o użycie także Twojego konta ${account}`,
   appNoticesWait: (n) => `Czeka na Ciebie: ${n}`,

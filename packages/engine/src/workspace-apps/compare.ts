@@ -75,8 +75,8 @@ export type AppVersionChange =
       readable: string[];
       /** Where a person signs in now and what is asked there, where either is another. */
       signIn?: { host: string; scopes: string[] };
-      /** The app's own code came to hold it. */
-      held?: true;
+      /** The app's own code came to hold it, for all of these hosts. */
+      held?: string[];
     }
   | { what: "webhook"; change: "added" | "removed"; name: string; methods: string[]; signed: boolean }
   | {
@@ -196,7 +196,7 @@ function accountChanges(from: Declaration, to: Declaration): AppVersionChange[] 
         now.signIn && canonicalJson(was.signIn ?? null) !== canonicalJson(now.signIn)
           ? { signIn: { host: hostsOf(now.signIn).host, scopes: now.signIn.scopes } }
           : {};
-      const held = isHeld(now) && !isHeld(was) ? { held: true as const } : {};
+      const held = isHeld(now) && !isHeld(was) ? { held: now.hosts } : {};
       return [{ what: "account", change: "changed", name, hosts, readable: reads, ...signIn, ...held }];
     }),
     ...Object.entries(from.accounts).flatMap(([name, was]): AppVersionChange[] =>

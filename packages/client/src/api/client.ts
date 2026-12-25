@@ -486,6 +486,7 @@ import type {
   WorkspaceAppAccountConnect,
   WorkspaceAppAccountConnected,
   WorkspaceAppAccountItem,
+  WorkspaceAppAccountKeys,
   WorkspaceAppAccountLends,
   WorkspaceAppActivity,
   WorkspaceAppAddedFile,
@@ -1920,8 +1921,17 @@ export interface ApiClient {
       account: string,
       given: WorkspaceAppAccountConnect,
     ): Promise<WorkspaceAppAccountConnected>;
-    /** What was filled in is deleted. The app may still have it connected again. */
-    disconnectAccount(orgId: string, app: string, account: string): Promise<WorkspaceAppAccount[]>;
+    /** What was filled in is deleted. The app may still have it connected again. `key`: which of many of a kind. */
+    disconnectAccount(orgId: string, app: string, account: string, key?: string): Promise<WorkspaceAppAccount[]>;
+    /** Many accounts of a kind, those that need reconnecting first. `search`: part of a key or of whom one is connected as. */
+    accountKeys(
+      orgId: string,
+      app: string,
+      account: string,
+      asked: { search?: string; after?: string },
+    ): Promise<WorkspaceAppAccountKeys>;
+    /** Has the app told again what became of an account and its code never took, or lets go of it. Answers how many. */
+    decideAccountChanges(orgId: string, app: string, account: string, act: "retry" | "discard"): Promise<number>;
     /** The address at the service to send me to, for an account that is connected by signing in there. */
     startSignIn(
       orgId: string,

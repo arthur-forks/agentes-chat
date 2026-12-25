@@ -20052,11 +20052,15 @@
       "workspaceAppAccount": {
         "connected": "워크스페이스 앱 {{app}}의 계정을 연결했어요. 계정: {{account}}",
         "replaced": "워크스페이스 앱 {{app}}의 계정을 다시 연결했어요. 계정: {{account}}",
-        "disconnected": "워크스페이스 앱 {{app}}의 계정 연결을 해제했어요. 계정: {{account}}"
+        "disconnected": "워크스페이스 앱 {{app}}의 계정 연결을 해제했어요. 계정: {{account}}",
+        "removed": "워크스페이스 앱 {{app}}의 계정 하나를 삭제했어요. 계정: {{account}}",
+        "retried": "계정에서 바뀐 내용을 워크스페이스 앱 {{app}}에 다시 알리게 했어요. 계정: {{account}}",
+        "discarded": "워크스페이스 앱 {{app}}에서 처리하지 못한 계정 변경을 삭제했어요. 계정: {{account}}"
       },
       "workspaceAppOwnAccount": {
         "lent": "워크스페이스 앱 {{app}}에 앱을 사용하는 동안 본인 계정을 쓰도록 허용했어요. 계정: {{account}}",
         "lentAway": "워크스페이스 앱 {{app}}에 자리에 없을 때도 본인 계정을 쓰도록 허용했어요. 계정: {{account}}",
+        "signedIn": "워크스페이스 앱 {{app}}에서 본인 계정에 로그인했어요. 계정: {{account}}",
         "renewed": "워크스페이스 앱 {{app}}의 본인 계정을 다시 연결했어요. 계정: {{account}}",
         "inUse": "워크스페이스 앱 {{app}}에 앱을 사용하는 동안에만 본인 계정을 쓰도록 바꿨어요. 계정: {{account}}",
         "away": "워크스페이스 앱 {{app}}에 자리에 없을 때도 본인 계정을 쓰도록 바꿨어요. 계정: {{account}}",
@@ -27419,6 +27423,8 @@
       "listener_other": "{{app}}의 Listener {{count}}개가 멈췄어요: {{listener}}이(가) {{times}}번 연속으로 끝났어요",
       "listenersMemory": "{{app}}의 Listener가 멈췄어요. 코드가 {{times}}번 연속으로 메모리를 너무 많이 썼어요.",
       "listenersComputing": "{{app}}의 Listener가 멈췄어요. 코드가 {{times}}번 연속으로 너무 오래 계산했어요.",
+      "changes_other": "{{app}} 앱이 계정 {{account}}의 변경 {{count}}건을 처리하지 못했어요",
+      "changesOver_other": "30일 동안 아무도 결정하지 않아 {{app}} 계정의 변경 {{count}}건이 삭제됐어요",
       "over_other": "30일 동안 아무도 결정하지 않아 {{app}}의 멈춘 실행 {{count}}건이 취소됐어요"
     },
     "notices": {
@@ -27619,7 +27625,8 @@
         "refusedSaid": "서비스에서 로그인을 종료했어요: {{said}}",
         "ended": "로그인이 만료됐고 갱신할 방법이 없어요.",
         "clientRefused": "서비스가 로그인 클라이언트를 더 이상 받아들이지 않아요.",
-        "clientGone": "사용하던 로그인 클라이언트가 삭제되거나 바뀌었어요."
+        "clientGone": "사용하던 로그인 클라이언트가 삭제되거나 바뀌었어요.",
+        "unpaired": "아직 앱 페이지에서 로그인하지 않았어요."
       },
       "act": {
         "connect": "연결",
@@ -27658,7 +27665,17 @@
       "disconnectingLine": "입력한 내용이 삭제되고, 누군가 다시 연결할 때까지 {{app}} 앱은 사용할 수 없어요.",
       "asking": "{{app}} 앱이 {{account}} 계정을 사용하지 못하게 할까요?",
       "askingLine": "호출이 바로 끝나고 입력한 내용이 삭제돼요. 다시 사용하려면 새로 승인받아야 해요.",
-      "disconnectingSignIn": "허용한 권한은 누군가 {{host}}에서 취소할 때까지 서비스에 남아 있어요."
+      "disconnectingSignIn": "허용한 권한은 누군가 {{host}}에서 취소할 때까지 서비스에 남아 있어요.",
+      "disconnectingHeld": "{{app}} 앱이 지금 바로 사용을 멈추고 {{hosts}}에서 스스로 로그아웃해요. 실패하면 로그인이 그곳에 계속 표시될 수 있어요.",
+      "askingHeld": "{{app}} 앱은 이제 로그아웃하려고 해도 {{hosts}}에 연결할 수 없어서 로그인이 그곳에 계속 표시될 수 있어요. 앱이 로그아웃하게 하려면 먼저 연결을 해제하세요.",
+      "onPage": "누군가 앱 페이지에서 로그인해요.",
+      "openPage": "앱 페이지 열기",
+      "many_other": "{{count}}개 연결됨",
+      "manyBroken_other": "{{count}}개 다시 연결 필요",
+      "seeMany": "모두 보기",
+      "findMany": "이름으로 검색",
+      "noneFound": "그 이름을 가진 항목이 없어요.",
+      "noticeMany_other": "{{app}}의 계정 {{count}}개를 다시 연결해야 해요"
     },
     "lending": {
       "title_other": "{{app}} 앱이 내 계정을 사용하도록 허용할까요?",
@@ -28036,6 +28053,9 @@
         "failing": "계속 실패해서 일시중지됨",
         "messages": "게시물 답글",
         "skipped_other": "{{count}}개 건너뜀",
+        "changes_other": "앱이 이 계정의 변경 {{count}}건을 처리하지 못했어요",
+        "askingChanges": "{{account}}에서 바뀐 내용을 삭제할까요?",
+        "askingChangesLine": "앱은 이 내용을 알 수 없어요. 서비스에서 로그아웃해야 했다면 로그인이 그곳에 계속 표시될 수 있어요.",
         "more": "이 항목들을 결정하면 나머지가 표시돼요."
       },
       "executions": "실행",
@@ -28316,6 +28336,7 @@
       "accountMore": "{{account}} 계정으로 더 많은 일 가능",
       "accountHosts": "비밀 값은 {{hosts}}에만 전송돼요.",
       "accountMoreHosts": "비밀 값이 {{hosts}}에도 전송돼요.",
+      "accountHeld": "이 앱은 {{hosts}} 로그인을 직접 보관하고, 앱의 코드가 읽을 수 있어요.",
       "accountSignIn": "연결하려면 누군가 {{host}}에서 로그인해야 해요.",
       "accountScopes": "그곳에서 요청하는 내용: {{scopes}}",
       "accountMoreScopes": "{{host}}에 더 요청하는 내용: {{scopes}}",

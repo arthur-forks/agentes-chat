@@ -20060,11 +20060,15 @@
       "workspaceAppAccount": {
         "connected": "ワークスペースのアプリ「{{app}}」のアカウント{{account}}を接続",
         "replaced": "ワークスペースのアプリ「{{app}}」のアカウント{{account}}を再接続",
-        "disconnected": "ワークスペースのアプリ「{{app}}」のアカウント{{account}}を切断"
+        "disconnected": "ワークスペースのアプリ「{{app}}」のアカウント{{account}}を切断",
+        "removed": "ワークスペースのアプリ「{{app}}」のアカウント{{account}}のうち1件を削除",
+        "retried": "アカウント{{account}}の変更をワークスペースのアプリ「{{app}}」に再通知",
+        "discarded": "ワークスペースのアプリ「{{app}}」が処理できなかったアカウント{{account}}の変更を破棄"
       },
       "workspaceAppOwnAccount": {
         "lent": "ワークスペースのアプリ「{{app}}」に、アプリを使っている間だけの条件で、自分のアカウント{{account}}の使用を許可",
         "lentAway": "ワークスペースのアプリ「{{app}}」に、不在のときも含めて、自分のアカウント{{account}}の使用を許可",
+        "signedIn": "ワークスペースのアプリ「{{app}}」で自分のアカウント{{account}}にサインイン",
         "renewed": "ワークスペースのアプリ「{{app}}」の自分のアカウント{{account}}を再接続",
         "inUse": "ワークスペースのアプリ「{{app}}」による自分のアカウント{{account}}の使用を、アプリを使っている間だけに変更",
         "away": "ワークスペースのアプリ「{{app}}」による自分のアカウント{{account}}の使用を、不在のときも許可",
@@ -27427,6 +27431,8 @@
       "listener_other": "{{app}}のListener {{count}}個が停止しています：{{listener}}が{{times}}回続けて終了しました",
       "listenersMemory": "{{app}}のListenerが停止しています。コードがメモリを使いすぎることが{{times}}回続きました。",
       "listenersComputing": "{{app}}のListenerが停止しています。コードの処理が長すぎることが{{times}}回続きました。",
+      "changes_other": "{{app}}はアカウント{{account}}の変更{{count}}件を処理できませんでした",
+      "changesOver_other": "{{app}}のアカウントの変更{{count}}件は、30日間だれも判断しなかったため破棄されました",
       "over_other": "{{app}}の停止した実行{{count}}件は、30日間だれも判断しなかったためキャンセルされました"
     },
     "notices": {
@@ -27627,7 +27633,8 @@
         "refusedSaid": "サービスがサインインを終了しました: {{said}}",
         "ended": "サインインの期限が切れ、更新する手段がありません。",
         "clientRefused": "サービスがサインインクライアントを受け付けなくなりました。",
-        "clientGone": "使っていたサインインクライアントが削除されたか、置き換えられました。"
+        "clientGone": "使っていたサインインクライアントが削除されたか、置き換えられました。",
+        "unpaired": "アプリのページでまだサインインしていません。"
       },
       "act": {
         "connect": "接続",
@@ -27666,7 +27673,17 @@
       "disconnectingLine": "入力された内容は削除され、誰かがもう一度接続するまで{{app}}は使えません。",
       "asking": "{{app}}による{{account}}の使用を止めますか？",
       "askingLine": "呼び出しはすぐに終わり、入力された内容は削除されます。もう一度使うには、新しい承認が必要です。",
-      "disconnectingSignIn": "与えた許可は、誰かが{{host}}で取り消すまでサービスに残ります。"
+      "disconnectingSignIn": "与えた許可は、誰かが{{host}}で取り消すまでサービスに残ります。",
+      "disconnectingHeld": "{{app}}はすぐに使用をやめ、{{hosts}}から自動でサインアウトします。失敗した場合、サインインがそこに残って表示されることがあります。",
+      "askingHeld": "{{app}}は{{hosts}}に接続できなくなり、サインアウトもできないため、サインインがそこに残って表示されることがあります。アプリにサインアウトさせるには、先に切断してください。",
+      "onPage": "アプリのページで誰かがサインインします。",
+      "openPage": "アプリのページを開く",
+      "many_other": "接続済み{{count}}件",
+      "manyBroken_other": "再接続が必要{{count}}件",
+      "seeMany": "すべて見る",
+      "findMany": "名前で検索",
+      "noneFound": "その名前のものはありません。",
+      "noticeMany_other": "{{app}}のアカウント{{count}}件は再接続が必要です"
     },
     "lending": {
       "title_other": "{{app}}にあなたのアカウントの使用を許可しますか？",
@@ -28044,6 +28061,9 @@
         "failing": "失敗が続いたため一時停止中",
         "messages": "投稿への返信",
         "skipped_other": "{{count}}件スキップ",
+        "changes_other": "アプリはこのアカウントの変更{{count}}件を処理できませんでした",
+        "askingChanges": "{{account}}の変更を破棄しますか?",
+        "askingChangesLine": "アプリには通知されません。サービスからサインアウトするはずだった場合、サインインがそこに残って表示されることがあります。",
         "more": "これらを判断すると残りが表示されます。"
       },
       "executions": "実行",
@@ -28324,6 +28344,7 @@
       "accountMore": "アカウント{{account}}でできることが増えます",
       "accountHosts": "シークレットの送信先は{{hosts}}だけです。",
       "accountMoreHosts": "シークレットは{{hosts}}にも送られます。",
+      "accountHeld": "このアプリは{{hosts}}へのサインインを自分で保持し、コードがそれを読み取れます。",
       "accountSignIn": "接続するには、誰かが{{host}}でサインインします。",
       "accountScopes": "そこで求める内容: {{scopes}}。",
       "accountMoreScopes": "{{host}}に求める内容が増えます: {{scopes}}。",

@@ -17,6 +17,7 @@ import {
   type WorkspaceAppAccountConnected,
   type WorkspaceAppAccountField,
   type WorkspaceAppAccountItem,
+  type WorkspaceAppAccountOfKey,
   type WorkspaceAppAddedFile,
   type WorkspaceAppDeletedFile,
   type WorkspaceAppEntry,
@@ -260,6 +261,8 @@ export interface FakeAppAccess extends WorkspaceAppAccess {
   was?: WorkspaceAppReachRequest[];
   /** How each of its accounts stands, whoever looks. */
   held?: WorkspaceAppAccount[];
+  /** The accounts of its one collection, by the app's own keys. */
+  keys?: WorkspaceAppAccountOfKey[];
   /** Each of its webhooks, as its page has it (`fakeWebhooks`). */
   hooks?: FakeWebhook[];
   /** Each of its schedules, as its page has it. */
@@ -313,6 +316,36 @@ export const fakeAppAccount = (account: string, over: Partial<WorkspaceAppAccoun
   },
   ...over,
 });
+const HELD: Partial<WorkspaceAppAccount> = {
+  ...{ hosts: ["phones.example.com"], held: { at: "/phones" }, form: null },
+};
+/** One the app signs in to by itself, on its page `/phones` (ADR 0408 §8). */
+export const fakeHeldAccount = (over: Partial<WorkspaceAppAccount> = {}): WorkspaceAppAccount =>
+  fakeAppAccount("phone", { ...HELD, ...over });
+/** One of many of its kind. */
+export const fakeAccountOfKey = (
+  key: string,
+  over: Partial<WorkspaceAppAccountOfKey> = {},
+): WorkspaceAppAccountOfKey => ({
+  key,
+  connectedAs: `+55 11 5555 01${key.length.toString().padStart(2, "0")}`,
+  connectedBy: { id: "u-ana", name: "Ana Souza" },
+  connectedAt: "2026-12-23T12:00:00.000Z",
+  why: null,
+  said: null,
+  mayConnect: true,
+  mayDisconnect: true,
+  ...over,
+});
+/** `keys` with the account that stands for them all. */
+export function fakeManyAccounts(
+  keys: WorkspaceAppAccountOfKey[],
+  over: Partial<WorkspaceAppAccount> = {},
+): Pick<FakeAppAccess, "accounts" | "held" | "keys"> {
+  const many = { total: keys.length, broken: keys.filter(({ why }) => why !== null).length };
+  const state = many.broken > 0 ? "needs_reconnect" : many.total > 0 ? "connected" : "not_connected";
+  return { ...fakeAccounts(fakeHeldAccount({ state, many, mayDisconnect: many.total > 0, ...over })), keys };
+}
 /** One each person connects for themselves, which I haven't yet. */
 export const fakeOwnAccount = (
   account: string,
@@ -322,8 +355,9 @@ export const fakeOwnAccount = (
 /** What the server says of mine as I open the app: a card while something was never answered, else a strip. */
 function lendingOf({ held = [], answered = [] }: FakeAppAccess): WorkspaceAppLending | null {
   type Lack = Pick<WorkspaceAppLending, "account" | "why">;
-  const lacks = held.flatMap(({ account, own, state, approved, used }): Lack[] => {
+  const lacks = held.flatMap(({ account, own, state, why, approved, used }): Lack[] => {
     if (!own || !approved || !used) return [];
+    if (why === "unpaired") return [];
     if (state === "connected") return own.newHosts.length > 0 ? [{ account, why: "new_host" }] : [];
     return [{ account, why: state === "not_connected" ? "not_lent" : "needs_reconnect" }];
   });
@@ -416,6 +450,13 @@ export const fakeAppAccess = (over: Partial<FakeAppAccess> = {}): FakeAppAccess 
 /** What connecting makes of an account: whoever did it, and what each field holds from then on. */
 function connectedNow(one: WorkspaceAppAccount, given: WorkspaceAppAccountConnect): WorkspaceAppAccount {
   const me = { id: "u-walter", name: "Walter Neto" };
+  // The app may hold it from now on, and its own page is where someone signs in.
+  if (one.held && one.own)
+    return {
+      ...one,
+      ...{ state: "needs_reconnect", why: "unpaired", form: { over: crypto.randomUUID(), fields: [] } },
+      own: { ...one.own, away: given.lends?.away ?? false, takenBackAt: null },
+    };
   return {
     ...one,
     state: "connected",
@@ -447,6 +488,7 @@ function createFakeReach(
   | "accounts"
   | "connectAccount"
   | "disconnectAccount"
+  | "accountKeys"
   | "lendAccount"
   | "takeBackAccount"
   | "answerLending"
@@ -464,6 +506,7 @@ function createFakeReach(
   /** What the server says of it: how an account's check goes is the fake's own. */
   const said = ({
     check: _,
+    keys: ______,
     hooks: __,
     answered: ___,
     runs: ____,
@@ -567,9 +610,24 @@ function createFakeReach(
       if (!check) access.held = access.held?.map((one) => (one.account === account ? connectedNow(one, given) : one));
       return structuredClone({ accounts: access.held ?? [], check });
     },
-    disconnectAccount: async (orgId, app, account) => {
-      log("workspaceApps.disconnectAccount", orgId, app, account);
+    accountKeys: async (orgId, app, account, { search, after }) => {
+      log("workspaceApps.accountKeys", orgId, app, account, { search, after });
+      const found = (accessOf(app).keys ?? []).filter(({ key, connectedAs }) =>
+        `${key} ${connectedAs}`.toLowerCase().includes(search?.toLowerCase() ?? ""),
+      );
+      const from = Number(after ?? 0);
+      const to = from + 50;
+      return structuredClone({ keys: found.slice(from, to), next: found.length > to ? String(to) : null });
+    },
+    disconnectAccount: async (orgId, app, account, key) => {
+      log("workspaceApps.disconnectAccount", orgId, app, account, ...(key === undefined ? [] : [key]));
       const access = accessOf(app);
+      if (key !== undefined) {
+        const { held = [], keys } = fakeManyAccounts((access.keys ?? []).filter((one) => one.key !== key));
+        access.keys = keys;
+        access.held = access.held?.map((one) => (one.account === account ? (held[0] ?? one) : one));
+        return structuredClone(access.held ?? []);
+      }
       access.held = access.held?.map((one) => (one.account === account ? fakeAppAccount(account) : one));
       return structuredClone(access.held ?? []);
     },
@@ -823,6 +881,14 @@ export function createFakeWorkspaceApps(
       const at = listed.findIndex((one) => one.app.id === app);
       const [gone] = at < 0 ? [] : listed.splice(at, 1);
       return { notLoggedOut: gone?.notLoggedOut ?? [] };
+    },
+    decideAccountChanges: async (orgId, app, account, act) => {
+      log("workspaceApps.decideAccountChanges", orgId, app, account, act);
+      const refused = refusal();
+      if (refused) throw refused;
+      const count = activity().changes?.count ?? 0;
+      activity().changes = undefined;
+      return count;
     },
     resumeMessages: async (orgId, app) => {
       log("workspaceApps.resumeMessages", orgId, app);

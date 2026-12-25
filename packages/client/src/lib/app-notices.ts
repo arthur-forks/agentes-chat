@@ -97,10 +97,29 @@ function haltedListenersTitle(t: TFunction, { latest, source }: Pick<AppNotifica
   return t("workspaceApps.halted.listener", { app, listener, count, times: APP_LISTENER_ENDINGS_IN_A_ROW });
 }
 
+/** What became of an account, and the app's code never took (ADR 0408 §8). */
+function haltedChangesTitle(
+  t: TFunction,
+  { kind, latest, source }: Pick<AppNotification, "kind" | "latest" | "source">,
+) {
+  const { account = "", halted: count = 1 } = latest;
+  const said = { app: source.label ?? "", account, count };
+  return kind === "workspace_app_halted_over"
+    ? t("workspaceApps.halted.changesOver", said)
+    : t("workspaceApps.halted.changes", said);
+}
+
+/** Many accounts of one kind that need reconnecting. Null for one alone, and for any other notice. */
+function accountsTitle(t: TFunction, { kind, latest, source }: Pick<AppNotification, "kind" | "latest" | "source">) {
+  if (kind !== "workspace_app_account" || (latest.accounts ?? 1) < 2) return null;
+  return t("workspaceApps.accounts.noticeMany", { app: source.label ?? "", count: latest.accounts });
+}
+
 /** Executions that wait for a person's decision, or waited too long for one. Null for any other notice. */
 function haltedTitle(t: TFunction, n: Pick<AppNotification, "kind" | "latest" | "source">): string | null {
   if (!isHaltedNotice(n)) return null;
   if (n.latest.webhook !== undefined) return haltedCallsTitle(t, n);
+  if (n.latest.account !== undefined) return haltedChangesTitle(t, n);
   if (n.latest.messages)
     return t("workspaceApps.halted.messages", { app: n.source.label ?? "", count: n.latest.halted ?? 1 });
   if (isHaltedListener(n)) return haltedListenersTitle(t, n);
@@ -124,7 +143,8 @@ export const appToldTitle = (
   t: TFunction,
   n: Pick<AppNotification, "kind" | "latest" | "source" | "count">,
   meId: string | null | undefined,
-): string | null => appNoticeTitle(t, n) ?? haltedTitle(t, n) ?? noisyAppTitle(t, n, meId) ?? appLimitTitle(t, n);
+): string | null =>
+  appNoticeTitle(t, n) ?? haltedTitle(t, n) ?? noisyAppTitle(t, n, meId) ?? appLimitTitle(t, n) ?? accountsTitle(t, n);
 
 /** Under the title: which app, and how many more of its own the row stands for. */
 export function appNoticeFrom(t: TFunction, n: Pick<AppNotification, "group" | "latest" | "source">): string {

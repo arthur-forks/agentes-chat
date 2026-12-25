@@ -381,9 +381,11 @@ export type WorkspaceAppReachPiece = {
       hosts: string[];
       readable: string[];
       /** Of one approved before: what is new of it. `signIn`: where a person signs in, or what more is asked there. */
-      adds?: { hosts: string[]; readable: string[]; signIn?: "elsewhere" | { scopes: string[] } };
+      adds?: { hosts: string[]; readable: string[]; signIn?: "elsewhere" | { scopes: string[] }; held?: true };
       /** Someone connects it by signing in there. */
       signsIn?: WorkspaceAppSignIn;
+      /** The app's own code signs in, on a page of the app, and keeps and reads the sign-in (ADR 0408 §8). */
+      held?: true;
       /** Each person connects their own and lends it, or doesn't. Absent: the workspace shares one. */
       own?: true;
       fields: { name: string; label: string | null; kind: "secret" | "plain"; readable: boolean }[];
@@ -910,6 +912,8 @@ export type WorkspaceAppNeed =
   | { kind: "schedule"; schedule: string; since: string }
   /** The answers to its posts, of which its code is told no more. `skipped`: all it was never told of. */
   | { kind: "messages"; since: string; skipped: number; failure: WorkspaceAppFailure | null }
+  /** What became of an account, `count` times, that its code was told and never took. */
+  | { kind: "account"; account: string; count: number; since: string; failure: WorkspaceAppFailure | null }
   /** `count` of one Listener that kept ending, or every one of the app's, `listener` null. `first`: the one Halted first. */
   | {
       kind: "listener";
@@ -1088,6 +1092,8 @@ export interface WorkspaceAppAccount {
     | "ended"
     | "client_refused"
     | "client_gone"
+    /** I let the app hold one of mine, and haven't signed in on its page yet. */
+    | "unpaired"
     | (string & {})
     | null;
   said: string | null;
@@ -1107,6 +1113,25 @@ export interface WorkspaceAppAccount {
    * where it would go that I haven't agreed to. Null, or absent on a server from before it could: the workspace's.
    */
   own?: { away: boolean; newHosts: string[]; takenBackAt: string | null } | null;
+  /**
+   * The app's own code signs in and keeps the sign-in (ADR 0408 §8), on the page `at` of the app. Null, or absent on a
+   * server from before it could: the platform keeps it from the code.
+   */
+  held?: { at: string | null } | null;
+  /** Many of a kind, by keys of the app's own: how many, and how many need reconnecting. Null or absent: it is one. */
+  many?: { total: number; broken: number } | null;
+}
+/** One of many of a kind (`GET …/accounts/{account}/keys`). `key`: the app's own name for it. */
+export interface WorkspaceAppAccountOfKey
+  extends Pick<
+    WorkspaceAppAccount,
+    "connectedAs" | "connectedBy" | "connectedAt" | "why" | "said" | "mayConnect" | "mayDisconnect"
+  > {
+  key: string;
+}
+export interface WorkspaceAppAccountKeys {
+  keys: WorkspaceAppAccountOfKey[];
+  next: string | null;
 }
 /** How I lend an account of my own: `hosts` are the addresses I saw it goes to. */
 export interface WorkspaceAppAccountLends {
@@ -1306,7 +1331,7 @@ export type WorkspaceAppVersionChange =
   /** An outside address, null for any public site. `postReads`: its tools that only read may send there. */
   | { what: "host"; change: "added" | "removed" | "changed"; name: string | null; postReads: boolean }
   /** An account of an outside service, with where its secret goes. `own`: each person connects theirs. */
-  | { what: "account"; change: "added" | "removed"; name: string; hosts: string[]; own?: true }
+  | { what: "account"; change: "added" | "removed"; name: string; hosts: string[]; own?: true; held?: true }
   /** `readable`: the fields the app's code comes to read itself. */
   | {
       what: "account";
@@ -1316,6 +1341,8 @@ export type WorkspaceAppVersionChange =
       readable: string[];
       /** Where a person signs in now, and what is asked there. */
       signIn?: { host: string; scopes: string[] };
+      /** The app's own code comes to hold it, for all of these addresses. */
+      held?: string[];
     }
   /** An address outside services call it at. `signed`: whether the platform checks who calls. */
   | { what: "webhook"; change: "added" | "removed"; name: string; methods: string[]; signed: boolean }
@@ -10809,6 +10836,11 @@ export interface NotificationLatest {
   schedule?: string;
   /** Of an app: the answers to its posts, of which `halted` in a row were skipped, or that it is told of no more. */
   messages?: boolean;
+  /** Of an app: of what became of this account, `halted` changes its code never took. */
+  account?: string;
+  /** `workspace_app_account`: how many of a kind need reconnecting, and which where it is one. */
+  accounts?: number;
+  accountKey?: string;
   /** Of an app: of which of its Listeners `halted` are. Absent with `reason` `memory` or `computing`: all of them. */
   listener?: string;
   /** `workspace_app_noisy`: how many a day the app went past. */

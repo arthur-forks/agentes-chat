@@ -12,6 +12,7 @@ import type {
   WorkspaceAppAccountConnected,
   WorkspaceAppAccountField,
   WorkspaceAppAccountItem,
+  WorkspaceAppAccountOfKey,
 } from "../api/types";
 import {
   useConnectAppAccount,
@@ -21,7 +22,7 @@ import {
 import type { VaultItemApp } from "../vault/types";
 import { errorText } from "./errors";
 import { joinNames, joinSentences, relativeTime } from "./format";
-import { signInClientLine } from "./workspace-app-reach";
+import { accountHeld, signInClientLine } from "./workspace-app-reach";
 
 /* Its words. */
 
@@ -37,23 +38,39 @@ const WHY = {
   ended: "ended",
   client_refused: "clientRefused",
   client_gone: "clientGone",
+  unpaired: "unpaired",
 } as const;
 
-/** Why it needs reconnecting. Null: it doesn't. */
-export function accountWhy(t: TFunction, { state, why, said }: Pick<WorkspaceAppAccount, "state" | "why" | "said">) {
-  if (state !== "needs_reconnect") return null;
+/** Why it needs reconnecting. Null: it doesn't, or it is many of a kind, whose list says it of each. */
+export function accountWhy(
+  t: TFunction,
+  { state, why, said, many }: Pick<WorkspaceAppAccount, "state" | "why" | "said" | "many">,
+) {
+  if (state !== "needs_reconnect" || many) return null;
   if (why === "refused" && said) return t("workspaceApps.accounts.why.refusedSaid", { said });
   if (why !== null && Object.hasOwn(WHY, why)) return t(`workspaceApps.accounts.why.${WHY[why as keyof typeof WHY]}`);
   return said ? t("workspaceApps.accounts.why.said", { said }) : t("workspaceApps.accounts.why.app");
 }
 
-/** Where its secret goes. */
-export const accountHosts = (t: TFunction, { hosts }: Pick<WorkspaceAppAccount, "hosts">) =>
-  t("workspaceApps.accounts.goesTo", { hosts: joinNames(hosts, t) });
+/** Where its secret goes, or that the app's own code signs in there and keeps the sign-in (ADR 0408 §8). */
+export const accountHosts = (t: TFunction, { hosts, held }: { hosts: readonly string[]; held?: unknown }) =>
+  held ? accountHeld(t, hosts) : t("workspaceApps.accounts.goesTo", { hosts: joinNames([...hosts], t) });
+
+/** Under a dialog's title: what the account is for, and what the app's code knows of it. */
+export const accountLine = (t: TFunction, app: string, account: Pick<WorkspaceAppAccount, "hosts" | "held">) =>
+  account.held
+    ? accountHosts(t, account)
+    : t("workspaceApps.accounts.line", { app, hosts: joinNames(account.hosts, t) });
 
 /** What it is connected as, or by whom where its app doesn't say. */
-export function accountIs(t: TFunction, account: Pick<WorkspaceAppAccount, "state" | "connectedAs" | "connectedBy">) {
-  const { state, connectedAs, connectedBy } = account;
+export function accountIs(
+  t: TFunction,
+  account: Pick<WorkspaceAppAccount, "state" | "connectedAs" | "connectedBy" | "many"> & { why?: string | null },
+) {
+  const { state, connectedAs, connectedBy, many, why } = account;
+  if (many && many.total > 0) return manyAre(t, many);
+  // Nobody signed in yet, so there is nothing to connect again.
+  if (why === "unpaired") return t("workspaceApps.accounts.not");
   if (state !== "connected") return t(`workspaceApps.accounts.${state === "not_connected" ? "not" : "needs"}`);
   if (connectedAs) return t("workspaceApps.accounts.as", { name: connectedAs });
   return connectedBy
@@ -61,13 +78,23 @@ export function accountIs(t: TFunction, account: Pick<WorkspaceAppAccount, "stat
     : t("workspaceApps.accounts.connected");
 }
 
+/** "12 connected · 2 need reconnecting". */
+const manyAre = (t: TFunction, { total, broken }: NonNullable<WorkspaceAppAccount["many"]>) =>
+  [
+    ...(total > broken ? [t("workspaceApps.accounts.many", { count: total - broken })] : []),
+    ...(broken > 0 ? [t("workspaceApps.accounts.manyBroken", { count: broken })] : []),
+  ].join(" · ");
+
 /** What an account waits on that connecting it won't settle: a Sign-in client only whoever manages apps can add (ADR 0412 §6). */
 export const accountWaits = (t: TFunction, { state, signIn }: Pick<WorkspaceAppAccount, "state" | "signIn">) =>
   state !== "connected" && signIn && !signIn.client && !signIn.registers ? signInClientLine(t, signIn) : null;
 
 /** The button that opens the dialog, by what it does there. */
-export const accountAct = ({ state }: Pick<WorkspaceAppAccount, "state">): "connect" | "reconnect" | "replace" =>
-  state === "connected" ? "replace" : state === "needs_reconnect" ? "reconnect" : "connect";
+export const accountAct = ({
+  state,
+  why,
+}: Pick<WorkspaceAppAccount, "state"> & { why?: string | null }): "connect" | "reconnect" | "replace" =>
+  state === "connected" ? "replace" : state === "needs_reconnect" && why !== "unpaired" ? "reconnect" : "connect";
 
 export const fieldLabel = ({ label, name }: Pick<WorkspaceAppAccountField, "label" | "name">) => label ?? name;
 
@@ -120,6 +147,8 @@ export interface AccountRow {
   waits: boolean;
   /** Null: the reader can't connect it, or not now. */
   act: ReturnType<typeof accountAct> | null;
+  /** It is many of a kind, which open in a list of their own, with whatever is done to one. */
+  lists: boolean;
   ask: WorkspaceAppAccount["ask"];
   mayDisconnect: boolean;
 }
@@ -137,6 +166,7 @@ export function accountRows(
       missing: true,
       waits: asked,
       act: null,
+      lists: false,
       ask: null,
       mayDisconnect: false,
     }),
@@ -152,29 +182,32 @@ export function accountRows(
           account,
           lines: [
             t("workspaceApps.reach.accountOwn"),
-            accountHosts(t, { hosts }),
+            accountHosts(t, { hosts, held: its.held }),
             ...(its.signIn ? [signInClientLine(t, its.signIn)] : []),
             ...(used ? [] : [t("workspaceApps.accounts.unused")]),
           ],
           missing: false,
           waits: false,
           act: null,
+          lists: false,
           ask: null,
           mayDisconnect: false,
         };
       const why = its && accountWhy(t, its);
+      const lists = (its?.many?.total ?? 0) > 0;
       return {
         account,
         lines: [
           ...(its ? [accountIs(t, its)] : []),
           ...(why ? [why] : []),
-          accountHosts(t, { hosts }),
+          accountHosts(t, { hosts, held: its?.held }),
           ...(its?.signIn ? [signInClientLine(t, its.signIn)] : []),
           ...(used ? [] : [t("workspaceApps.accounts.unused")]),
         ],
         missing: false,
         waits: false,
-        act: its?.mayConnect ? accountAct(its) : null,
+        act: its?.mayConnect && !lists ? accountAct(its) : null,
+        lists,
         // One that works is nobody's to ask for.
         ask: its && its.state !== "connected" ? its.ask : null,
         mayDisconnect: its?.mayDisconnect ?? false,
@@ -183,13 +216,38 @@ export function accountRows(
   return [...missing, ...rest];
 }
 
+/** One of many of a kind as a row: who it is, by which key of the app's and whom, and why it needs reconnecting. */
+export function accountKeyRow(t: TFunction, one: WorkspaceAppAccountOfKey) {
+  const state = one.why === null ? ("connected" as const) : ("needs_reconnect" as const);
+  const why = accountWhy(t, { ...one, state });
+  return {
+    title: one.connectedAs ?? one.key,
+    lines: [
+      ...(why ? [why] : []),
+      [
+        ...(one.connectedAs !== null && one.connectedAs !== one.key ? [one.key] : []),
+        ...(one.connectedBy ? [t("workspaceApps.accounts.by", { name: one.connectedBy.name })] : []),
+      ].join(" · "),
+    ].filter(Boolean),
+    /** It is signed in to again on the app's page. One that works needs nothing. */
+    reconnects: one.why !== null && one.mayConnect,
+  };
+}
+/** Under these many a person sees them all, and needs no search. */
+export const ACCOUNT_KEYS_SEARCHED_FROM = 10;
+
 /** Before one ends: what stops, and what the service itself keeps, which nothing is called to take back. */
 export function accountEnding(
   t: TFunction,
   app: string,
   how: "disconnect" | "takeBack",
-  its: Pick<WorkspaceAppAccount, "state" | "signIn"> | undefined,
+  its: Pick<WorkspaceAppAccount, "state" | "signIn" | "held" | "hosts"> | undefined,
 ) {
+  // The app itself signs out, which takes that it may still reach the service.
+  if (its?.held && its.state !== "not_connected")
+    return t(`workspaceApps.accounts.${how === "disconnect" ? "disconnectingHeld" : "askingHeld"}`, {
+      ...{ app, hosts: joinNames(its.hosts, t) },
+    });
   const line = t(`workspaceApps.accounts.${how === "disconnect" ? "disconnectingLine" : "askingLine"}`, { app });
   if (!its?.signIn || its.state === "not_connected") return line;
   return joinSentences(t, line, t("workspaceApps.accounts.disconnectingSignIn", { host: its.signIn.host }));

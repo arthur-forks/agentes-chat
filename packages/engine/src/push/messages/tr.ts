@@ -90,6 +90,7 @@ export const strings: Partial<PushStrings> = {
   appHaltedTitle: (app, n) => `${app} uygulamasında duran ${n} yürütme sizi bekliyor`,
   appHaltedCallsTitle: (app, webhook, n) =>
     `${app} uygulamasının ${webhook} webhookunda duran ${n} çağrı sizi bekliyor`,
+  appHaltedChangesTitle: (app, account, n) => `${app} ${account} hesabındaki ${n} değişikliği işleyemedi`,
   appWebhookPausedTitle: (webhook, app) => `${app} uygulamasının ${webhook} webhooku duraklatıldı`,
   appSchedulePausedTitle: (schedule, app) => `${app} uygulamasının ${schedule} zamanlaması duraklatıldı`,
   appListenerHaltedTitle: (app, listener) =>
@@ -104,6 +105,7 @@ export const strings: Partial<PushStrings> = {
       ? `${app} paylaşımlarına gelen bir yanıtı atladı`
       : `${app} paylaşımlarına art arda gelen ${n} yanıtı atladı`,
   appAccountTitle: (account, app) => `${app} uygulamasının ${account} hesabının yeniden bağlanması gerekiyor`,
+  appAccountsTitle: (app, n) => `${app} uygulamasının ${n} hesabının yeniden bağlanması gerekiyor`,
   appAccountHostTitle: (account, app) => `${app} ${account} hesabını yeni bir adreste kullanmak istiyor`,
   appAccountNewTitle: (account, app) => `${app} ${account} hesabını da kullanmak istiyor`,
   appNoticesWait: (n) => `${n} şey seni bekliyor`,

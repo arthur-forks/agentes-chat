@@ -27,6 +27,7 @@ import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingPage } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
+import { useOpenAppPage } from "@/hooks/useOpenAppPage";
 import { softBreaks } from "@/lib/soft-breaks";
 import { ConnectAccount } from "./ConnectAccount";
 import "./reach-request.css";
@@ -39,6 +40,7 @@ type App = { id: string; name: string };
  */
 export function LendingCard({ app, onDone }: { app: App; onDone: () => void }) {
   const { org } = useOrg();
+  const openPage = useOpenAppPage(org.id, app.id);
   const { data, error, refetch } = useWorkspaceAppAccounts(org.id, app.id);
   const asked = askedOwn(data);
   const nothing = Boolean(data) && asked.length === 0;
@@ -53,10 +55,20 @@ export function LendingCard({ app, onDone }: { app: App; onDone: () => void }) {
         <LoadingPage />
       </div>
     );
-  return nothing ? null : <Card app={app} accounts={asked} onDone={onDone} />;
+  return nothing ? null : (
+    <Card
+      app={app}
+      accounts={asked}
+      onDone={(at) => {
+        onDone();
+        // Where they sign in to what they just let the app hold.
+        if (at) openPage(at);
+      }}
+    />
+  );
 }
 
-function Card({ app, accounts, onDone }: { app: App; accounts: OwnAccount[]; onDone: () => void }) {
+function Card({ app, accounts, onDone }: { app: App; accounts: OwnAccount[]; onDone: (at?: string | null) => void }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const hand = useLendingHand(t, org.id, app, accounts, onDone);
@@ -97,7 +109,11 @@ export function LendingDialog({ app, only, onClose }: { app: App; only?: string;
 function Over({ app, accounts, onClose }: { app: App; accounts: OwnAccount[]; onClose: () => void }) {
   const { t } = useTranslation();
   const { org } = useOrg();
-  const hand = useLendingHand(t, org.id, app, accounts, onClose);
+  const openPage = useOpenAppPage(org.id, app.id);
+  const hand = useLendingHand(t, org.id, app, accounts, (at) => {
+    onClose();
+    if (at) openPage(at);
+  });
   // One dialog at a time: an account's own takes its place.
   if (hand.connecting) return <Connecting app={app} hand={hand} />;
   return (

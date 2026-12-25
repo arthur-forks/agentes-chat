@@ -20690,11 +20690,15 @@
       "workspaceAppAccount": {
         "connected": "{{app}} çalışma alanı uygulamasının şu hesabını bağladı: {{account}}",
         "replaced": "{{app}} çalışma alanı uygulamasının şu hesabını yeniden bağladı: {{account}}",
-        "disconnected": "{{app}} çalışma alanı uygulamasının şu hesabının bağlantısını kesti: {{account}}"
+        "disconnected": "{{app}} çalışma alanı uygulamasının şu hesabının bağlantısını kesti: {{account}}",
+        "removed": "{{app}} çalışma alanı uygulamasının şu hesaplarından birini kaldırdı: {{account}}",
+        "retried": "{{app}} çalışma alanı uygulamasına şu hesabında nelerin değiştiğini yeniden bildirtti: {{account}}",
+        "discarded": "{{app}} çalışma alanı uygulamasının şu hesabında işleyemediği değişiklikleri sildi: {{account}}"
       },
       "workspaceAppOwnAccount": {
         "lent": "{{app}} çalışma alanı uygulamasının, uygulamayı kullandığı sırada kendi hesabını kullanmasına izin verdi: {{account}}",
         "lentAway": "{{app}} çalışma alanı uygulamasının, kendisi yokken de kendi hesabını kullanmasına izin verdi: {{account}}",
+        "signedIn": "{{app}} çalışma alanı uygulamasında kendi hesabında oturum açtı: {{account}}",
         "renewed": "{{app}} çalışma alanı uygulamasındaki kendi hesabını yeniden bağladı: {{account}}",
         "inUse": "{{app}} çalışma alanı uygulamasının kendi hesabını kullanmasını, uygulamayı kullandığı zamanla sınırladı: {{account}}",
         "away": "{{app}} çalışma alanı uygulamasının kendi hesabını kendisi yokken de kullanmasına izin verdi: {{account}}",
@@ -28176,6 +28180,10 @@
       "listener_other": "{{app}} uygulamasının {{count}} Listener'ı durdu: {{listener}} art arda {{times}} kez sona erdi",
       "listenersMemory": "{{app}} uygulamasının Listener'ları durdu. Kodu art arda {{times}} kez çok fazla bellek kullandı.",
       "listenersComputing": "{{app}} uygulamasının Listener'ları durdu. Kodu art arda {{times}} kez çok uzun süre hesaplama yaptı.",
+      "changes_one": "{{app}}, {{account}} hesabındaki {{count}} değişikliği işleyemedi",
+      "changes_other": "{{app}}, {{account}} hesabındaki {{count}} değişikliği işleyemedi",
+      "changesOver_one": "{{app}} uygulamasının hesaplarındaki {{count}} değişiklik, 30 gün boyunca kimse karar vermediği için silindi",
+      "changesOver_other": "{{app}} uygulamasının hesaplarındaki {{count}} değişiklik, 30 gün boyunca kimse karar vermediği için silindi",
       "over_one": "{{app}} uygulamasında duran {{count}} yürütme, 30 gün boyunca kimse karar vermediği için iptal edildi",
       "over_other": "{{app}} uygulamasında duran {{count}} yürütme, 30 gün boyunca kimse karar vermediği için iptal edildi"
     },
@@ -28383,7 +28391,8 @@
         "refusedSaid": "Hizmet oturumu sonlandırdı: {{said}}",
         "ended": "Oturumun süresi doldu ve onu yenileyen bir şey yok.",
         "clientRefused": "Hizmet, Oturum açma istemcisini artık kabul etmiyor.",
-        "clientGone": "Kullandığı Oturum açma istemcisi kaldırıldı veya değiştirildi."
+        "clientGone": "Kullandığı Oturum açma istemcisi kaldırıldı veya değiştirildi.",
+        "unpaired": "Uygulamanın sayfasında henüz oturum açmadın."
       },
       "act": {
         "connect": "Bağla",
@@ -28422,7 +28431,20 @@
       "disconnectingLine": "Girilenler silinir ve biri yeniden bağlayana kadar {{app}} bu hesabı kullanamaz.",
       "asking": "{{app}} artık {{account}} hesabını kullanmasın mı?",
       "askingLine": "Çağrıları hemen sona erer ve girilenler silinir. Yeniden kullanması için yeni bir onay gerekir.",
-      "disconnectingSignIn": "Verilen izin, biri {{host}} üzerinden kaldırana kadar hizmette kalır."
+      "disconnectingSignIn": "Verilen izin, biri {{host}} üzerinden kaldırana kadar hizmette kalır.",
+      "disconnectingHeld": "{{app}} onu hemen kullanmayı bırakır ve şuradaki oturumu kendisi kapatır: {{hosts}}. Kapatamazsa oturum orada listelenmeye devam edebilir.",
+      "askingHeld": "{{app}} artık {{hosts}} adresine ulaşamaz, oturumu kapatmak için bile. Oturum orada listelenmeye devam edebilir. Uygulamanın oturumu kapatması için önce hesabın bağlantısını kes.",
+      "onPage": "Biri uygulamanın bir sayfasında oturum açar.",
+      "openPage": "Uygulamanın sayfasını aç",
+      "many_one": "{{count}} bağlı",
+      "many_other": "{{count}} bağlı",
+      "manyBroken_one": "{{count}} yeniden bağlanmalı",
+      "manyBroken_other": "{{count}} yeniden bağlanmalı",
+      "seeMany": "Tümünü gör",
+      "findMany": "Ada göre ara",
+      "noneFound": "Bu adda hesap yok.",
+      "noticeMany_one": "{{app}} uygulamasının {{count}} hesabının yeniden bağlanması gerekiyor",
+      "noticeMany_other": "{{app}} uygulamasının {{count}} hesabının yeniden bağlanması gerekiyor"
     },
     "lending": {
       "title_one": "{{app}} hesabınızı kullansın mı?",
@@ -28828,6 +28850,10 @@
         "messages": "Paylaşımlarına gelen yanıtlar",
         "skipped_one": "{{count}} atlandı",
         "skipped_other": "{{count}} atlandı",
+        "changes_one": "Uygulama bu hesaptaki {{count}} değişikliği işleyemedi",
+        "changes_other": "Uygulama bu hesaptaki {{count}} değişikliği işleyemedi",
+        "askingChanges": "{{account}} hesabında değişenler silinsin mi?",
+        "askingChangesLine": "Uygulama bunu hiç öğrenmez. Hizmetteki oturumu kapatacaksa oturum orada listelenmeye devam edebilir.",
         "more": "Bunlar için karar verilince gerisi görünür."
       },
       "executions": "Yürütmeler",
@@ -29123,6 +29149,7 @@
       "accountMore": "{{account}} hesabıyla daha fazlasını yapabilir",
       "accountHosts": "Gizli bilgileri yalnızca şuraya gider: {{hosts}}.",
       "accountMoreHosts": "Gizli bilgileri şuraya da gider: {{hosts}}.",
+      "accountHeld": "Bu uygulama şuradaki oturumunu kendisi tutar ve kodu onu okuyabilir: {{hosts}}.",
       "accountSignIn": "Bağlamak için biri {{host}} üzerinde oturum açar.",
       "accountScopes": "Orada istedikleri: {{scopes}}.",
       "accountMoreScopes": "{{host}} üzerinde daha fazlasını istiyor: {{scopes}}.",

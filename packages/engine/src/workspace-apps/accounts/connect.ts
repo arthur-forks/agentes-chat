@@ -318,7 +318,13 @@ export async function listAppAccounts(
       mayConnect,
       mayDisconnect: may.disconnect,
       // One that works is another person's to replace, though the reader owns the app.
-      ask: isIts || may.connect ? null : reader.owner?.id === asking.userId ? (found?.by ?? null) : reader.owner,
+      // Nor is one that is signed in to on a page of an app that isn't open to them.
+      ask:
+        isIts || (may.connect && !(one?.auth === "held" && reader.level === null))
+          ? null
+          : reader.owner?.id === asking.userId
+            ? (found?.by ?? null)
+            : reader.owner,
       signIn: one?.signIn
         ? {
             ...signInView(saved, app.id, one.signIn),

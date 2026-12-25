@@ -20828,11 +20828,15 @@
       "workspaceAppAccount": {
         "connected": "Het account {{account}} van de werkruimte-app {{app}} gekoppeld",
         "replaced": "Het account {{account}} van de werkruimte-app {{app}} opnieuw gekoppeld",
-        "disconnected": "Het account {{account}} van de werkruimte-app {{app}} ontkoppeld"
+        "disconnected": "Het account {{account}} van de werkruimte-app {{app}} ontkoppeld",
+        "removed": "Een van de accounts {{account}} van de werkruimte-app {{app}} verwijderd",
+        "retried": "De werkruimte-app {{app}} opnieuw laten weten wat er veranderde aan het account {{account}}",
+        "discarded": "Weggegooid wat de werkruimte-app {{app}} niet kon verwerken van het account {{account}}"
       },
       "workspaceAppOwnAccount": {
         "lent": "De werkruimte-app {{app}} het eigen account {{account}} laten gebruiken tijdens het gebruik van de app",
         "lentAway": "De werkruimte-app {{app}} het eigen account {{account}} laten gebruiken, ook bij afwezigheid",
+        "signedIn": "Aangemeld bij het eigen account {{account}} in de werkruimte-app {{app}}",
         "renewed": "Het eigen account {{account}} van de werkruimte-app {{app}} opnieuw gekoppeld",
         "inUse": "De werkruimte-app {{app}} het eigen account {{account}} alleen laten gebruiken tijdens het gebruik van de app",
         "away": "De werkruimte-app {{app}} het eigen account {{account}} ook bij afwezigheid laten gebruiken",
@@ -28437,6 +28441,10 @@
       "listener_other": "{{count}} Listeners van {{app}} zijn gestopt: {{listener}} eindigde {{times}} keer op rij",
       "listenersMemory": "De Listeners van {{app}} zijn gestopt. De code gebruikte {{times}} keer op rij te veel geheugen.",
       "listenersComputing": "De Listeners van {{app}} zijn gestopt. De code rekende {{times}} keer op rij te lang.",
+      "changes_one": "{{app}} kon {{count}} wijziging van het account {{account}} niet verwerken",
+      "changes_other": "{{app}} kon {{count}} wijzigingen van het account {{account}} niet verwerken",
+      "changesOver_one": "{{count}} wijziging van een account van {{app}} is weggegooid, omdat niemand binnen 30 dagen besliste",
+      "changesOver_other": "{{count}} wijzigingen van accounts van {{app}} zijn weggegooid, omdat niemand binnen 30 dagen besliste",
       "over_one": "{{count}} gestopte uitvoering van {{app}} is geannuleerd, omdat niemand binnen 30 dagen besliste",
       "over_other": "{{count}} gestopte uitvoeringen van {{app}} zijn geannuleerd, omdat niemand binnen 30 dagen besliste"
     },
@@ -28644,7 +28652,8 @@
         "refusedSaid": "De dienst heeft de aanmelding beëindigd: {{said}}",
         "ended": "De aanmelding is verlopen en niets vernieuwt hem.",
         "clientRefused": "De dienst accepteert de Inlogclient niet meer.",
-        "clientGone": "De gebruikte Inlogclient is verwijderd of vervangen."
+        "clientGone": "De gebruikte Inlogclient is verwijderd of vervangen.",
+        "unpaired": "Je hebt je nog niet aangemeld op de pagina van de app."
       },
       "act": {
         "connect": "Koppelen",
@@ -28683,7 +28692,20 @@
       "disconnectingLine": "Wat is ingevuld, wordt verwijderd. {{app}} kan het pas weer gebruiken als iemand het opnieuw koppelt.",
       "asking": "{{app}} {{account}} niet meer laten gebruiken?",
       "askingLine": "De aanroepen stoppen meteen en wat is ingevuld, wordt verwijderd. Om het weer te gebruiken is een nieuwe goedkeuring nodig.",
-      "disconnectingSignIn": "De dienst houdt de gegeven toestemming tot iemand die bij {{host}} verwijdert."
+      "disconnectingSignIn": "De dienst houdt de gegeven toestemming tot iemand die bij {{host}} verwijdert.",
+      "disconnectingHeld": "{{app}} gebruikt het nu niet meer en meldt zich zelf af bij {{hosts}}. Als dat mislukt, kan de aanmelding daar in de lijst blijven staan.",
+      "askingHeld": "{{app}} kan {{hosts}} niet meer bereiken, ook niet om zich af te melden. De aanmelding kan daar dus in de lijst blijven staan. Ontkoppel het account eerst om de app te laten afmelden.",
+      "onPage": "Iemand meldt zich aan op een pagina van de app.",
+      "openPage": "De pagina van de app openen",
+      "many_one": "{{count}} gekoppeld",
+      "many_other": "{{count}} gekoppeld",
+      "manyBroken_one": "{{count}} moet opnieuw gekoppeld worden",
+      "manyBroken_other": "{{count}} moeten opnieuw gekoppeld worden",
+      "seeMany": "Allemaal bekijken",
+      "findMany": "Zoeken op naam",
+      "noneFound": "Geen enkel account heeft die naam.",
+      "noticeMany_one": "{{count}} account van {{app}} moet opnieuw gekoppeld worden",
+      "noticeMany_other": "{{count}} accounts van {{app}} moeten opnieuw gekoppeld worden"
     },
     "lending": {
       "title_one": "{{app}} je account laten gebruiken?",
@@ -29089,6 +29111,10 @@
         "messages": "Antwoorden op zijn posts",
         "skipped_one": "{{count}} overgeslagen",
         "skipped_other": "{{count}} overgeslagen",
+        "changes_one": "De app kon {{count}} wijziging van dit account niet verwerken",
+        "changes_other": "De app kon {{count}} wijzigingen van dit account niet verwerken",
+        "askingChanges": "Weggooien wat er veranderde aan {{account}}?",
+        "askingChangesLine": "De app krijgt het nooit te horen. Als die zich moest afmelden bij de dienst, kan de aanmelding daar in de lijst blijven staan.",
         "more": "De rest verschijnt zodra hierover is beslist."
       },
       "executions": "Uitvoeringen",
@@ -29384,6 +29410,7 @@
       "accountMore": "Hij kan meer doen met het account {{account}}",
       "accountHosts": "De geheimen gaan alleen naar {{hosts}}.",
       "accountMoreHosts": "De geheimen gaan ook naar {{hosts}}.",
+      "accountHeld": "Deze app bewaart zijn eigen aanmelding bij {{hosts}}, en de code kan die lezen.",
       "accountSignIn": "Om het te koppelen, logt iemand in bij {{host}}.",
       "accountScopes": "Daar vraagt de app om {{scopes}}.",
       "accountMoreScopes": "De app vraagt meer bij {{host}}: {{scopes}}.",

@@ -22458,11 +22458,16 @@ export const en = {
         connected: "Connected the account {{account}} of the Workspace app {{app}}",
         replaced: "Connected the account {{account}} of the Workspace app {{app}} again",
         disconnected: "Disconnected the account {{account}} of the Workspace app {{app}}",
+        /** One of many of a kind. */
+        removed: "Removed one of the accounts {{account}} of the Workspace app {{app}}",
+        retried: "Had the Workspace app {{app}} told again what changed in its account {{account}}",
+        discarded: "Discarded what the Workspace app {{app}} couldn't handle of its account {{account}}",
       },
       /** An account of the person's own that a Workspace app uses. "Away": also while they aren't there. */
       workspaceAppOwnAccount: {
         lent: "Let the Workspace app {{app}} use their own account {{account}} while they use it",
         lentAway: "Let the Workspace app {{app}} use their own account {{account}}, also when they're away",
+        signedIn: "Signed in to their own account {{account}} in the Workspace app {{app}}",
         renewed: "Connected their own account {{account}} of the Workspace app {{app}} again",
         inUse: "Let the Workspace app {{app}} use their own account {{account}} only while they use it",
         away: "Let the Workspace app {{app}} use their own account {{account}} also when they're away",
@@ -30935,6 +30940,12 @@ export const en = {
       listenersMemory: "The Listeners of {{app}} are halted. Its code used too much memory {{times}} times in a row.",
       listenersComputing:
         "The Listeners of {{app}} are halted. Its code computed for too long {{times}} times in a row.",
+      /** The app's code failed as it was told an account was connected or disconnected, so it may still be signed in. */
+      changes_one: "{{app}} couldn't handle {{count}} change to the account {{account}}",
+      changes_other: "{{app}} couldn't handle {{count}} changes to the account {{account}}",
+      changesOver_one: "{{count}} change to an account of {{app}} was discarded, for nobody decided on it in 30 days",
+      changesOver_other:
+        "{{count}} changes to accounts of {{app}} were discarded, for nobody decided on them in 30 days",
       over_one: "{{count}} halted execution of {{app}} was cancelled, for nobody decided on it in 30 days",
       over_other: "{{count}} halted executions of {{app}} were cancelled, for nobody decided on them in 30 days",
     },
@@ -31200,6 +31211,8 @@ export const en = {
         ended: "Its sign-in ran out and nothing renews it.",
         clientRefused: "The service doesn't accept the Sign-in client any more.",
         clientGone: "The Sign-in client it used was removed or replaced.",
+        /** The person let the app hold a sign-in of theirs, which is made on a page of the app. */
+        unpaired: "You haven't signed in on the app's page yet.",
       },
       act: { connect: "Connect", reconnect: "Reconnect", replace: "Replace", disconnect: "Disconnect" },
       /** The dialog's title, by what it does. */
@@ -31242,6 +31255,25 @@ export const en = {
       askingLine: "Its calls end at once and what was filled in is deleted. Using it again takes a new approval.",
       /** Of an account someone signs in to at the service. `host`: the service's address, such as login.example.com. */
       disconnectingSignIn: "The service keeps the permission it gave until someone removes it at {{host}}.",
+      /** The same two, of an account the app signs in to by itself: it is the app that signs out, or can't any more. */
+      disconnectingHeld:
+        "{{app}} stops using it now and signs out at {{hosts}} by itself. If that fails, the sign-in may stay listed there.",
+      askingHeld:
+        "{{app}} can't reach {{hosts}} any more, not even to sign out, so its sign-in may stay listed there. Disconnect it first to have the app sign out.",
+      /** Where someone signs in to an account the app holds itself, and the button that opens it. */
+      onPage: "Someone signs in on a page of the app.",
+      openPage: "Open the app's page",
+      /** Many accounts of one kind, such as the team's phones: how many work, how many don't, and their list. */
+      many_one: "{{count}} connected",
+      many_other: "{{count}} connected",
+      manyBroken_one: "{{count}} needs reconnecting",
+      manyBroken_other: "{{count}} need reconnecting",
+      seeMany: "See them",
+      findMany: "Search by name",
+      noneFound: "None has that name.",
+      /** In the inbox. `count`: how many of an app's accounts, `app`: its name. */
+      noticeMany_one: "{{count}} account of {{app}} needs reconnecting",
+      noticeMany_other: "{{count}} accounts of {{app}} need reconnecting",
     },
     /**
      * What a person lends an app of their own: an account of an outside service (such as their mailbox) that they connect
@@ -31756,6 +31788,13 @@ export const en = {
         messages: "Answers to its posts",
         skipped_one: "{{count}} skipped",
         skipped_other: "{{count}} skipped",
+        /** An account was connected or disconnected, and the app's code failed as it was told. */
+        changes_one: "The app couldn't handle {{count}} change to this account",
+        changes_other: "The app couldn't handle {{count}} changes to this account",
+        /** Before those are let go of. */
+        askingChanges: "Discard what changed in {{account}}?",
+        askingChangesLine:
+          "The app is never told. If it was to sign out at the service, the sign-in may stay listed there.",
         more: "The rest shows once these are decided.",
       },
       executions: "Executions",
@@ -32114,6 +32153,8 @@ export const en = {
       accountMore: "It can do more with the account {{account}}",
       accountHosts: "Its secrets go only to {{hosts}}.",
       accountMoreHosts: "Its secrets go to {{hosts}} too.",
+      /** In place of the two above: the app's own code signs in, and nobody keeps the sign-in from it. */
+      accountHeld: "This app holds its own sign-in to {{hosts}}, and its code can read it.",
       /** `fields`: the names of fields of the account. */
       /** Someone connects it by signing in at the service. `scopes`: what is asked there, in the service's own words. */
       accountSignIn: "To connect it, someone signs in at {{host}}.",

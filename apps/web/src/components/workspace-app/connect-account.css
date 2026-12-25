@@ -18,6 +18,14 @@
   font-size: var(--text-sm);
   color: var(--ink-muted);
 }
+/* Many of a kind: their search over their list. */
+.wa-account__many {
+  display: grid;
+  gap: var(--space-4);
+}
+.wa-account__more {
+  margin-top: var(--space-2);
+}
 /* What the app's check or its service answered, in its own words. */
 .wa-account__said {
   display: block;

@@ -29,6 +29,8 @@ export interface FakeAppActivity {
   outside?: string[];
   /** The apps' code kept failing on the answers to its posts: it hears them no more. */
   messages?: Omit<Extract<WorkspaceAppNeed, { kind: "messages" }>, "kind"> | undefined;
+  /** What became of one of its accounts and its code never took. */
+  changes?: Omit<Extract<WorkspaceAppNeed, { kind: "account" }>, "kind"> | undefined;
   /** The apps' own entries of the audit log, the newest first: those about `orders`. */
   audit?: AuditRow[];
 }
@@ -272,8 +274,12 @@ export function createFakeExecutions(
       const starts = startsOf(which);
       const { timed = [], hooks = [], runs = [] } = starts;
       const all = of(app);
-      const { messages } = activity();
-      const needs = [...needsOf(all, starts), ...(messages ? [{ kind: "messages" as const, ...messages }] : [])];
+      const { messages, changes } = activity();
+      const needs = [
+        ...needsOf(all, starts),
+        ...(messages ? [{ kind: "messages" as const, ...messages }] : []),
+        ...(changes ? [{ kind: "account" as const, ...changes }] : []),
+      ];
       const count = (state: WorkspaceAppExecutionState) => all.filter((one) => one.execution.state === state).length;
       return structuredClone({
         app,

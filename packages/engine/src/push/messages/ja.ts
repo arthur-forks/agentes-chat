@@ -90,6 +90,7 @@ export const strings: Partial<PushStrings> = {
   appHaltedTitle: (app, n) => `${app} で停止中の実行 ${n} 件があなたの判断を待っています`,
   appHaltedCallsTitle: (app, webhook, n) =>
     `${app} の ${webhook} で停止中の呼び出し ${n} 件があなたの判断を待っています`,
+  appHaltedChangesTitle: (app, account, n) => `${app} がアカウント ${account} の変更 ${n} 件を処理できませんでした`,
   appWebhookPausedTitle: (webhook, app) => `${app} の Webhook ${webhook} が一時停止されました`,
   appSchedulePausedTitle: (schedule, app) => `${app} のスケジュール ${schedule} が一時停止されました`,
   appListenerHaltedTitle: (app, listener) =>
@@ -101,6 +102,7 @@ export const strings: Partial<PushStrings> = {
   appMessagesPausedTitle: (app) => `${app} は投稿への返信を受け取らなくなりました`,
   appMessagesSkippedTitle: (app, n) => `${app} は投稿への返信 ${n} 件をスキップしました`,
   appAccountTitle: (account, app) => `${app} のアカウント ${account} は再接続が必要です`,
+  appAccountsTitle: (app, n) => `${app} のアカウント ${n} 件は再接続が必要です`,
   appAccountHostTitle: (account, app) =>
     `${app} があなたのアカウント ${account} を新しいアドレスで使う許可を求めています`,
   appAccountNewTitle: (account, app) => `${app} があなたのアカウント ${account} も使うことを求めています`,

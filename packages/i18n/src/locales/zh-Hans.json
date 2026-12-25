@@ -20127,11 +20127,15 @@
       "workspaceAppAccount": {
         "connected": "连接了工作区应用 {{app}} 的账号 {{account}}",
         "replaced": "重新连接了工作区应用 {{app}} 的账号 {{account}}",
-        "disconnected": "断开了工作区应用 {{app}} 的账号 {{account}}"
+        "disconnected": "断开了工作区应用 {{app}} 的账号 {{account}}",
+        "removed": "移除了工作区应用 {{app}} 的其中一个账号 {{account}}",
+        "retried": "让工作区应用 {{app}} 重新收到其账号 {{account}} 的变更",
+        "discarded": "丢弃了工作区应用 {{app}} 未能处理的账号 {{account}} 的变更"
       },
       "workspaceAppOwnAccount": {
         "lent": "允许工作区应用 {{app}} 在本人使用该应用时使用其个人账号 {{account}}",
         "lentAway": "允许工作区应用 {{app}} 使用其个人账号 {{account}}，本人不在时也可以",
+        "signedIn": "在工作区应用 {{app}} 中登录了自己的账号 {{account}}",
         "renewed": "重新连接了工作区应用 {{app}} 的个人账号 {{account}}",
         "inUse": "改为仅在本人使用该应用时，允许工作区应用 {{app}} 使用其个人账号 {{account}}",
         "away": "改为本人不在时，也允许工作区应用 {{app}} 使用其个人账号 {{account}}",
@@ -27610,6 +27614,8 @@
       "listener_other": "{{app}} 的 {{count}} 个 Listener 已停止：{{listener}} 连续结束了 {{times}} 次",
       "listenersMemory": "{{app}} 的 Listener 已停止。它的代码连续 {{times}} 次占用内存过多。",
       "listenersComputing": "{{app}} 的 Listener 已停止。它的代码连续 {{times}} 次计算时间过长。",
+      "changes_other": "{{app}} 未能处理账号 {{account}} 的 {{count}} 项变更",
+      "changesOver_other": "{{app}} 账号的 {{count}} 项变更已丢弃，因为 30 天内没有人做决定",
       "over_other": "{{app}} 的 {{count}} 个已停止的执行已取消，因为 30 天内没有人做决定"
     },
     "notices": {
@@ -27810,7 +27816,8 @@
         "refusedSaid": "该服务结束了登录：{{said}}",
         "ended": "它的登录已过期，并且无法续期。",
         "clientRefused": "该服务不再接受此登录客户端。",
-        "clientGone": "它使用的登录客户端已被移除或替换。"
+        "clientGone": "它使用的登录客户端已被移除或替换。",
+        "unpaired": "你还没有在应用页面上登录。"
       },
       "act": {
         "connect": "连接",
@@ -27849,7 +27856,17 @@
       "disconnectingLine": "填写的内容会被删除，在有人重新连接之前，{{app}} 无法使用它。",
       "asking": "不再让 {{app}} 使用 {{account}}？",
       "askingLine": "它的调用会立即结束，填写的内容会被删除。要再次使用，需要重新批准。",
-      "disconnectingSignIn": "已授予的权限会一直保留在该服务中，直到有人在 {{host}} 将其移除。"
+      "disconnectingSignIn": "已授予的权限会一直保留在该服务中，直到有人在 {{host}} 将其移除。",
+      "disconnectingHeld": "{{app}} 会立即停止使用它，并自行从 {{hosts}} 退出登录。如果失败，该登录可能仍会显示在那里。",
+      "askingHeld": "{{app}} 无法再访问 {{hosts}}，连退出登录也不行，因此该登录可能仍会显示在那里。请先断开连接，让应用退出登录。",
+      "onPage": "需要有人在应用的页面上登录。",
+      "openPage": "打开应用页面",
+      "many_other": "{{count}} 个已连接",
+      "manyBroken_other": "{{count}} 个需要重新连接",
+      "seeMany": "查看全部",
+      "findMany": "按名称搜索",
+      "noneFound": "没有这个名称的账号。",
+      "noticeMany_other": "{{app}} 的 {{count}} 个账号需要重新连接"
     },
     "lending": {
       "title_other": "允许 {{app}} 使用你的账号？",
@@ -28227,6 +28244,9 @@
         "failing": "已暂停，因为一直失败",
         "messages": "对其帖子的回复",
         "skipped_other": "已跳过 {{count}} 条",
+        "changes_other": "应用未能处理此账号的 {{count}} 项变更",
+        "askingChanges": "要丢弃 {{account}} 的变更吗？",
+        "askingChangesLine": "应用将永远不会收到通知。如果它本应从该服务退出登录，该登录可能仍会显示在那里。",
         "more": "处理完这些后会显示其余的。"
       },
       "executions": "执行",
@@ -28507,6 +28527,7 @@
       "accountMore": "它可以用账号 {{account}} 做更多事",
       "accountHosts": "其机密只会发送到 {{hosts}}。",
       "accountMoreHosts": "其机密还会发送到 {{hosts}}。",
+      "accountHeld": "此应用自行保存在 {{hosts}} 的登录，其代码可以读取。",
       "accountSignIn": "要连接它，需要有人在 {{host}} 登录。",
       "accountScopes": "它在那里请求 {{scopes}}。",
       "accountMoreScopes": "它向 {{host}} 请求更多内容：{{scopes}}。",

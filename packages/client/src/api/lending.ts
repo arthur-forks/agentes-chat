@@ -24,6 +24,17 @@ const useMine = (orgId: string, app: string) => {
   };
 };
 
+/** Lets an app hold a sign-in of mine that its own code makes (ADR 0408 §8): what is left is to sign in on its page. */
+export const useHoldAppAccount = (orgId: string, app: string) => {
+  const api = useApi();
+  return useMutation({
+    mutationFn: async ({ account, ...lends }: WorkspaceAppAccountLends & { account: string }) =>
+      (await api.workspaceApps.connectAccount(orgId, app, account, { over: null, lends })).accounts,
+    meta: { silent: true },
+    ...useMine(orgId, app),
+  });
+};
+
 /** Lends an account of mine otherwise: at another level, or to the addresses it goes to by now. */
 export const useLendAppAccount = (orgId: string, app: string) => {
   const api = useApi();

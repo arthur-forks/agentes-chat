@@ -202,7 +202,7 @@ export function fallbackTarget(data: PushOpenData): OpenTarget | null {
     return { to: "/org/$orgId/settings/$section", params: { section: "computers" } };
   if (kind && ROUTINE_TROUBLE.has(kind as NotificationKind)) return { to: "/org/$orgId/routines" };
   if (kind === "workspace_app_account" && data.own && data.workspaceAppId) return lentTarget(data.workspaceAppId);
-  if (kind === "workspace_app_account" && data.appHandle) return appPageTarget(data.appHandle);
+  if (kind === "workspace_app_account" && data.appHandle) return appPageTarget(data.appHandle, data.appRoute);
   // A Workspace app that was paused or passed on (ADR 0401): its page among the workspace's, or their list.
   if (kind && isAppStateNotice(kind)) return appStateTarget(data.workspaceAppId, data, kind);
   // What waited in an app is gone from the inbox: its page still says how that stands.

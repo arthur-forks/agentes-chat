@@ -14,6 +14,7 @@ import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
 import { softBreaks } from "@/lib/soft-breaks";
 import { useToast } from "@/lib/toast";
+import { AccountKeys } from "./AccountKeys";
 import { AskFor } from "./AskFor";
 import { ConnectAccount } from "./ConnectAccount";
 import { SeeAll } from "./manage/SeeAll";
@@ -34,6 +35,7 @@ export function AppAccounts({ access, archived }: { access: WorkspaceAppAccess; 
   const disconnect = useDisconnectAppAccount(org.id, app.id);
   const [all, setAll] = useState(false);
   const [connecting, setConnecting] = useState<string | null>(null);
+  const [listing, setListing] = useState<string | null>(null);
   const [ending, setEnding] = useState<{ account: string; how: "disconnect" | "takeBack" } | null>(null);
   const [request, setRequest] = useState<string | null>(null);
   const failed = (error: unknown) => toast.show(errorText(t, error), "error");
@@ -53,9 +55,10 @@ export function AppAccounts({ access, archived }: { access: WorkspaceAppAccess; 
     );
   const end = ({ account, how }: NonNullable<typeof ending>) => {
     const then = { onSuccess: () => setEnding(null), onError: failed };
-    if (how === "disconnect") disconnect.mutate(account, then);
+    if (how === "disconnect") disconnect.mutate({ account }, then);
     else change.mutate({ accountsOut: [account] }, then);
   };
+  const listed = accounts?.find(({ account, many }) => account === listing && many);
   const title = t("workspaceApps.reach.groups.account");
   const row = (one: AccountRow) => {
     const { account, act, ask, mayDisconnect, missing } = one;
@@ -94,6 +97,11 @@ export function AppAccounts({ access, archived }: { access: WorkspaceAppAccess; 
             {t(`workspaceApps.accounts.act.${act}`)}
           </Button>
         )}
+        {one.lists && (
+          <Button size="sm" aria-label={named(t("workspaceApps.accounts.seeMany"))} onClick={() => setListing(account)}>
+            {t("workspaceApps.accounts.seeMany")}
+          </Button>
+        )}
         {ask && <AskFor ask={ask} size="sm" />}
         {!missing && (
           <MoreMenu label={t("connectors.actionsName", { name: account })}>
@@ -117,6 +125,7 @@ export function AppAccounts({ access, archived }: { access: WorkspaceAppAccess; 
       </Card>
       {folds && <SeeAll count={rows.length} all={all} onChange={setAll} />}
       {connecting && <ConnectAccount app={app} account={connecting} onClose={() => setConnecting(null)} />}
+      {listed && <AccountKeys app={app} account={listed} onClose={() => setListing(null)} />}
       {ending && (
         <TakeBack
           title={t(`workspaceApps.accounts.${ending.how === "disconnect" ? "disconnecting" : "asking"}`, {

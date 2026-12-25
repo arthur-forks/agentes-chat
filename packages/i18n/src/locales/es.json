@@ -21333,11 +21333,15 @@
       "workspaceAppAccount": {
         "connected": "Conectó la cuenta {{account}} de la app del espacio de trabajo {{app}}",
         "replaced": "Volvió a conectar la cuenta {{account}} de la app del espacio de trabajo {{app}}",
-        "disconnected": "Desconectó la cuenta {{account}} de la app del espacio de trabajo {{app}}"
+        "disconnected": "Desconectó la cuenta {{account}} de la app del espacio de trabajo {{app}}",
+        "removed": "Quitó una de las cuentas {{account}} de la app del espacio de trabajo {{app}}",
+        "retried": "Hizo que la app del espacio de trabajo {{app}} recibiera otra vez lo que cambió en su cuenta {{account}}",
+        "discarded": "Descartó lo que la app del espacio de trabajo {{app}} no pudo procesar de su cuenta {{account}}"
       },
       "workspaceAppOwnAccount": {
         "lent": "Permitió que la app del espacio de trabajo {{app}} use su propia cuenta {{account}} mientras usa la app",
         "lentAway": "Permitió que la app del espacio de trabajo {{app}} use su propia cuenta {{account}}, también cuando no está",
+        "signedIn": "Inició sesión en su propia cuenta {{account}} en la app del espacio de trabajo {{app}}",
         "renewed": "Volvió a conectar su propia cuenta {{account}} de la app del espacio de trabajo {{app}}",
         "inUse": "Permitió que la app del espacio de trabajo {{app}} use su propia cuenta {{account}} solo mientras usa la app",
         "away": "Permitió que la app del espacio de trabajo {{app}} use su propia cuenta {{account}} también cuando no está",
@@ -28987,6 +28991,12 @@
       "listener_other": "{{count}} Listeners de {{app}} están detenidos: {{listener}} terminó {{times}} veces seguidas",
       "listenersMemory": "Los Listeners de {{app}} están detenidos. Su código usó demasiada memoria {{times}} veces seguidas.",
       "listenersComputing": "Los Listeners de {{app}} están detenidos. Su código calculó durante demasiado tiempo {{times}} veces seguidas.",
+      "changes_one": "{{app}} no pudo procesar {{count}} cambio en la cuenta {{account}}",
+      "changes_many": "{{app}} no pudo procesar {{count}} cambios en la cuenta {{account}}",
+      "changes_other": "{{app}} no pudo procesar {{count}} cambios en la cuenta {{account}}",
+      "changesOver_one": "Se descartó {{count}} cambio en una cuenta de {{app}} porque nadie decidió en 30 días",
+      "changesOver_many": "Se descartaron {{count}} cambios en cuentas de {{app}} porque nadie decidió en 30 días",
+      "changesOver_other": "Se descartaron {{count}} cambios en cuentas de {{app}} porque nadie decidió en 30 días",
       "over_one": "Se canceló {{count}} ejecución detenida de {{app}} porque nadie decidió en 30 días",
       "over_many": "Se cancelaron {{count}} ejecuciones detenidas de {{app}} porque nadie decidió en 30 días",
       "over_other": "Se cancelaron {{count}} ejecuciones detenidas de {{app}} porque nadie decidió en 30 días"
@@ -29198,7 +29208,8 @@
         "refusedSaid": "El servicio terminó el inicio de sesión: {{said}}",
         "ended": "Su inicio de sesión venció y nada lo renueva.",
         "clientRefused": "El servicio ya no acepta el Cliente de inicio de sesión.",
-        "clientGone": "El Cliente de inicio de sesión que usaba fue eliminado o reemplazado."
+        "clientGone": "El Cliente de inicio de sesión que usaba fue eliminado o reemplazado.",
+        "unpaired": "Todavía no has iniciado sesión en la página de la app."
       },
       "act": {
         "connect": "Conectar",
@@ -29237,7 +29248,23 @@
       "disconnectingLine": "Lo que se rellenó se elimina, y {{app}} no podrá usarla hasta que alguien la vuelva a conectar.",
       "asking": "¿Impedir que {{app}} use {{account}}?",
       "askingLine": "Sus llamadas terminan al instante y lo que se rellenó se elimina. Para volver a usarla hace falta una nueva aprobación.",
-      "disconnectingSignIn": "El servicio mantiene el permiso que dio hasta que alguien lo quite en {{host}}."
+      "disconnectingSignIn": "El servicio mantiene el permiso que dio hasta que alguien lo quite en {{host}}.",
+      "disconnectingHeld": "{{app}} deja de usarla ahora y cierra sesión sola en {{hosts}}. Si eso falla, el inicio de sesión puede seguir apareciendo allí.",
+      "askingHeld": "{{app}} ya no puede llegar a {{hosts}}, ni para cerrar sesión, así que el inicio de sesión puede seguir apareciendo allí. Desconéctala antes para que la app cierre sesión.",
+      "onPage": "Alguien inicia sesión en una página de la app.",
+      "openPage": "Abrir la página de la app",
+      "many_one": "{{count}} conectada",
+      "many_many": "{{count}} conectadas",
+      "many_other": "{{count}} conectadas",
+      "manyBroken_one": "{{count}} por reconectar",
+      "manyBroken_many": "{{count}} por reconectar",
+      "manyBroken_other": "{{count}} por reconectar",
+      "seeMany": "Ver todas",
+      "findMany": "Buscar por nombre",
+      "noneFound": "Ninguna tiene ese nombre.",
+      "noticeMany_one": "Hay que reconectar {{count}} cuenta de {{app}}",
+      "noticeMany_many": "Hay que reconectar {{count}} cuentas de {{app}}",
+      "noticeMany_other": "Hay que reconectar {{count}} cuentas de {{app}}"
     },
     "lending": {
       "title_one": "¿Permitir que {{app}} use tu cuenta?",
@@ -29671,6 +29698,11 @@
         "skipped_one": "{{count}} omitida",
         "skipped_many": "{{count}} omitidas",
         "skipped_other": "{{count}} omitidas",
+        "changes_one": "La app no pudo procesar {{count}} cambio en esta cuenta",
+        "changes_many": "La app no pudo procesar {{count}} cambios en esta cuenta",
+        "changes_other": "La app no pudo procesar {{count}} cambios en esta cuenta",
+        "askingChanges": "¿Descartar lo que cambió en {{account}}?",
+        "askingChangesLine": "La app nunca se entera. Si iba a cerrar sesión en el servicio, el inicio de sesión puede seguir apareciendo allí.",
         "more": "El resto aparece cuando se decidan estas."
       },
       "executions": "Ejecuciones",
@@ -29981,6 +30013,7 @@
       "accountMore": "Puede hacer más con la cuenta {{account}}",
       "accountHosts": "Sus secretos van solo a {{hosts}}.",
       "accountMoreHosts": "Sus secretos van también a {{hosts}}.",
+      "accountHeld": "Esta app mantiene su propio inicio de sesión en {{hosts}}, y su código puede leerlo.",
       "accountSignIn": "Para conectarla, alguien inicia sesión en {{host}}.",
       "accountScopes": "Allí pide {{scopes}}.",
       "accountMoreScopes": "Le pide más a {{host}}: {{scopes}}.",

@@ -89,6 +89,7 @@ export const strings: Partial<PushStrings> = {
   appPassedTitle: (app) => `Теперь за приложение ${app} отвечаете вы`,
   appHaltedTitle: (app, n) => `Вас ждут остановленные выполнения приложения ${app}: ${n}`,
   appHaltedCallsTitle: (app, webhook, n) => `Вас ждут остановленные вызовы ${webhook} приложения ${app}: ${n}`,
+  appHaltedChangesTitle: (app, account, n) => `${app}: необработанные изменения аккаунта ${account}: ${n}`,
   appWebhookPausedTitle: (webhook, app) => `Вебхук ${webhook} приложения ${app} приостановлен`,
   appSchedulePausedTitle: (schedule, app) => `Расписание ${schedule} приложения ${app} приостановлено`,
   appListenerHaltedTitle: (app, listener) =>
@@ -103,6 +104,7 @@ export const strings: Partial<PushStrings> = {
       ? `${app}: пропущен ответ на сообщения приложения`
       : `${app}: пропущено подряд ответов на сообщения приложения: ${n}`,
   appAccountTitle: (account, app) => `Аккаунт ${account} приложения ${app} нужно переподключить`,
+  appAccountsTitle: (app, n) => `Аккаунты приложения ${app}, которые нужно переподключить: ${n}`,
   appAccountHostTitle: (account, app) => `${app} просит использовать ваш аккаунт ${account} по новому адресу`,
   appAccountNewTitle: (account, app) => `${app} просит использовать и ваш аккаунт ${account}`,
   appNoticesWait: (n) => `Вас ждёт: ${n}`,
