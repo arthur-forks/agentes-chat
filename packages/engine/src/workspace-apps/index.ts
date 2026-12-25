@@ -12,6 +12,7 @@ export {
   type AppAccountKeys,
   type AppAccountView,
   answerLending,
+  appAccountOfKey,
   connectAppAccount,
   disconnectAppAccount,
   lendOwnAccount,
@@ -24,6 +25,7 @@ export { checkAppAccounts, sweepAppAccounts } from "./accounts/keep";
 export { type LentApp, listLentApps } from "./accounts/lent";
 export type { AppLendingAsk } from "./accounts/own";
 export { type AppAccounts, accountsAsked, createAppAccounts } from "./accounts/service";
+export { type AddingSeveral, beginSeveral, type SeveralGiven, type SeveralLine } from "./accounts/several";
 export { ACCOUNT_BREAKS, type AccountBreak } from "./accounts/state";
 export * from "./activity";
 export { type AppAgentDeps, createAppAgentToolSource } from "./agent-tools";

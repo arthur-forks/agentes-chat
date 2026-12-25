@@ -490,6 +490,8 @@ const APP_ONLY: Record<string, string> = {
     "who an app is open to is its owner's to ask and take back, and an agent prepares the request with share_app (ADR 0401 §4)",
   "PUT /workspace-apps/:app/accounts/:account":
     "a password or a key a person types, or a Vault item they point at: never an agent's to give (ADR 0408 §7)",
+  "POST /workspace-apps/:app/accounts/:account/several":
+    "a file of passwords goes from a person to the server, and no agent sees it (ADR 0408 §7)",
   "DELETE /workspace-apps/:app/accounts/:account":
     "ending an account is for who connected it and whoever manages the apps, on the app's page (ADR 0408 §7)",
   "POST /workspace-apps/:app/accounts/:account/changes":

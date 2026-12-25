@@ -90,7 +90,7 @@ export const checkAppAccount = (
   run(deps, version, standing, {
     kind: "check",
     name: trying.account,
-    input: null,
+    input: { key: trying.key },
     caller,
     signal,
     readOnly: false,

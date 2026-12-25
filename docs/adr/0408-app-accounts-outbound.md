@@ -166,8 +166,28 @@
   each refusal and each scheme, checked by `openssl` itself; its files are made as it runs) and
   `workspace-app-certificates.test.ts` (calls, redirects, a renegotiation, a WebSocket, signing), and
   `workspace-app-certificates.test.ts` of the server; client, web and phone with the other accounts'.
-- Not written: a Version that declares an account of any other kind (`isServed` in `approved.ts`: `many` with anything but
-  `held()`, or of each person's own) is kept and can't go live; a certificate packed anew for a Visit's browser (§5, ADR 0411);
+- Code of a collection that people fill in (§7): the same rows, each with its `key`. Whatever connects, reads or lets go of one
+  names it (`AccountGiven.key`, `appAccountOfKey` in `connect.ts`), a call opens only the ones it asks for or whose
+  Stand-in it sends (`of` in `service.ts`), and its page is the one of the keys an app holds itself, `AccountKeysPage.tsx` and
+  `AccountKeys.tsx`. "Add several" is `several-csv.ts`, which reads the file, and `several.ts`, which goes through its rows
+  (`beginSeveral`), beside the accounts; the route is `apps/server/src/routes/app/workspace-app-accounts-several.ts`, what the
+  dialog says `packages/client/src/lib/workspace-app-accounts-several.ts`, the dialog `components/workspace-app/AddSeveral.tsx`.
+  Tests: engine `workspace-app-account-keys.test.ts` and `workspace-app-accounts-several.test.ts`, on a real PostgreSQL
+  `app-database/accounts.test.ts`, server and web `workspace-app-accounts-several.test.*`, phone
+  `workspace-app-accounts-many.test.tsx`.
+- As built, of "Add several": the files come in one request, are read in the server's memory and are in no job, store or log,
+  so whoever closes the page stops it, and the dialog says so. It answers a line a row as each is done, with the row, its
+  key and the reason, and never a value. Columns may stand in any order, between commas, semicolons or tabs, in UTF-8 or
+  UTF-16. A file that can be read in two ways is refused whole, before any row is tried: another encoding, an open quote, a
+  column that is unknown, missing or there twice. Two rows of one key are both refused, as nobody can say which was meant,
+  and a cell that looks like a formula is the text it is. Certificates are chosen beside the file, each one by its name: there
+  is no zip and no path. Eight rows are tried at once and kept in the file's order. One whose service didn't answer is tried
+  twice more, and after ten in a row without an answer the rest isn't tried. The same file again goes on where it stopped,
+  since a key the collection has is left as it was. There is no "Connect without the check" for a file. Where the check
+  can't run, as while the app is Paused, a row is kept unchecked as one typed by hand is, and the dialog counts those. A
+  server's process goes through one file of a workspace at a time, and two in all. Each account is an audit entry of its own.
+- Not written: a Version that declares an account of any other kind (`isServed` in `approved.ts`: `many` with `oauth2()`
+  or of each person's own) is kept and can't go live; a certificate packed anew for a Visit's browser (§5, ADR 0411);
   and everything of the other sections. Where
   the decision already names a place: `publicHostAddress` in `packages/engine/src/net-guard.ts`, the envelope encryption in
   `packages/engine/src/crypto.ts`, the Vault's
@@ -584,6 +604,9 @@ Each is a Guard, and ADR 0413 holds the tables and what happens at each.
 | Sockets open | 50 per app, 4 per Listener copy, 200 per workspace |
 | Bytes the relay holds | 128 MiB per workspace, 512 MiB per instance |
 | App accounts | 5,000 per app, 2,000 in one collection |
+| "Add several": its CSV file, all that is sent with it | 4 MiB, 32 MiB |
+| Rows of one file tried at once, rows in a row without an answer until it stops | 8, 10 |
+| Files gone through at once | one of each workspace, 2 in a server's process |
 | A field of an account | 16 KB |
 | A certificate file | 64 KB |
 | Certificate files opened at once, and the time each has | 4, one of each workspace, 10 s |
@@ -643,8 +666,10 @@ messages read nothing, which is why they are counted. Past the sum another works
 and slowed as they did without it. The opener ran as decided, 80 closings of 80 with their own code once the supervisor
 wrote first what came before, and six libraries met a refused call as a failed `fetch`. The 60 s rule let through
 services reading 100 and 64 KiB a second, and closed one reading 4 KiB a second and one that paused for 75 s. The
-connect dialog was drawn with an account of twelve fields and a collection of 38 accounts. "Add several" was not drawn,
-and no page of 2,000 accounts was.
+connect dialog was drawn with an account of twelve fields and a collection of 38 accounts. "Add several" was not drawn
+then. As built, on a real PostgreSQL with a check that answers at once, a file of 1,999 accounts was connected in 23.8 s
+while another person added twenty by hand. With 2,000 in the collection its summary was read in 6 ms, a page of 50 in 9 ms
+and a search in 9 ms.
 
 Not yet measured: any real service, portal or network; arm64; IPv6; a `.pfx` made by Windows, Java's tool or an
 authority's tool; other key sizes and a hardware token; XML that is not already in canonical form; a WebSocket against a

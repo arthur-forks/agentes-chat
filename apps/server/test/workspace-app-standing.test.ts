@@ -21,6 +21,7 @@ export default defineApp({
   accounts: {
     till: account({ scope: "app", hosts: ["api.example.com"], auth: secrets({ key: secret({ label: "Key" }) }) }),
     phones: account({ scope: "app", many: true, hosts: ["api.example.com"], auth: held(), reconnectAt: "/phones", onChange: async () => {} }),
+    doors: account({ scope: "app", many: true, hosts: ["api.example.com"], auth: secrets({ key: secret({ label: "Key" }) }) }),
     mine: account({ scope: "person", hosts: ["api.example.com"], auth: secrets({ key: secret({ label: "Key" }) }) }),
     drive: account({ scope: "app", hosts: ["files.example.com"], auth: oauth2({
       authorizationUrl: "https://login.example.com/authorize", tokenUrl: "https://login.example.com/token", scopes: ["read"] }) }),
@@ -97,6 +98,7 @@ const TABLE: Record<string, Row> = {
   [`GET ${APP}/page/people`]: { ...READ, held: "shut" },
   [`GET ${APP}/accounts`]: READ,
   [`GET ${APP}/accounts/{account}/keys`]: { opens: [{ at: { account: "phones" } }] },
+  [`GET ${APP}/accounts/{account}/key`]: { opens: [{ at: { account: "doors" } }] },
   [`GET ${ORG}/agents/{agentId}/workspace-apps`]: READ,
   [`PUT ${ORG}/agents/{agentId}/workspace-apps/{appId}`]: {
     waits: [{ json: { share: 100 } }, { json: { isOn: true } }],
@@ -158,8 +160,15 @@ const TABLE: Record<string, Row> = {
   [`DELETE ${APP}/page/uploads/{uploadId}`]: { opens: [{}] },
   // Its accounts.
   [`PUT ${APP}/accounts/{account}`]: {
-    waits: [{ json: { over: "$over", fields: { key: { value: "another" } }, unchecked: true } }],
+    waits: [
+      { json: { over: "$over", fields: { key: { value: "another" } }, unchecked: true } },
+      {
+        json: { key: "back", over: null, fields: { key: { value: "a key" } }, unchecked: true },
+        at: { account: "doors" },
+      },
+    ],
   },
+  [`POST ${APP}/accounts/{account}/several`]: { waits: [{ at: { account: "doors" } }] },
   [`POST ${APP}/accounts/{account}/sign-in`]: { waits: [{ json: { over: null }, at: { account: "drive" } }] },
   [`POST ${ORG}/workspace-app-sign-ins/complete`]: { waits: [{ json: { state: "$state", code: "code" } }] },
   [`PUT ${ORG}/workspace-app-sign-in-clients/{id}`]: {
@@ -283,6 +292,7 @@ async function seed(databases: AppDatabases) {
     tool: "list",
     name: "how-to",
     two: "2",
+    doors: "doors",
     drive: "drive",
     mine: "mine",
     phones: "phones",
@@ -329,6 +339,7 @@ async function seed(databases: AppDatabases) {
   const fields = { key: { value: "a key" } };
   const lends = { away: false, hosts: ["api.example.com"] };
   await did("/workspace-apps/shop/accounts/till", { over: null, fields, unchecked: true }, "PUT");
+  await did("/workspace-apps/shop/accounts/doors", { key: "front", over: null, fields, unchecked: true }, "PUT");
   await did("/workspace-apps/shop/accounts/mine", { over: null, fields, unchecked: true, lends }, "PUT");
   await did("/workspace-apps/shop/view", { away: false, history: true }, "PUT");
   at.client = (await accounts()).drive?.signIn?.paste?.workspace.id as string;
@@ -428,13 +439,30 @@ const fill = (value: unknown): unknown =>
 async function attempt(route: string, { json, at: own = {} }: Try) {
   const [method, path] = route.split(" ") as [string, string];
   const url = path.replace(/\{(\w+)\}/g, (_, name) => at[own[name] ?? name] ?? `no-${name}`);
-  const query = path.endsWith("/file") ? "?path=index.ts" : path.endsWith("/picture") ? "?width=960" : "";
-  const answer = path.includes("/parts/")
-    ? await owner(`${base}${url}`, { method, body: uploaded, headers: { "content-type": "application/octet-stream" } })
-    : await owner(`${base}${url}${query}`, {
-        method,
-        ...(method === "GET" || method === "DELETE" ? {} : { json: fill(json ?? {}) as object }),
-      });
+  const query = path.endsWith("/file")
+    ? "?path=index.ts"
+    : path.endsWith("/key")
+      ? "?key=front"
+      : path.endsWith("/picture")
+        ? "?width=960"
+        : "";
+  const several = () => {
+    const body = new FormData();
+    body.set("csv", new File(["key,Key\nback,a key"], "doors.csv"));
+    return body;
+  };
+  const answer = path.endsWith("/several")
+    ? await owner(`${base}${url}`, { method, body: several() })
+    : path.includes("/parts/")
+      ? await owner(`${base}${url}`, {
+          method,
+          body: uploaded,
+          headers: { "content-type": "application/octet-stream" },
+        })
+      : await owner(`${base}${url}${query}`, {
+          method,
+          ...(method === "GET" || method === "DELETE" ? {} : { json: fill(json ?? {}) as object }),
+        });
   const text = await answer.text();
   // The zip is put together after it: also in a workspace that is held or goes.
   if (method === "POST" && path.endsWith("/download")) await t.drain();

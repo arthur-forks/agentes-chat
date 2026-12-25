@@ -36,7 +36,7 @@ The types show the whole product. This server serves a part of it so far:
   declares a new one is kept and waits for that (`outside.md`).
 - It signs in to a service with an account it declares, whose password or key a person fills in, or that a person connects
   by signing in at the service. The code never sees the secret, unless the app has to sign in by itself, as with a phone
-  paired by a code. One is shared by the workspace, or each person's own (`accounts.md`).
+  paired by a code. One is shared by the workspace, or each person's own, or there is one for each client (`accounts.md`).
 - `ctx.notifications` tells people in their inbox what waits on them or what happened (`notifications.md`).
 - An app with tools, an account and no page is a connector to a service that nothing else connects (`connector.md`).
 - An outside service calls the app at an App webhook's address, once a person approved it. The server checks who calls,

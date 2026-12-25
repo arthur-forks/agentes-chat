@@ -202,6 +202,8 @@ export const MULTIPART_PATHS = [
   /\/organizations\/[^/]+\/imports\/files$/,
   /\/organizations\/[^/]+\/channels\/[^/]+\/voice$/,
   /\/feedback\/files$/,
+  // The CSV and certificates that fill a collection of an app's accounts (ADR 0408 §7).
+  /\/organizations\/[^/]+\/workspace-apps\/[^/]+\/accounts\/[^/]+\/several$/,
 ];
 /**
  * One part of a file uploaded in parts (ADR 0328), to the Drive or from an app's File picker (ADR 0415 §5): its bytes as

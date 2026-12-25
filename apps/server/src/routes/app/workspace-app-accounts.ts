@@ -11,6 +11,7 @@ import {
   type AppAccountDeps,
   type AppAccountView,
   answerLending,
+  appAccountOfKey,
   connectAppAccount,
   disconnectAppAccount,
   type LentApp,
@@ -143,13 +144,26 @@ const Account = z
         description:
           "The app's own code signs in, on a page of the app, and keeps and reads the sign-in. `null`: the platform keeps it from the code",
       }),
-    many: z.object({ total: z.number().int(), broken: z.number().int() }).nullable().openapi({
-      description:
-        "A collection, which `…/keys` lists: how many there are, and how many need reconnecting. `null`: it is one account",
-    }),
+    many: z
+      .object({
+        total: z.number().int(),
+        broken: z.number().int(),
+        columns: z.array(z.string()).nullable().openapi({
+          description:
+            "The first line of the CSV file that adds several at once (`…/several`). `null`: I may not, or nobody fills them in",
+        }),
+      })
+      .nullable()
+      .openapi({
+        description:
+          "A collection, which `…/keys` lists: how many there are, and how many need reconnecting. `null`: it is one account",
+      }),
     form: z
       .object({
-        over: z.string().nullable().openapi({ description: "The connection it is now, for `over` as it is filled in" }),
+        over: z.string().nullable().openapi({
+          description:
+            "The connection it is now, for `over` as it is filled in. Of a collection `null`: it is for one more of it",
+        }),
         fields: z.array(
           z.object({
             name: z.string(),
@@ -195,10 +209,11 @@ const Keyed = z
     }).shape,
   })
   .openapi("WorkspaceAppAccountOfKey");
-const keyJson = ({ connectedAt, ...one }: AccountOfKey): z.infer<typeof Keyed> => ({
+const keyJson = <T extends AccountOfKey>({ connectedAt, ...one }: T) => ({
   ...one,
   connectedAt: connectedAt?.toISOString() ?? null,
 });
+const AKey = z.string().min(1).max(APP_ACCOUNT_KEY_CHARS);
 
 const accountJson = ({ connectedAt, own, ...one }: AppAccountView): z.infer<typeof Account> => ({
   ...one,
@@ -277,7 +292,7 @@ export function workspaceAppAccountsRoutes(deps: AppDeps) {
       security,
       summary: "Connect an app's account, or fill it in anew",
       description:
-        "For the app's owner and whoever manages the workspace's apps; one that is connected, for who connected it and the latter; my own (`own`), for me alone. The app's own check runs first with what was filled in: where it doesn't pass, `check` says why and nothing changes. 409 `workspace_app.account_changed` when someone else connected or disconnected it since it was read. An audit entry, without a value. 20 a minute per person.",
+        "For the app's owner and whoever manages the workspace's apps; one that is connected, for who connected it and the latter; my own (`own`), for me alone. The app's own check runs first with what was filled in: where it doesn't pass, `check` says why and nothing changes. 409 `workspace_app.account_changed` when someone else connected or disconnected it since it was read, and `workspace_app.account_key_taken` for one more of a collection under a key it has. An audit entry, without a value. 20 a minute per person.",
       request: {
         params: AccountParams,
         body: {
@@ -285,6 +300,9 @@ export function workspaceAppAccountsRoutes(deps: AppDeps) {
             "application/json": {
               schema: z
                 .object({
+                  key: z.string().max(1000).optional().openapi({
+                    description: "Which of a collection, and there always: the app's own name for the account",
+                  }),
                   over: z.uuid().nullable().openapi({ description: "`form.over`, as it was read" }),
                   fields: z
                     .record(
@@ -362,12 +380,7 @@ export function workspaceAppAccountsRoutes(deps: AppDeps) {
       request: {
         params: AccountParams,
         query: z.object({
-          key: z
-            .string()
-            .min(1)
-            .max(APP_ACCOUNT_KEY_CHARS)
-            .optional()
-            .openapi({ description: "Which of a collection, and there always" }),
+          key: AKey.optional().openapi({ description: "Which of a collection, and there always" }),
         }),
       },
       responses: { 200: json(Accounts), ...errors },
@@ -410,6 +423,27 @@ export function workspaceAppAccountsRoutes(deps: AppDeps) {
       const asking = { ...at, userId: c.get("user").id };
       const { keys, next } = await listAccountKeys(deps.db, asking, account, c.req.valid("query"));
       return c.json({ keys: keys.map(keyJson), next }, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/workspace-apps/{app}/accounts/{account}/key",
+      tags,
+      security,
+      summary: "One account of a collection, to fill it in anew",
+      description: "For whoever looks after the app and who connected it. What it holds is told, never the values.",
+      request: { params: AccountParams, query: z.object({ key: AKey }) },
+      responses: {
+        200: json(Keyed.extend({ form: Account.shape.form }).openapi("WorkspaceAppAccountOfKeyForm")),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { account, ...at } = c.req.valid("param");
+      const asking = { ...at, userId: c.get("user").id };
+      return c.json(keyJson(await appAccountOfKey(deps.db, asking, account, c.req.valid("query").key)), 200);
     },
   );
 

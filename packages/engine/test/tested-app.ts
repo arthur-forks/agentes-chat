@@ -73,7 +73,10 @@ export const everything = ({ fresh = false, more = "" } = {}) => `${PRELUDE.repl
   'language: "en",',
   `language: "en",
   hosts: ["api.example.com"${fresh ? ', "new.example.com"' : ""}],
-  accounts: { shop: keyed("api.example.com")${fresh ? ', bank: keyed("bank.example.com")' : ""} },
+  accounts: {
+    shop: keyed("api.example.com"),
+    shops: account({ scope: "app", many: true, hosts: ["api.example.com"], auth: secrets({ token: secret({ label: "Token" }) }) })${fresh ? ', bank: keyed("bank.example.com")' : ""}
+  },
   needs: {
     desk: need.channel({ label: "The desk", post: true, read: "history" }),
     papers: need.folder({ label: "Papers" }),
@@ -160,6 +163,10 @@ export async function testedApp(
   await connectAppAccount(deps, l.asking, "shop", {
     ...{ over: null, unchecked: true },
     fields: { key: { value: "the key of shop" }, name: { value: "our own name" } },
+  });
+  await connectAppAccount(deps, l.asking, "shops", {
+    ...{ key: "north", over: null },
+    fields: { token: { value: "the token of north" } },
   });
   await f.db.insert(schema.agentScopes).values({ orgId: f.org.id, agentId: f.agent.id, scope: "apps:build" });
   const tools = createAppToolSource({ ...deps, appDatabases: databases, executions: l.executions.deps });

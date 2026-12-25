@@ -38,7 +38,9 @@
   own process, which refuses to send it. Those of accounts (`APP_ACCOUNT*`,
   `APP_SWAPPED_BYTES`, `APP_MASKED_CHARS`, `APP_VAULT_USE_MS`) are held by the build and by
   `packages/engine/src/workspace-apps/accounts/`, the 5,000 connected for one app (`APP_ACCOUNTS_KEPT`), everybody's own among them,
-  with the app's row held, and beside them the 2,000 of one collection (`APP_ACCOUNTS_IN_ONE`) and a key's 200 characters. How
+  with the app's row held, and beside them the 2,000 of one collection (`APP_ACCOUNTS_IN_ONE`) and a key's 200 characters. Those of
+  a file that fills one (`APP_ACCOUNTS_FILE_BYTES`, `APP_ACCOUNTS_SENT_BYTES`, `APP_ACCOUNTS_TRIED_AT_ONCE`,
+  `APP_ACCOUNTS_SILENT`, `APP_ACCOUNT_FILES_AT_ONCE`) are held by `several.ts` there and by its route. How
   many changes of its accounts an app is told of at once (`APP_ACCOUNT_CHANGES_AT_ONCE`) is held by `account-changes/`, with
   the tries that every handler has. Those of a sign-in at a service and of the clients it is made with
   (`APP_SIGN_IN_*`, `APP_REGISTRATIONS_*`, `APP_REGISTERED_MS`, `APP_RENEW_AHEAD_MS`) are held by the build and by
@@ -517,6 +519,11 @@ with a handler of 50 ms and in 17 with one of a second. The other rows are chose
 | App accounts | 5,000 per app, 2,000 in one collection |
 | The key an app gives one of a collection | 200 characters |
 | Accounts of a collection on one page of its list | 50 |
+| A CSV file that fills a collection, with all the certificates sent beside it | 4 MiB, 32 MiB |
+| Rows of it tried at once | 8 |
+| A row whose service doesn't answer is tried again after | 1 s, then 4 s |
+| Rows in a row without an answer until the rest isn't tried | 10 |
+| Such files gone through at once | one of each workspace, 2 in a server's process |
 | Changes of its accounts that one app is told of at once | 10, one at a time for each account |
 | A field of an App account | 16 KB |
 | A certificate file | 64 KB |

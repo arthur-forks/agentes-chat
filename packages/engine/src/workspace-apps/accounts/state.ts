@@ -144,7 +144,7 @@ export async function unconnected(
   const names = Object.keys(declared).filter((name) => declared[name]?.scope === "app");
   if (names.length === 0) return [];
   const working = await db
-    .select({ account: accounts.account })
+    .selectDistinct({ account: accounts.account })
     .from(accounts)
     .where(and(eq(accounts.appId, appId), isNull(accounts.personUserId), isNull(accounts.broken)));
   return names.filter((name) => !working.some(({ account }) => account === name));
