@@ -1,6 +1,7 @@
 /** Pictures, recordings and files in the WhatsApp inbox of `docs/examples/whatsapp-inbox`, and who is told of what waits. */
 import { beforeEach, describe, expect, test } from "bun:test";
 import { join } from "node:path";
+import { createPostgresBlobStore, singleStoreResolver } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
 import {
   changeAppState,
@@ -123,8 +124,12 @@ describe("what people send", () => {
     expect(await list()).toMatchObject({ waiting: 1 });
   });
 
-  test("a file that says it is larger than the server keeps is left where it is, and says why", async () => {
-    await hears(meta.file("video", { type: "video/mp4", body: PDF, size: 99_999_999_999 }));
+  test("a file larger than the server keeps is left where it is, and says why", async () => {
+    // A server without a store for files keeps them in PostgreSQL, and there none over 8 MB.
+    Object.assign(a.deps.blobs, singleStoreResolver(createPostgresBlobStore(a.f.db)));
+    const body = new Uint8Array(8 * 1024 * 1024 + 1);
+    body.set(PDF);
+    await hears(meta.file("document", { type: "application/pdf", body, filename: "plan.pdf" }));
     const { file } = await last();
     expect(file).toMatchObject({ kept: null, again: true, problem: "It is larger than this server keeps for an app" });
     // Trying again by itself would give the same.
