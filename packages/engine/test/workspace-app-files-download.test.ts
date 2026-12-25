@@ -136,8 +136,10 @@ test("folders are found a level at a time, and those under them aren't read", as
 });
 
 test("more files than a page, and one that changes or goes while the zip is written", async () => {
-  await act(`await Promise.all(Array.from({ length: 1100 }, (_, i) =>
-    ctx.files.write("n/" + String(i).padStart(4, "0"), "old")))`);
+  // Over several calls: one has 30 seconds, which a busy computer may take over all of them.
+  for (let from = 0; from < 1100; from += 220)
+    await act(`await Promise.all(Array.from({ length: 220 }, (_, i) =>
+      ctx.files.write("n/" + String(${from} + i).padStart(4, "0"), "old")))`);
   await ask();
   let turned = false;
   reading = async () => {
@@ -152,7 +154,7 @@ test("more files than a page, and one that changes or goes while the zip is writ
   expect([files["n/0005"], files["n/0006"], files["n/1099"], files["n/9999"]]).toEqual(["old", "old", "new", "new"]);
   expect(files["n/1098"]).toBeUndefined();
   expect(Object.keys(files)).toHaveLength(1100);
-}, 60_000);
+}, 120_000);
 
 test("files the storage lost are left out, and it says how many", async () => {
   await act(`await ctx.files.write("a", "x"); await ctx.files.write("b", "x");

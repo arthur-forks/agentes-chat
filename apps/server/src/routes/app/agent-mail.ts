@@ -21,9 +21,9 @@ import {
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiError, errorResponse } from "../../http/errors";
+import { attachmentHeaders } from "../../http/stored-file";
 import {
   type AppDeps,
-  attachmentHeaders,
   body,
   createAppRouter,
   errors,
