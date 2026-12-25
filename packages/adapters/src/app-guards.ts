@@ -428,14 +428,14 @@ export const APP_CHANGE_RETRY_MS = SECOND;
 
 /**
  * An app being deleted (ADR 0414 §6). Its tables go so many at a time, or as many as take so many locks, whichever comes
- * first (ADR 0404 §13): about 10 a table and one more for each default, `NOT NULL` and constraint, of a room of some 6,400
- * on PostgreSQL's defaults that every app shares. Starting values.
+ * first (ADR 0404 §13): 8 a table and more for each thing on it (`deletion/tables.ts`), of a room of some 6,400 on
+ * PostgreSQL's defaults that every app shares. Starting values.
  */
 export const APP_DROP_TABLES = 100;
 export const APP_DROP_LOCKS = 2000;
 /** How long a drop waits for a table that is still read, and how long until it is tried again. Chosen, not yet measured. */
 export const APP_DROP_WAIT_MS = 5 * SECOND;
-/** Rows of it that go in one transaction, and rows whose own go before them. Chosen: 1,000 took a few milliseconds. */
+/** Rows of it that go in one transaction, and rows whose own go before them. In one of 300,000 none took half a second. */
 export const APP_ERASE_ROWS = 1000;
 export const APP_ERASE_PAGE = 500;
 /** What an app's own code has to log out of every service it uses, all its accounts together, before they are dropped. */

@@ -9,19 +9,25 @@ import { type AppDatabaseRecord, dropAppDatabase } from "../database/records";
 import { lockShapes, mayBecome, namesOf, quoted, takeBackupTurn } from "../database/shape";
 import { lockChanges } from "../migrations";
 
-/** What a table costs beside what is counted: its row type, its toast table, and the schema they are in. */
-const LOCKS_OF_A_TABLE = 10;
-
+/**
+ * What dropping a table locks, as PostgreSQL 18 was seen to: itself, its row type, its toast table and the schema, and then so
+ * many for each thing on it. A foreign key is the dearest, at both of its ends.
+ */
+const LOCKS = { table: 8, identity: 2, keyOut: 5, keyIn: 6, view: 4 };
 /** The app's own tables that go next, as many as one transaction may lock. */
 async function nextOf(tx: Transaction, schemaName: string): Promise<string[]> {
   const those = rowsOf<{ name: string; locks: number }>(
     await tx.execute(sql`
-      select c.relname as name, ${LOCKS_OF_A_TABLE}::int
-        + (select count(*) from pg_attrdef d where d.adrelid = c.oid)::int
-        + (select count(*) from pg_attribute a where a.attrelid = c.oid and a.attnum > 0 and a.attnotnull)::int
-        + (select count(*) from pg_constraint k where k.conrelid = c.oid and k.contype <> 'n')::int
-        + (select count(*) from pg_index i where i.indrelid = c.oid)::int
-        + (select count(*) from pg_trigger t where t.tgrelid = c.oid)::int as locks
+      select c.relname as name, (${LOCKS.table}
+        + (select count(*) from pg_attrdef d where d.adrelid = c.oid)
+        + (select count(*) filter (where a.attnotnull) + ${LOCKS.identity} * count(*) filter (where a.attidentity <> '')
+            from pg_attribute a where a.attrelid = c.oid and a.attnum > 0)
+        + (select count(*) from pg_index i where i.indrelid = c.oid)
+        + (select count(*) from pg_constraint k where k.conrelid = c.oid and k.contype not in ('n', 'f'))
+        + ${LOCKS.keyOut} * (select count(*) from pg_constraint k where k.conrelid = c.oid and k.contype = 'f')
+        + ${LOCKS.keyIn} * (select count(*) from pg_constraint k where k.confrelid = c.oid)
+        + ${LOCKS.view} * (select count(distinct v.objid) from pg_depend v
+            where v.refobjid = c.oid and v.refclassid = 'pg_class'::regclass and v.classid = 'pg_rewrite'::regclass))::int as locks
       from pg_class c
       where c.relnamespace = to_regnamespace(${schemaName}) and c.relkind in ('r', 'p') and not c.relispartition
         and pg_get_userbyid(c.relowner) = ${schemaName}
