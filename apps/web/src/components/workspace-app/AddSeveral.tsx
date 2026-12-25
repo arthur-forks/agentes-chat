@@ -59,7 +59,7 @@ export function AddSeveral({
       onOpenChange={(on) => !on && !isGoing && onClose()}
       title={softBreaks(t("workspaceApps.accounts.several.title", { account: account.account }), "._")}
       description={t("workspaceApps.accounts.several.line")}
-      closeLabel={isGoing ? undefined : t("common.close")}
+      closeDisabled={isGoing}
     >
       <DialogBody>
         <FormStack>
@@ -73,7 +73,7 @@ export function AddSeveral({
       </DialogBody>
       {isGoing ? (
         <DialogFooter note={t("workspaceApps.accounts.several.stays")}>
-          <Button onClick={hand.stop}>{t("workspaceApps.listeners.act.stop")}</Button>
+          <Button onClick={hand.stop}>{t("wiki.import.stop")}</Button>
         </DialogFooter>
       ) : soFar ? (
         <DialogFooter>

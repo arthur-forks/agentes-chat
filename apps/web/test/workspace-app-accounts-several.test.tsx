@@ -183,6 +183,7 @@ describe("several from a file", () => {
     const { calls } = await start({ lines: LINES, goes: true });
     expect(dialog().getByText("Fechar esta página interrompe. O que já estiver conectado fica.")).toBeTruthy();
     expect(dialog().getByRole("meter", { name: "Adicionar várias" }).getAttribute("aria-valuetext")).toBe("4 de 5");
+    expect((dialog().getByRole("button", { name: "Fechar" }) as HTMLButtonElement).disabled).toBe(true);
     await act(async () => fireEvent.keyDown(screen().getByRole("dialog"), { key: "Escape" }));
     await settle(3);
     await press("Parar", dialog());
