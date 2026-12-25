@@ -136,11 +136,12 @@ export async function brainApp(sandbox: ReturnType<typeof executionsSandbox>, fi
     },
     /** Everywhere the app's own tables hold these words. */
     async holds(words: string): Promise<string[]> {
-      const { rows: tables } = (await f.pglite?.query<{ schema: string; name: string }>(
+      const tables = await f.pglite?.query<{ schema: string; name: string }>(
         "select schemaname as schema, tablename as name from pg_tables where schemaname ~ '^app_'",
-      )) as { rows: { schema: string; name: string }[] };
+      );
+      if (!tables?.rows.length) throw new Error("The app has no tables to look in.");
       const found: string[] = [];
-      for (const { schema: of, name } of tables) {
+      for (const { schema: of, name } of tables.rows) {
         const held = await f.pglite?.query(`select 1 from ${of}."${name}" t where t::text like $1`, [`%${words}%`]);
         if (held?.rows.length) found.push(name);
       }
