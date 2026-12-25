@@ -43,8 +43,7 @@
   read. A pause for the day's computing is one entry of the workspace's, not each app's, and an entry from before the
   column is in no app's list. §13 is `packages/engine/src/workspace-apps/product-events.ts`: each event is queued with the change it tells of, and
   `app_used` as a page is given, or once the card that stands before it is answered (ADR 0409 §8), with nobody waiting for it. Each entry and event of what isn't
-  written yet comes with it: an
-  App package in and out, the "Apps" switch, Visits and who took control (ADR 0411), a Lent view (ADR 0409 §7), and
+  written yet comes with it: an App package in and out, the "Apps" switch, Visits and who took control (ADR 0411), a Lent view (ADR 0409 §7), and
   `app_created` from a package. A deleted app's entries stay, for `app_id` is no foreign key, and so does what product
   analytics is still to hear of it. Its posts stay with the name it had
   last (§6: table `workspace_app_posts`), and so do their files. A Sign-in
@@ -65,9 +64,9 @@
   `apps/server/test/workspace-app-standing.test.ts` does for a route. Under it people take away and don't add: they may
   pause, archive and narrow the app and take its data out, and what it notified is hidden until it lifts, then back
   with no push. The page of its Versions and their source stay to whoever looks after it, who has the app to put right,
-  and close to who may only have it changed. An archive ends no hold. Once shown it stays shown, and a silent one may be shown later. §11 is
-  `packages/engine/src/operator-reveal-apps.ts` (ADR 0056, addendum of 2026-12-21). Under one
-  the app can still be deleted, without its log-out (§6). The deletion of one app (§6) is
+  and close to who may only have it changed. An archive ends no hold, and a held app can still be deleted, without its
+  log-out (§6). Once shown it stays shown, and a silent one may be shown later. §11 is
+  `packages/engine/src/operator-reveal-apps.ts` (ADR 0056, addendum of 2026-12-21). The deletion of one app (§6) is
   `packages/engine/src/workspace-apps/deletion/`: `deleteWorkspaceApp` marks it in one transaction, from which nobody
   finds it and its handle is free, has the App sandbox end its processes (`AppSandbox.endApp`) and gives its log-out its
   60 s (`log-out.ts`), and the job `workspace_app.delete` takes the rest away step by step (`erase.ts`): its tables
