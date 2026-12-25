@@ -182,7 +182,7 @@ A `PlatformError` is thrown, and `code` says which.
 | `code` | Why | What to do |
 | --- | --- | --- |
 | `not_bound` | nobody approved the browser, or it was taken back | let it through: a person decides |
-| `no_browser` | none was free within 5 minutes, or the computer opens none now. `reason`: `profile_in_use`, `offline`, `computer_paused`, `switched_off`, `old_runner`, or `test` in a test of a Version | let the Step retry, with minutes between |
+| `no_browser` | none was free within 5 minutes, or the computer opens none now. `reason`: `profile_in_use`, `offline`, `computer_paused`, `switched_off` or `old_runner` | let the Step retry, with minutes between |
 | `navigation_stalled` | the page didn't load in 30 seconds. `what` is its address | let the Step retry |
 | `navigation_stalled` with the reason `download`, or `download_failed` | `goto` met a file, or one took too long; the site cut it off | `download` it; let the Step retry |
 | `element_not_found` | it isn't there. `reason`: `hidden`, `covered` by something else, or `no_download`: pressing it sent no file | the page may have changed: read `what`, and mend the app |
@@ -195,7 +195,8 @@ A `PlatformError` is thrown, and `code` says which.
 | `unreachable` with the reason `computer` | the connection dropped while a command ran: it may have been done | look at the page again before doing it twice |
 
 A Step that failed through all its retries halts the execution, and a person sees each command there: its verb, its
-element, how long it took and what failed. What was typed and read isn't shown.
+element, how long it took and what failed. What was typed and read isn't shown. In a test of a Version you also see the page
+it is on, with `look_at_app` and `visit` (`testing.md`): the way to learn why an element isn't found.
 
 ## Limits
 
