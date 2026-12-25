@@ -984,6 +984,8 @@ export async function runAppWorker(o: AppWorkerOptions): Promise<number> {
   void browser.closeAll();
   const visits = new Visits({
     ...{ home: o.dir, log, browsers: browser, ...OUTSIDE },
+    // Root knows the server's address and holds the token.
+    server: { url: "http://supervisor", token: "", fetch: link.fetch },
     onEnd: (visit, reason) => link.visitEnded(visit, reason),
     ...o.visits,
   });

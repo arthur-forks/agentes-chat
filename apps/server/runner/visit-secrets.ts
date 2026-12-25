@@ -39,6 +39,7 @@ export class TypedSecrets {
     if (!pattern || value === null) return value;
     const hide = (text: string) => text.replace(pattern, MASK);
     if (typeof value === "string") return hide(value);
+    if ("file" in value) return { ...value, name: hide(value.name) };
     const rows = value.rows.map(({ text, attributes }) => ({
       text: hide(text),
       attributes: Object.fromEntries(

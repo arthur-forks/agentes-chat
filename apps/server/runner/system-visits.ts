@@ -104,12 +104,32 @@ export class SystemVisits implements VisitsHere {
     if (typeof id !== "string") throw new RunnerError("bad_request", "That isn't a command of a Visit");
     const held = this.live.get(id);
     if (!held?.isUp) return this.ended.expired(id);
+    return this.of(
+      held,
+      () => this.ask(held.app, "visit.do", { visit: id, command }) as Promise<VisitAnswer>,
+      () => this.ended.expired(id),
+    );
+  }
+
+  /** The file goes from the app's worker through root, which alone has the token (`Supervisor`). */
+  async send({ visit: id, file, to }: Asked): Promise<{ sent: boolean }> {
+    const held = typeof id === "string" ? this.live.get(id) : undefined;
+    if (!held?.isUp) return { sent: false };
+    const asked = { visit: id, file, ...(to === undefined ? {} : { to }) };
+    return this.of(
+      held,
+      () => this.ask(held.app, "visit.send", asked) as Promise<{ sent: boolean }>,
+      () => ({ sent: false }),
+    );
+  }
+
+  /** Asks something of an open one, which isn't idle meanwhile. `gone`: its worker ended under it, and its browser with it. */
+  private async of<T>(held: Held, asks: () => Promise<T>, gone: () => T): Promise<T> {
     held.asked++;
     try {
-      return (await this.ask(held.app, "visit.do", { visit: id, command })) as VisitAnswer;
+      return await asks();
     } catch (error) {
-      // Its worker ended under it, and its browser with it.
-      if (!this.live.has(id)) return this.ended.expired(id);
+      if (!this.live.has(held.id)) return gone();
       throw error;
     } finally {
       held.asked--;

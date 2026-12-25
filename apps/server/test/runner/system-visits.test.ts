@@ -12,6 +12,7 @@ import { Supervisor, type WorkerProcess, type WorkerState } from "../../runner/s
 import { SystemVisits } from "../../runner/system-visits";
 import { runAppWorker } from "../../runner/worker";
 import { errorCode, removeDirs, tempDir, waitFor } from "./helpers";
+import { serveFiles } from "./visit-server";
 import { CHROME, canVisit, html, serveSites } from "./visit-sites";
 
 /**
@@ -35,15 +36,22 @@ const sites = canVisit
   ? serveSites({
       "/sign-in": () => new Response("<p>in</p>", { headers: { "set-cookie": "session=yes; Secure; Path=/" } }),
       "/who": (request) => html(`<p>${request.headers.get("cookie") ?? "nobody"}</p><input id="pass">`),
+      "/files": () =>
+        html(`<a href="/invoice">Invoice</a><input id="file" type="file"><p id="has"></p>
+          <script>file.onchange = async () => { has.textContent = file.files[0].name + ": " + (await file.files[0].text()); }</script>`),
+      "/invoice": () =>
+        new Response("Forty lamps", { headers: { "content-disposition": "attachment; filename=may.csv" } }),
+      "/never": () => new Promise<Response>(() => {}),
     })
   : null;
+const server = serveFiles();
 const dirs: string[] = [];
 const ends: (() => Promise<unknown>)[] = [];
 afterEach(async () => {
   for (const end of ends.splice(0)) await end();
   removeDirs(dirs);
 });
-afterAll(() => sites?.stop());
+afterAll(() => Promise.all([sites?.stop(), server.stop()]));
 
 interface Started extends WorkerProcess {
   user: AgentUser;
@@ -115,7 +123,7 @@ function computer({ atOnce = 4, now = Date.now, sweepMs = 60_000, checked }: Set
     return user;
   };
   const supervisor = new Supervisor({
-    ...{ home, token: "agm_x", server: "https://agentes.test", start, log: () => {} },
+    ...{ home, token: "agm_x", server: server.url, start, log: () => {} },
     send: (frame) => up.push(frame) > 0,
     state: () => state,
     user: (agent) => userOf(agent.id),
@@ -219,6 +227,71 @@ describe.skipIf(!canVisit)("Visits where each app is a user of its own", () => {
     });
     expect(seen.join("")).toContain(keyId);
     expect(seen.join("")).not.toContain("correct-horse");
+  });
+
+  test("a file goes through root, which alone has the computer's token, and nothing of it stays", async () => {
+    const { ask, open, homeOf, workersOf } = computer();
+    const { visit, run } = await open();
+    await run({ verb: "goto", url: `${SHOP}/files` });
+    const made = await run({ verb: "download", from: "a", most: 1000 });
+    expect(made).toEqual({ value: { file: expect.any(String), name: "may.csv", size: 11 } });
+    const { file } = (made as { value: { file: string } }).value;
+    const to = server.waits(4);
+    expect(await ask({ op: "visit.send", visit, file, to })).toEqual({ sent: true });
+    expect(String(server.whatCame(to.id))).toBe("Forty lamps");
+    expect(server.partsOf(to.id)).toEqual([4, 4, 3]);
+    const offered = await server.offers("list.txt", new TextEncoder().encode("ten chairs"));
+    expect(await run({ verb: "upload", target: "#file", file: offered })).not.toHaveProperty("refused");
+    await until(async () => {
+      const says = await run({ verb: "text", target: "#has" });
+      return "value" in says && says.value === "list.txt: ten chairs";
+    });
+    expect(server.strangers).toEqual([]);
+    const [worker] = workersOf(APP);
+    const left = readdirSync(homeOf(worker?.user as AgentUser), { recursive: true }).map(String);
+    expect(left.filter((one) => /may\.csv|list\.txt/.test(one) || one.endsWith(file))).toEqual([]);
+  });
+
+  test("root sends and fetches for an app's worker only what the server asked of that worker", async () => {
+    const { ask, open, workersOf } = computer();
+    const [mine, theirs] = [await open(), await open(OTHER)];
+    const worker = workersOf(OTHER)[0] as Started;
+    // Both wait for their pages, with the server's requests in flight.
+    const waits = [mine, theirs].map(({ run }) => run({ verb: "goto", url: `${SHOP}/never` }));
+    const [toMine, toTheirs] = [server.waits(4), server.waits(4)];
+    const offered = await server.offers("list.txt", new TextEncoder().encode("mine"));
+    const asked = [
+      ask({ op: "visit.send", visit: mine.visit, file: crypto.randomUUID(), to: toMine }),
+      ask({ op: "visit.send", visit: theirs.visit, file: crypto.randomUUID(), to: toTheirs }),
+      mine.run({ verb: "upload", target: "#file", file: offered }),
+    ];
+    await Bun.sleep(50);
+    const before = server.asked.length;
+    const heard: string[] = [];
+    (worker.stdin as PassThrough).on("data", (data) => heard.push(String(data)));
+    const says = (uploadId: string, step: string, data = "abcd") => {
+      worker.say({ type: "upload.chunk", uploadId, data: Buffer.from(data).toString("base64") });
+      worker.say({ type: "upload.end", uploadId, contentType: "", name: "", sha256: "", step });
+    };
+    says(toMine.id, "1");
+    says(crypto.randomUUID(), "1");
+    says(toTheirs.id, "../../../pulls");
+    worker.say({ type: "pull.start", pullId: offered.pull });
+    await until(
+      async () =>
+        heard
+          .join("")
+          .split("\n")
+          .filter((line) => /upload\.reply|pull\.end/.test(line)).length === 4,
+    );
+    says(toTheirs.id, "1", "too much for a part");
+    await until(async () => heard.join("").includes("larger than 4 bytes"));
+    expect(server.asked.slice(before)).toEqual([]);
+    says(toTheirs.id, "1");
+    await until(async () => server.asked.length > before);
+    expect(server.asked.slice(before)).toEqual([`PUT /api/machines/visit-files/${toTheirs.id}/parts/1`]);
+    await Promise.all([mine.close(), theirs.close()]);
+    await Promise.allSettled([...waits, ...asked]);
   });
 
   test("agents' browsers go first: a Visit closes for theirs, and none opens where they fill the computer", async () => {

@@ -29,10 +29,10 @@ const KEEPS = { profiles: APP_VISIT_PROFILES, bytes: APP_VISIT_PROFILE_BYTES };
 const inDatabase = (name: string) => ["", "-journal", "-wal", "-shm"].map((end) => name + end);
 /**
  * What isn't kept with a profile: what Chrome can fetch or work out again, by far the most of its bytes, and what it notes
- * for itself of the pages it had open, with their addresses and all that was typed on them.
+ * for itself of the pages it had open, with their addresses, all that was typed on them and the files they were given.
  */
 const NOT_KEPT = [
-  ...["Sessions", "Cache", "Code Cache", "GPUCache", "DawnGraphiteCache", "DawnWebGPUCache"],
+  ...["Sessions", "Cache", "Code Cache", "GPUCache", "DawnGraphiteCache", "DawnWebGPUCache", "blob_storage"],
   ...["History", "Top Sites", "Favicons", "Network Action Predictor", "Web Data"].flatMap(inDatabase),
 ]
   .map((name) => path.join("Default", name))

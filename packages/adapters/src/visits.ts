@@ -4,6 +4,7 @@
  * the server sent, and the server asks it of an app's code first.
  */
 import {
+  APP_FILE_BYTES,
   APP_VISIT_ATTRIBUTES,
   APP_VISIT_ELEMENT_MAX_MS,
   APP_VISIT_SITES,
@@ -28,7 +29,9 @@ export type VisitCommand =
   | { verb: "text"; target: VisitTarget }
   | { verb: "attr"; target: VisitTarget; name: string }
   | { verb: "all"; target: VisitTarget; attributes: string[] }
-  | { verb: "html"; target: VisitTarget };
+  | { verb: "html"; target: VisitTarget }
+  | VisitFileCommand
+  | VisitUploadCommand;
 /**
  * Types a field of an account (ADR 0411 §8), only on a page of `hosts`. The server alone makes one: `box` is the value
  * sealed to the key `visit.key` gave (`visitSecretAad`), and an app's code names the field, never the value.
@@ -40,15 +43,47 @@ export interface VisitSecretCommand {
   keyId: string;
   box: SecretBox;
 }
+/**
+ * Makes a file on the computer (ADR 0411 §11), of `most` bytes: it stays in the Visit's own folder until `visit.send` or
+ * whatever the Visit does next. The server alone makes one, for `most` is what the store takes.
+ */
+export type VisitFileCommand =
+  | { verb: "screenshot" | "pdf"; most: number }
+  /** What a press on `from`, or going to its `url`, has the site send. `timeoutMs`: until it begins to come. */
+  | { verb: "download"; from: VisitTarget | { url: string }; most: number; timeoutMs?: number };
+/** Puts a file of the app's in a field of the page. The server alone makes one: `pull` is good for one fetch by this computer. */
+export interface VisitUploadCommand {
+  verb: "upload";
+  target: VisitTarget;
+  file: { pull: string; name: string; size: number; sha256: string };
+}
 export type VisitVerb = VisitCommand["verb"];
+/** The verbs an app's code never sends as they are: the server makes their commands of what it asked. */
+const OF_SERVER = ["fillSecret", "screenshot", "pdf", "download", "upload"] as const;
+type OfServer = (typeof OF_SERVER)[number];
+export const isOfServer = (command: VisitCommand): command is Extract<VisitCommand, { verb: OfServer }> =>
+  (OF_SERVER as readonly string[]).includes(command.verb);
 
 /** One match of `all`. An attribute it hasn't is null. */
 export interface VisitRow {
   text: string;
   attributes: Record<string, string | null>;
 }
-/** What a command answers: the text or attribute it read, the rows of `all`, null for one that only acts. */
-export type VisitValue = string | null | { rows: VisitRow[]; cut: boolean };
+/** A file that waits in the Visit's folder on its computer. `name`: as the site calls it. */
+export interface VisitFile {
+  file: string;
+  name: string;
+  size: number;
+}
+/** What a command answers: the text or attribute it read, the rows of `all`, the file it made, null for one that only acts. */
+export type VisitValue = string | null | { rows: VisitRow[]; cut: boolean } | VisitFile;
+/** Where `visit.send` sends one: the server's own id for it, and how large each part is but the last. */
+export interface VisitFileTo {
+  id: string;
+  partSize: number;
+}
+/** The path at the server that takes a part of it. Whoever holds the computer's token makes the address, of the id alone. */
+export const visitFilePart = (id: string, number: number) => `/api/machines/visit-files/${id}/parts/${number}`;
 
 /** Why the computer closed a Visit's browser: what `visit_expired` says in its `reason`. */
 export const VISIT_ENDS = ["idle", "time", "commands", "made_way", "browser_gone", "computer_restarted"] as const;
@@ -64,7 +99,8 @@ export interface VisitRefusal {
     | "field_masked"
     | "visit_expired"
     | "invalid_input"
-    | "answer_too_large";
+    | "answer_too_large"
+    | "message_too_large";
   /** The address, the host or the element. */
   what?: string;
   reason?: string;
@@ -112,6 +148,32 @@ const KEY = new RegExp(
 );
 const cuts = (key: string) => key.includes("Shift+") && key.endsWith("Delete");
 
+const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+export const isVisitFileId = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
+const isUpTo = (v: unknown, most: number, least = 0): v is number =>
+  Number.isInteger(v) && Number(v) >= least && Number(v) <= most;
+export function readVisitFileTo(v: unknown): VisitFileTo | null {
+  if (!isRecord(v) || !isVisitFileId(v.id) || !isUpTo(v.partSize, APP_FILE_BYTES, 1)) return null;
+  return { id: v.id, partSize: v.partSize };
+}
+/** A name that is one and leads nowhere, on any computer. */
+const isFileName = (v: unknown): v is string =>
+  typeof v === "string" && /^[^\p{Cc}\p{Cs}/\\:*?"<>|]+$/u.test(v) && !/^\.*$|[. ]$/.test(v) && new Blob([v]).size <= 255;
+
+function readFrom(v: unknown): VisitTarget | { url: string } | null {
+  if (!isRecord(v) || !("url" in v)) return readVisitTarget(v);
+  const url = text(v.url, APP_VISIT_URL_CHARS);
+  return url === null ? null : { url };
+}
+function readFileCommand(v: Record<string, unknown>): VisitFileCommand | null {
+  const { verb, most, timeoutMs } = v;
+  if (!isUpTo(most, APP_FILE_BYTES, 1)) return null;
+  if (verb !== "download") return { verb: verb === "pdf" ? verb : "screenshot", most };
+  const from = readFrom(v.from);
+  if (from === null || (timeoutMs !== undefined && !isUpTo(timeoutMs, APP_VISIT_ELEMENT_MAX_MS))) return null;
+  return { verb, from, most, ...(timeoutMs === undefined ? {} : { timeoutMs }) };
+}
+
 /** The command, made of its known parts alone, or null: it is none. */
 export function readVisitCommand(v: unknown): VisitCommand | null {
   if (!isRecord(v)) return null;
@@ -122,9 +184,16 @@ export function readVisitCommand(v: unknown): VisitCommand | null {
   }
   if (verb === "press")
     return typeof v.key === "string" && KEY.test(v.key) && !cuts(v.key) ? { verb, key: v.key } : null;
+  if (verb === "screenshot" || verb === "pdf" || verb === "download") return readFileCommand(v);
   const target = readVisitTarget(v.target);
   if (target === null) return null;
   switch (verb) {
+    case "upload": {
+      const { pull, name, size, sha256 } = isRecord(v.file) ? v.file : {};
+      const isWhole = isVisitFileId(pull) && isFileName(name) && isUpTo(size, APP_FILE_BYTES);
+      if (!isWhole || typeof sha256 !== "string" || !/^[0-9a-f]{64}$/.test(sha256)) return null;
+      return { verb, target, file: { pull, name, size, sha256 } };
+    }
     case "click":
     case "text":
     case "html":
@@ -145,9 +214,7 @@ export function readVisitCommand(v: unknown): VisitCommand | null {
     case "waitFor": {
       const { timeoutMs } = v;
       if (timeoutMs === undefined) return { verb, target };
-      const fits =
-        Number.isInteger(timeoutMs) && Number(timeoutMs) >= 0 && Number(timeoutMs) <= APP_VISIT_ELEMENT_MAX_MS;
-      return fits ? { verb, target, timeoutMs: Number(timeoutMs) } : null;
+      return isUpTo(timeoutMs, APP_VISIT_ELEMENT_MAX_MS) ? { verb, target, timeoutMs } : null;
     }
     case "attr": {
       const name = readName(v.name);

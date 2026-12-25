@@ -112,7 +112,7 @@ export function pushStep(step: string): { method: "POST" | "PUT"; path: string }
 const mayPass = (status: number) => status === 408 || status === 429 || status >= 500;
 
 /** A file's bytes as its parts ask for them: it is never whole in memory here. */
-const readFrom = (handle: FileHandle) => async (at: number, length: number) => {
+export const readFrom = (handle: FileHandle) => async (at: number, length: number) => {
   const bytes = new Uint8Array(length);
   for (let got = 0; got < length; ) {
     const { bytesRead } = await handle.read(bytes, got, length - got, at + got);
@@ -122,6 +122,42 @@ const readFrom = (handle: FileHandle) => async (at: number, length: number) => {
   return bytes;
 };
 
+/** One request with a piece of a file, asked again where what went wrong may pass. `finishing`: a 409 may too. */
+export async function sendAgain(
+  {
+    fetch: doFetch = (to, init) => fetch(to, init),
+    wait = waitFor,
+    signal,
+  }: Pick<PushOptions, "fetch" | "wait" | "signal">,
+  url: string,
+  { method, body, headers }: { method: string; body: Uint8Array; headers: Record<string, string> },
+  { finishing = false } = {},
+): Promise<Response> {
+  const canceled = () => new RunnerError("internal", "Canceled");
+  for (let tries = 1; ; tries++) {
+    let res: Response | null = null;
+    try {
+      res = await doFetch(url, {
+        ...{ method, headers, body: body as unknown as RequestInit["body"] },
+        signal: AbortSignal.any([AbortSignal.timeout(UPLOAD_TIMEOUT_MS), ...(signal ? [signal] : [])]),
+      });
+    } catch {
+      if (signal?.aborted) throw canceled();
+    }
+    if (res?.ok) return res;
+    // Another request of this upload's is still joining the parts (its answer was lost).
+    const joining = finishing && res?.status === 409;
+    if (tries >= (joining ? FINISH_TRIES : PART_TRIES) || (res && !mayPass(res.status) && !joining)) {
+      const why = res ? await serverMessage(res, `The server refused it (${res.status}). Try again.`) : null;
+      throw new RunnerError("upload_failed", why ?? "The upload stopped. Try again.");
+    }
+    await res?.body?.cancel().catch(() => {});
+    await wait(Math.min(15_000, 1000 * 2 ** (tries - 1)));
+    if (signal?.aborted) throw canceled();
+  }
+}
+const waitFor = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
 /** Sent in parts (ADR 0328), each read as its turn comes and tried again alone. */
 async function pushParts(
   opts: PushOptions,
@@ -129,41 +165,16 @@ async function pushParts(
   file: { name: string; size: number; read: (at: number, length: number) => Promise<Uint8Array> },
 ): Promise<MachineReplies["push"]> {
   const contentType = contentTypeFor(file.name);
-  const doFetch: FetchLike = opts.fetch ?? ((to, init) => fetch(to, init));
-  const wait = opts.wait ?? ((ms: number) => new Promise((done) => setTimeout(done, ms)));
-  const canceled = () => new RunnerError("internal", "Canceled");
-
   async function send(step: string, body: Uint8Array, headers: Record<string, string>) {
     const at = pushStep(step);
     if (!at) throw new RunnerError("internal", "Unknown upload step");
-    for (let tries = 1; ; tries++) {
-      let res: Response | null = null;
-      try {
-        res = await doFetch(`${url}${at.path}`, {
-          method: at.method,
-          body: body as unknown as RequestInit["body"],
-          headers: {
-            authorization: `Bearer ${opts.token}`,
-            "x-agentes-upload-id": opts.uploadId,
-            [PUSH_STEP_HEADER]: step,
-            ...headers,
-          },
-          signal: AbortSignal.any([AbortSignal.timeout(UPLOAD_TIMEOUT_MS), ...(opts.signal ? [opts.signal] : [])]),
-        });
-      } catch {
-        if (opts.signal?.aborted) throw canceled();
-      }
-      if (res?.ok) return res;
-      // Another request of this upload's is still joining the parts (its answer was lost).
-      const finishing = step === "finish" && res?.status === 409;
-      if (tries >= (finishing ? FINISH_TRIES : PART_TRIES) || (res && !mayPass(res.status) && !finishing)) {
-        const why = res ? await serverMessage(res, `The server refused it (${res.status}). Try again.`) : null;
-        throw new RunnerError("upload_failed", why ?? "The upload stopped. Try again.");
-      }
-      await res?.body?.cancel().catch(() => {});
-      await wait(Math.min(15_000, 1000 * 2 ** (tries - 1)));
-      if (opts.signal?.aborted) throw canceled();
-    }
+    const its = {
+      authorization: `Bearer ${opts.token}`,
+      "x-agentes-upload-id": opts.uploadId,
+      [PUSH_STEP_HEADER]: step,
+    };
+    const asked = { method: at.method, body, headers: { ...its, ...headers } };
+    return sendAgain(opts, `${url}${at.path}`, asked, { finishing: step === "finish" });
   }
 
   const start = { name: file.name, size: file.size, contentType };

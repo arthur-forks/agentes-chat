@@ -295,6 +295,7 @@ export const OP_ROUTES: Readonly<Record<MachineOp, "machine" | "agent">> = {
   // Of no agent. Root answers them, and refuses them in system mode until an app has a user of its own.
   "visit.open": "machine",
   "visit.do": "machine",
+  "visit.send": "machine",
   "visit.close": "machine",
   "visit.key": "machine",
   "visit.profiles": "machine",
@@ -2174,6 +2175,8 @@ export function askVisits(visits: VisitsHere, req: VisitRequest) {
       return visits.open(req);
     case "visit.do":
       return visits.do(req);
+    case "visit.send":
+      return visits.send(req);
     case "visit.key":
       return visits.keyFor(req.visit);
     case "visit.close":

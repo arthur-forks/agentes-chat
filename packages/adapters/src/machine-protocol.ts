@@ -1,6 +1,6 @@
 import type { MergeDone } from "./command-policy";
 import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout";
-import type { VisitAnswer, VisitCommand, VisitOpened, VisitProfile } from "./visits";
+import type { VisitAnswer, VisitCommand, VisitFileTo, VisitOpened, VisitProfile } from "./visits";
 /**
  * The wire protocol between our server and the runner on a connected
  * computer (ADR 0025). JSON text frames over one WebSocket the runner opens
@@ -4476,6 +4476,11 @@ export type MachineRequest = (
     }
   /** `VISITS_PROTOCOL`: one command in it. The runner reads it anew (`readVisitCommand`). */
   | { op: "visit.do"; visit: string; command: VisitCommand }
+  /**
+   * `VISITS_PROTOCOL`: sends a file that a command of it made (`VisitFile`) to the server, in parts (`visitFilePart`), and
+   * removes it from the computer. Without `to` it only goes.
+   */
+  | { op: "visit.send"; visit: string; file: string; to?: VisitFileTo }
   /** `VISITS_PROTOCOL`: closes it, whatever it is doing. */
   | { op: "visit.close"; visit: string }
   /** `VISITS_PROTOCOL`: a one-use key for a value that is typed in this Visit (`VisitSecretCommand`). */
@@ -4658,6 +4663,7 @@ export const MACHINE_OPS: readonly MachineOp[] = [
   "browser.profile.delete",
   "visit.open",
   "visit.do",
+  "visit.send",
   "visit.close",
   "visit.key",
   "visit.profiles",
@@ -4848,6 +4854,8 @@ export interface MachineReplies {
   /** `VISITS_PROTOCOL`. */
   "visit.open": VisitOpened;
   "visit.do": VisitAnswer;
+  /** False: the Visit has no such file. */
+  "visit.send": { sent: boolean };
   /** False: there was none. */
   "visit.close": { closed: boolean };
   "visit.key": { vaultKey: { keyId: string; publicKey: string; expiresAt: string } };

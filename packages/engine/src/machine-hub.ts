@@ -1,6 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import {
   ACCOUNTS_PROTOCOL,
+  APP_VISIT_FILE_MS,
   BROWSER_PROTOCOL,
   type BrowserHandoffInfo,
   brainTopic,
@@ -19,6 +20,7 @@ import {
   HELD_TURN_PROTOCOL,
   HELLO_TIMEOUT_MS,
   IPHONE_WIFI_PROTOCOL,
+  isOfServer,
   KEEP_RUNNING_PROTOCOL,
   type KeyWrapper,
   listenResumedTopic,
@@ -642,6 +644,10 @@ export function requestTimeoutMs(request: MachineRequest) {
   // An app's Visit (ADR 0411): the element it waits for has a time of its own.
   if (request.op === "visit.do" && request.command.verb === "waitFor")
     return (request.command.timeoutMs ?? 0) + 120_000;
+  // So has a file, on its way from the site or between the computer and here.
+  if (request.op === "visit.do" && isOfServer(request.command) && request.command.verb !== "fillSecret")
+    return ("timeoutMs" in request.command ? (request.command.timeoutMs ?? 0) : 0) + APP_VISIT_FILE_MS + 120_000;
+  if (request.op === "visit.send") return APP_VISIT_FILE_MS + 30_000;
   return 120_000;
 }
 
@@ -701,6 +707,7 @@ export function isNewWork(request: MachineRequest) {
     case "phone.pair.cancel":
     // A Visit that is open goes on until its Step ends, and closing one is no work (ADR 0411).
     case "visit.do":
+    case "visit.send":
     case "visit.close":
     // Pausing or resuming the computer itself: a resume must reach a paused one.
     case "pause.set":

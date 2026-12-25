@@ -1813,6 +1813,7 @@ export class RunnerDaemon implements RequestObserver {
         ? null
         : new Visits({
             ...{ home, log, browsers: browser, ...OUTSIDE },
+            server: { url: config.server, token: config.token },
           });
     browser.visits = visits;
     // Single-user: every agent works as this runner's own user, so no `uids` and desktop use stays off (ADR 0062

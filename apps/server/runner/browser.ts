@@ -820,7 +820,7 @@ const OLD_START_PAGE_ID = "mbgkclemiokgppkieijlfaoehgdjlhbl";
  * A Preferences file that isn't JSON is Chrome's to deal with, and neither is
  * worth failing a start for.
  */
-export function prepareProfile(profile: string, downloads?: string, lang?: string) {
+export function prepareProfile(profile: string, downloads?: string, lang?: string, { savesPdfs = false } = {}) {
   const file = path.join(profile, "Default", "Preferences");
   try {
     const prefs = existsSync(file) ? readJson<unknown>(file) : {};
@@ -856,6 +856,9 @@ export function prepareProfile(profile: string, downloads?: string, lang?: strin
       const download = isRecord(prefs.download) ? prefs.download : {};
       next.download = { ...download, default_directory: downloads, prompt_for_download: false };
     }
+    // A PDF comes as a download, in place of Chrome's own viewer of it.
+    if (savesPdfs)
+      next.plugins = { ...(isRecord(prefs.plugins) ? prefs.plugins : {}), always_open_pdf_externally: true };
     const extensions = isRecord(prefs.extensions) ? prefs.extensions : null;
     const overrides = isRecord(extensions?.chrome_url_overrides) ? extensions.chrome_url_overrides : null;
     if (extensions && overrides && Array.isArray(overrides.newtab)) {
@@ -4725,7 +4728,7 @@ export class BrowserManager {
     const exe = this.chrome() ?? (await this.installChrome());
     if (!exe) throw new RunnerError("browser_unavailable", CHROME_FAILURES.missing);
     const version = this.diskVersion();
-    prepareProfile(profile);
+    prepareProfile(profile, undefined, undefined, { savesPdfs: true });
     const proxy = egressProxyChromeArgs();
     const args = chromeLaunchArgs(
       ...([version, profile, process.platform, undefined, false, "about:blank", 0] as const),
