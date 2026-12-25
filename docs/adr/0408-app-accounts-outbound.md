@@ -674,7 +674,8 @@ services reading 100 and 64 KiB a second, and closed one reading 4 KiB a second 
 connect dialog was drawn with an account of twelve fields and a collection of 38 accounts. "Add several" was not drawn
 then. As built, on a real PostgreSQL with a check that answers at once, a file of 1,999 accounts was connected in 23.8 s
 while another person added twenty by hand. With 2,000 in the collection its summary was read in 6 ms, a page of 50 in 9 ms
-and a search in 9 ms.
+and a search in 9 ms. In Chrome, against a stand-in server, the page of those 2,000 opened in 1.6 s with the app itself,
+and with all 2,000 rows on it a search left the one looked for in 0.5 s at 1280 px and 0.9 s at 390.
 
 Not yet measured: any real service, portal or network; arm64; IPv6; a `.pfx` made by Windows, Java's tool or an
 authority's tool; other key sizes and a hardware token; XML that is not already in canonical form; a WebSocket against a
