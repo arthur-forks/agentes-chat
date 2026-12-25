@@ -8,6 +8,7 @@ import { bridge, hearErrors } from "@agenteschat/app-kit-runtime/bridge";
 import type { PageHost } from "@agenteschat/app-kit-runtime/host";
 import { KitPage } from "@agenteschat/app-kit-runtime/page";
 import { kitText } from "@agenteschat/app-kit-runtime/text";
+import { Person, PersonPicker, Thing } from "@agenteschat/app-kit-runtime/things";
 import type { AppPageAnswer } from "@agenteschat/client";
 import { AppBridge, type AppBridgeHost } from "@agenteschat/client/lib/workspace-app-bridge";
 import { en } from "@agenteschat/i18n";
@@ -27,7 +28,7 @@ afterEach(async () => {
  * The kit's own end of the Bridge against the host's, with nothing between them but the text they pass: over the phone's
  * web view, the one of the two ways that has no frame.
  */
-function wired(call: AppBridgeHost["call"], page: () => ReactNode) {
+function wired(call: AppBridgeHost["call"], page: () => ReactNode, more: Partial<AppBridgeHost> = {}) {
   const reports: unknown[] = [];
   const told = { route: "/", look: { theme: "light", accent: null }, standing: { state: "live" }, inset: 0 } as const;
   const host = new AppBridge(
@@ -49,7 +50,10 @@ function wired(call: AppBridgeHost["call"], page: () => ReactNode) {
       length: async () => ({ ok: true, value: null }),
       sound: () => {},
       record: async () => null,
+      names: async (things) => ({ ok: true, value: things.map(() => null) }),
+      people: async () => ({ ok: true, value: { people: [], more: false } }),
       report: (error) => void reports.push(error),
+      ...more,
     },
     { ...told, level: "edit" },
     new Set(["list"]),
@@ -221,4 +225,33 @@ test("what can't be sent is refused in the person's words, and its error goes to
   expect(body.getByText("Refused: invalid_input")).toBeTruthy();
   expect(asked).toEqual([]);
   expect(reports).toMatchObject([{ kind: "code", message: expect.stringContaining("BigInt") }]);
+});
+
+test("the ids that a page holds are drawn by the names its host gives, each to its own", async () => {
+  const names: Record<string, string> = { u1: "Bia Lima", c1: "orders" };
+  const Page = () => (
+    <>
+      <Person id="u1" />
+      <Thing kind="channel" id="c9" />
+      <Thing kind="channel" id="c1" />
+      <Person id="u9" />
+      <PersonPicker label="Baker" value={null} onChange={() => {}} />
+    </>
+  );
+  const { body, reports } = wired(async () => ({ ok: true, value: null }), Page, {
+    names: async (things) => ({ ok: true, value: things.map(({ id }) => (names[id] ? { name: names[id] } : null)) }),
+    people: async () => ({ ok: true, value: { people: [{ id: "u1", name: "Bia Lima" }], more: false } }),
+  });
+  await settle(6);
+  expect(body.getAllByRole("button").map((one) => one.textContent)).toEqual([
+    "BLBia Lima",
+    "A channel",
+    "orders",
+    "Someone",
+  ]);
+  await act(async () => void fireEvent.click(body.getByRole("combobox", { name: "Baker" })));
+  await act(async () => void (await Bun.sleep(10)));
+  await settle(6);
+  expect(body.getByRole("option", { name: "Bia Lima" })).toBeTruthy();
+  expect(reports).toEqual([]);
 });

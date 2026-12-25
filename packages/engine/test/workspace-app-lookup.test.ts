@@ -11,7 +11,6 @@ import {
 } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
 import {
-  changeAppAccess,
   changeAppState,
   markThreadConfidential,
   openDm,
@@ -231,10 +230,13 @@ describe("what an app reads, by its id", () => {
     const day = new Date().toISOString().slice(0, 10);
     const spent = { orgId: p.f.org.id, appId: p.a.app.id, need: "drive", day, reads: APP_READS_A_DAY };
     const { workspaceAppReadDays: days } = schema;
-    await p.f.db.insert(days).values(spent).onConflictDoUpdate({
-      target: [days.appId, days.day, days.need],
-      set: { reads: APP_READS_A_DAY },
-    });
+    await p.f.db
+      .insert(days)
+      .values(spent)
+      .onConflictDoUpdate({
+        target: [days.appId, days.day, days.need],
+        set: { reads: APP_READS_A_DAY },
+      });
     expect(await names(p, room)).toEqual([null]);
     await p.f.db.delete(days);
   });
@@ -303,9 +305,9 @@ describe("the people of its audience", () => {
   test("are fifty at most, and the page is told that there are more", async () => {
     const many = [];
     for (let n = 0; n < 51; n++) many.push((await addMember(p.f.db, p.f.org.id, "member", `Quim ${n}`)).id);
-    await p.f.db.insert(schema.workspaceAppAudience).values(
-      many.map((userId) => ({ orgId: p.f.org.id, appId: p.a.app.id, level: "use" as const, userId })) as never,
-    );
+    await p.f.db
+      .insert(schema.workspaceAppAudience)
+      .values(many.map((userId) => ({ orgId: p.f.org.id, appId: p.a.app.id, level: "use" as const, userId })) as never);
     const all = await found("quim");
     expect([all.names.length, all.more]).toEqual([50, true]);
     expect(await found("quim 50")).toEqual({ names: ["Quim 50"], more: false });
@@ -323,12 +325,15 @@ describe("the people of its audience", () => {
   });
 
   test("are shown with the photo they keep here, made small", async () => {
-    const PNG =
-      "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGNoUBAAIgYIBQAVDgLBZdObVwAAAABJRU5ErkJggg==";
+    const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGNoUBAAIgYIBQAVDgLBZdObVwAAAABJRU5ErkJggg==";
     const blobs = await p.a.deps.blobs.forConfig(p.f.org.id, null);
     await setAvatar({ db: p.f.db, blobs }, p.bia, { imageBase64: PNG, contentType: "image/png" });
     const [bia] = await names(p, [{ kind: "person", id: p.bia }], p.bia);
-    expect(Buffer.from(bia?.picture ?? "", "base64").subarray(8, 12).toString()).toBe("WEBP");
+    expect(
+      Buffer.from(bia?.picture ?? "", "base64")
+        .subarray(8, 12)
+        .toString(),
+    ).toBe("WEBP");
     // One kept on another site: the frame reaches none, and the page isn't told where it is.
     await p.f.db
       .update(schema.users)

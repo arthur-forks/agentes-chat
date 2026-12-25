@@ -214,10 +214,12 @@ class AskLine {
     }
   }
   private async run(one: Asked): Promise<void> {
-    const answer = await one.ask().catch((): AppPageAnswer => ({
-      ok: false,
-      error: { code: "unreachable", retryable: true },
-    }));
+    const answer = await one.ask().catch(
+      (): AppPageAnswer => ({
+        ok: false,
+        error: { code: "unreachable", retryable: true },
+      }),
+    );
     if (!answer.ok && answer.error.retryable && one.tries < AGAIN_S.length) {
       const seconds = answer.error.seconds ?? AGAIN_S[one.tries++] ?? 1;
       this.until = Math.max(this.until, Date.now() + seconds * SECOND);
@@ -346,7 +348,8 @@ export class AppBridge {
         const { id, ref } = m;
         if (typeof id !== "number") return;
         const width = m.type === "picture" ? WIDTHS.find((one) => one === m.width) : undefined;
-        if (typeof ref !== "string" || !REF.test(ref) || (m.type === "picture" && !width)) return this.give(id, null);
+        if (typeof ref !== "string" || !REF.test(ref) || (m.type === "picture" && !width))
+          return void this.give(id, null);
         this.asked(this.pictures, id, () => (width ? host.picture(ref, width) : host.length(ref)));
         break;
       }
@@ -392,15 +395,16 @@ export class AppBridge {
   private lookup({ id, things, people }: Record<string, unknown>): void {
     if (typeof id !== "number") return;
     if (typeof people === "string")
-      return this.asked(this.lookups, id, () => this.host.people(people.slice(0, TYPED_CHARS)));
-    if (!Array.isArray(things) || things.length === 0 || things.length > APP_PAGE_NAMES) return this.give(id, null);
+      return void this.asked(this.lookups, id, () => this.host.people(people.slice(0, TYPED_CHARS)));
+    if (!Array.isArray(things) || things.length === 0 || things.length > APP_PAGE_NAMES)
+      return void this.give(id, null);
     // One that names nothing has no name, and doesn't cost the others theirs.
     const its = things.map((thing: { kind?: unknown; id?: unknown } | null): AppPageThing | null => {
       const kind = APP_NAMED.find((one) => one === thing?.kind);
       return kind && typeof thing?.id === "string" && THING.test(thing.id) ? { kind, id: thing.id } : null;
     });
     const real = its.filter((one) => one !== null);
-    if (real.length === 0) return this.give(id, its);
+    if (real.length === 0) return void this.give(id, its);
     this.asked(this.lookups, id, async () => {
       const answer = await this.host.names(real);
       if (!answer.ok) return answer;

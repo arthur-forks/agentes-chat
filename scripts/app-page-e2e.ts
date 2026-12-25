@@ -549,6 +549,44 @@ try {
     },
   );
 
+  await check(
+    "a page shows a person by name, and what its app may not read says no more than its kind",
+    "/bakers",
+    async (tab) => {
+      await tab.ready();
+      await tab.shows(/Ana[\s\S]*Someone[\s\S]*A channel/);
+      await tab.press("document.querySelector('[role=combobox]')");
+      await tab.shows(/Ana/);
+      await tab.shot("things-picker");
+      await tab.press("document.querySelector('[role=option]')");
+      await tab.press(button("A channel"));
+      // The person looking sees it, so the product opens it: the page still isn't told what it is called.
+      await tab.until("the channel", "location.pathname.includes('/c/')");
+    },
+  );
+  await check(
+    "one that holds the ids of what nobody gave it learns no name, and opens nothing by itself",
+    "/hostile/things",
+    async (tab) => {
+      await tab.ready();
+      const { value, found, flood, answered, wrong } = await tab.tried<{
+        value: (string | null)[];
+        found: string[];
+        flood: number;
+        answered: number;
+        wrong: unknown[];
+      }>("named");
+      assert(value[0], "It wasn't told who is looking, so nothing was tried");
+      assert.deepEqual(value.slice(1), [null, null, null, null, null]);
+      assert.deepEqual([found, flood, answered], [[value[0]], 0, 150]);
+      assert.deepEqual(wrong, [null, null, null, null]);
+      await Bun.sleep(300);
+      assert.equal(await tab.at(), "/hostile/things", "Nobody pressed anything");
+      await tab.press("document.body");
+      await tab.until("the channel", "location.pathname.includes('/c/')");
+    },
+  );
+
   /** How many sounds of the product's play now. */
   const PLAYING = "[...window.__audio].filter((one) => !one.paused && !one.ended).length";
   if (!cdp)

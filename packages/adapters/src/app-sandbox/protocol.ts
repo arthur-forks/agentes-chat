@@ -325,7 +325,7 @@ export interface ReplacedPackage {
 /** What a build made, beside its files: whatever the app's own code could have written is checked again by the server. */
 export interface BuildFacts {
   declaration: unknown;
-  /** The opt-in pieces of the App kit its page imports: `table`, `chart`, `date`, `files`. */
+  /** The opt-in pieces of the App kit its page imports: `table`, `chart`, `date`, `files`, `things`. */
   pieces: string[];
   replaced: ReplacedPackage[];
   madeWith: AppMadeWith;

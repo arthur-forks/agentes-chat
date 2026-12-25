@@ -23,8 +23,8 @@ export default function Orders() {
 ```
 
 There is no code here. agentes.chat puts the kit itself in the page's frame, so a page carries its own code alone and
-follows the product's look without a rebuild. A page imports from `react`, `@agenteschat/app-kit` and its four
-pieces (`/table`, `/chart`, `/date`, `/files`), and nothing of `react-dom`.
+follows the product's look without a rebuild. A page imports from `react`, `@agenteschat/app-kit` and its five
+pieces (`/table`, `/chart`, `/date`, `/files`, `/things`), and nothing of `react-dom`.
 
 ## What is promised
 

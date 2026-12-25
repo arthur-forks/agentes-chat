@@ -7,7 +7,7 @@
   chart), ADR 0193 (a workspace's accent), ADR 0122 (the product's languages), ADR 0060 (native mode)
 - Code: the App kit of §5 to §10. What a page is written against is `packages/app-kit` (`@agenteschat/app-kit`, types
   only, MIT), with what it promises in `promised.txt`, compared by `bun run check:app-kit`. What the platform supplies
-  is `packages/app-kit-runtime` (AGPL): the parts in `src/parts`, the four opt-in pieces in `src/pieces`, the hooks in
+  is `packages/app-kit-runtime` (AGPL): the parts in `src/parts`, the five opt-in pieces in `src/pieces`, the hooks in
   `src/hooks.ts`, the kit's words in `src/text.ts`, and one seam to the frame, `PageHost` in `src/host.ts`, which the
   Bridge fills and `testing/fake-host.ts` fills in tests and stories. `scripts/build.ts` writes the kit and cuts its
   stylesheet, and `bun run check:app-kit-weight` holds the budget. Its pictures are `packages/app-kit-runtime/stories`.
@@ -27,11 +27,14 @@
   `apps/mobile/src/features/workspace-apps/AppScreen.tsx` (§11: the keyboard, the strip, back and the bar under a
   dialog are there, what a step back does in `routes.ts` beside it). A page that looks for a way out of the frame, in a real
   browser: `bun run check:app-page` (`scripts/app-page-e2e.ts`).
+  What a page shows by its id (§3, §6): the parts `packages/app-kit-runtime/src/pieces/things.tsx`, over `named.ts`
+  beside the hooks, which asks once for whatever is drawn together. The server's answer is
+  `packages/engine/src/workspace-apps/page-lookup.ts`, over `places/named.ts`, with its routes in
+  `apps/server/src/routes/app/workspace-app-page-lookup.ts`.
 - Not built yet: of §2, everything around the frame but the app's name, its Versions, sharing it, the strip with a Version
   that is ready, what the app asks or that a
   Draft may be shared, the card and the strip of what it asks of the person's own, the line about a new Version, and the notice of why it is Paused, with its button to resume; of §3,
-  `lookup`, `rects`, `marked` and `mark`; the parts for
-  workspace things by id (§6); majors (§9). Of §11, only the feel of the strip along the iPhone's
+  `rects`, `marked` and `mark`; majors (§9). Of §11, only the feel of the strip along the iPhone's
   edge is still to be judged on a real one.
 
 ## Context
@@ -135,7 +138,7 @@ ways, is `{agentes: 1, type, …}`.
 | `call {id, tool, input}`, `watch {id, tool, input}` | `route {path}` |
 | `unwatch {id}` | `theme {theme, accent}` |
 | `go {path}`, `back {fallback}` | `inset {bottom}` |
-| `open {kind, id}`, `lookup {id, …}` | `standing {state, reason}` |
+| `open {kind, id}`, `lookup {id, things \| people}` | `standing {state, reason}` |
 | `dim {on}`, `review {what}` | `level {level}` |
 | `copy {text}`, `connect {account}` | `undim` |
 | `rects`, `marked` (an element's place and text) | `mark {mode \| track \| reveal}` |
@@ -160,6 +163,10 @@ ways, is `{agentes: 1, type, …}`.
   done only within 5 seconds of the person's press in the page: a page by itself takes nobody anywhere and changes
   nothing they copied.
 - **`lookup`** asks the name and picture for an id. The host answers only what the app's Reach covers (ADR 0409).
+  One message asks for up to 50 `things`, each a `kind` and an `id`, and is answered by their names in the same order,
+  `null` for each it can't name, with no reason. Or it holds what a person typed into a `PersonPicker`, `people`, and is
+  answered with up to 50 people of the app's audience, and whether there are more. A picture is a person's photo at 96
+  pixels, as text. An answer of `null` as a whole says that the host could not ask, and the page asks again.
 - **`dim`** says a dialog opened or closed, and **`undim`** says the person cleared it (§8).
 - **`review`** asks the host to open the card on which a person lends the app something. The host draws the card.
   The page learns only that it asked.
@@ -359,7 +366,10 @@ ways, is `{agentes: 1, type, …}`.
 - **Workspace things by id:** `Person` and `PersonPicker`, for the people in the app's audience; and `Thing`, one chip
   for a channel, a file, a wiki page or a task. A page's code can read anything drawn in its frame, so the kit draws
   only what the app could read anyway. A person outside the audience reads "Someone". A thing the app's Reach does not
-  cover reads "A channel", "A file", "A wiki page" or "A task".
+  cover reads "A channel", "A file", "A wiki page" or "A task". Still pressed, it opens for whoever may see it. What
+  counts as covered is what the app could read as this page is drawn: its own places as they are now, and then the view
+  that the person looking lent it, noted among what was read in their name (ADR 0409 §7). A channel it only posts in is
+  not one it reads. While the app is Paused it reads nothing, so things lose their names and people keep theirs.
 - **Durable executions:** `ExecutionChip`, with six states in the product's words and colors (running, sleeping,
   waiting, halted, done, cancelled), and `StepTrack` for the Step it is on. There is no "failed": a failed Step shows
   as Halted. They only draw. A page reads its executions through its app's own tools, and retry and cancel are the
@@ -433,8 +443,8 @@ ways, is `{agentes: 1, type, …}`.
 
 ### 10. Weight
 
-- **A core for every page, and four opt-in pieces.** The chart, the table, the date picker and the parts for files
-  (`/chart`, `/table`, `/date`, `/files`, on the same major) are written into a frame only when the page's build recorded their import.
+- **A core for every page, and five opt-in pieces.** The chart, the table, the date picker, the parts for files and
+  those for people and workspace things (`/chart`, `/table`, `/date`, `/files`, `/things`, on the same major) are written into a frame only when the page's build recorded their import.
 - **A stylesheet of its own,** cut to the App kit's parts.
 - **A budget held by a CI check,** each a starting value: 500 KB of script and 120 KB of styles for the core, and 40
   KB for the inlined font, which sits outside the styles' budget. One page's own script has a Guard of its own (ADR
@@ -452,16 +462,16 @@ What was weighed, minified, with the core as it was drawn (not the whole list of
 | The font, written in (Latin) | 38,649 | 29,144 |
 | The table, opt-in: script and styles | 4,044 and 6,392 | 1,915 and 1,202 |
 
-What the kit weighs as built (2026-12-24), with every part of §6 but those for workspace things by id,
-and with the Bridge's page side:
+What the kit weighs as built (2026-12-25), with every part of §6 and the Bridge's page side:
 
 | Piece | Script | Styles |
 | --- | ---: | ---: |
-| The core | 499,338 | 117,993 |
-| `/table` | 8,655 | 7,005 |
-| `/chart` | 59,748 | 16,042 |
-| `/date` | 7,477 | 2,210 |
-| `/files` | 9,378 | 3,724 |
+| The core | 499,507 | 118,353 |
+| `/table` | 8,671 | 7,005 |
+| `/chart` | 59,764 | 16,147 |
+| `/date` | 7,493 | 2,210 |
+| `/files` | 9,388 | 3,724 |
+| `/things` | 6,582 | 5,364 |
 
 The font is 38,496. So the core's script has under 1 KB left: what comes next has to cut something first. The heaviest are `react-dom` (207 KB), the icons (over 22 KB) and Radix's select (18 KB).
 
@@ -558,7 +568,7 @@ product's viewer and sounds worked, and §11 says what the keyboard, the insets 
 came about a second after the screen mounted, nearly all of it the web view starting, and 0.1 s after the page's first
 script.
 
-Not yet measured. The workspace things weigh nothing yet in §10. The emulator ran on
+Not yet measured. The emulator ran on
 a desktop's processor, so its times are a floor and not a phone's. Nothing was run on a real iPhone: how the strip feels
 under a thumb, a press on what lies under it, a third-party keyboard, VoiceOver, larger text and any size but one are
 open. Android's predictive back animation, which the phone app's config turns off, and a bar with buttons while it is
@@ -614,7 +624,7 @@ and the breakpoints are chosen values that no real app has met.
 
 ## Not decided here
 
-- The exact fields of `lookup`, `rects` and `marked`. The wire is promised to nobody, so they are fixed when the Bridge is built.
+- The exact fields of `rects` and `marked`. The wire is promised to nobody, so they are fixed when the Bridge is built.
 - The phone's form of the test switches and of marking an element (ADR 0412). Marking an element of an agent's page
   on the phone is itself still to come (ADR 0208).
 - The words of the panel for a kit that is no longer served, and of what a page shows while its app is updating.
