@@ -181,6 +181,7 @@ export const BUILTIN_TOOLS: Record<string, string[]> = {
     "change_app",
     "fetch_app",
     "submit_app",
+    "import_app",
     "publish_app",
     "share_app",
     "test_app",
@@ -368,6 +369,10 @@ export const BUILTIN_TOOL_INFO: Record<string, { label: string; description: str
   submit_app: {
     label: "Send in an app's code from its computer",
     description: "Builds what the agent changed in that folder. The rest is as when it changes an app.",
+  },
+  import_app: {
+    label: "Bring a Workspace app in from a file",
+    description: "Builds an App package sent in the conversation, as a Draft of the person who asked.",
   },
   publish_app: {
     label: "Make a Workspace app's Version live",

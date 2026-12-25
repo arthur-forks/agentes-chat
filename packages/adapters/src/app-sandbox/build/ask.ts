@@ -13,6 +13,8 @@ export interface AppBuild {
   appId: string;
   /** A rebuild the platform begins by itself: its computing isn't the app's (ADR 0413 §2). */
   byPlatform?: boolean;
+  /** There is no such app yet, and there may never be one: an App package that somebody brings in (ADR 0403 §11). */
+  isUnmade?: true;
   files: readonly AppSourceFile[];
   /** Gives the build up: `build` throws the signal's reason. */
   signal?: AbortSignal;

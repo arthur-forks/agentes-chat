@@ -3,7 +3,7 @@
  * only its owner can use, and its owner is always a person.
  */
 import { APP_DRAFTS, APP_NAME_CHARS, type AppSourceFile, type PubSub } from "@agenteschat/adapters";
-import { and, type Database, desc, type Executor, eq, isNull, schema } from "@agenteschat/db";
+import { and, type Database, desc, type Executor, eq, isNull, schema, type Transaction } from "@agenteschat/db";
 import { recordAudit } from "../audit";
 import { toolPrefixOfConnection } from "../connectors/connections";
 import { activeConnection } from "../connectors/transport";
@@ -99,6 +99,10 @@ async function takenHandles(db: Executor, orgId: string): Promise<(handle: strin
     apps.has(handle) || isReservedHandle(handle) || prefixes.some((prefix) => handleStarts(handle, prefix));
 }
 
+/** What `newApp` would call an app by that name now. */
+export const proposedHandle = async (db: Executor, orgId: string, name: string): Promise<string> =>
+  firstFree(handleFrom(name), await takenHandles(db, orgId));
+
 /** The first free handle for a name: `orders`, `orders-2`…, and `report-app` for a word that names other tools. */
 function firstFree(from: string, taken: (handle: string) => boolean): string {
   const ending = (end: string) => `${cutHandle(from, APP_HANDLE_CHARS - end.length)}${end}`;
@@ -129,26 +133,39 @@ export async function requireAppRoom(
   orgId: string,
   app: { id: string | null; ownerUserId: string | null },
 ): Promise<void> {
+  const { refusal, isLast } = await appRoom(tx, orgId, app);
+  if (refusal) throw refusal;
+  if (isLast) await feedOrgLimit(tx, orgId, "apps");
+}
+/** Why there is none, or null: `requireAppRoom` for whoever only looks. `isLast`: with this one the workspace is full. */
+export async function appRoom(
+  tx: Executor,
+  orgId: string,
+  app: { id: string | null; ownerUserId: string | null },
+): Promise<{ refusal: ConflictError | null; isLast: boolean }> {
   const [org] = await tx
     .select({ limit: organizations.limitApps })
     .from(organizations)
     .where(eq(organizations.id, orgId));
   const limit = org?.limit ?? null;
   const apps = limit === null ? 0 : await countedApps(tx, orgId);
-  if (limit !== null && apps >= limit)
-    throw new ConflictError(
+  if (limit !== null && apps >= limit) {
+    const refusal = new ConflictError(
       `This workspace has ${apps} of ${limit} apps. Archive or delete one to make another. Nothing was changed.`,
       "workspace_app.apps_limit",
       { count: apps, limit },
     );
-  if (limit !== null && apps + 1 === limit) await feedOrgLimit(tx, orgId, "apps");
-  if (!app.ownerUserId || (app.id && !(await isDraft(tx, { id: app.id, orgId })))) return;
-  if ((await tx.$count(workspaceApps, draftsOf(orgId, app.ownerUserId))) >= APP_DRAFTS)
-    throw new ConflictError(
-      `This person has ${APP_DRAFTS} Drafts, the most one person may have. Nothing was changed.`,
-      "workspace_app.drafts_limit",
-      { max: APP_DRAFTS },
-    );
+    return { refusal, isLast: false };
+  }
+  const isLast = limit !== null && apps + 1 === limit;
+  if (!app.ownerUserId || (app.id && !(await isDraft(tx, { id: app.id, orgId })))) return { refusal: null, isLast };
+  if ((await tx.$count(workspaceApps, draftsOf(orgId, app.ownerUserId))) < APP_DRAFTS) return { refusal: null, isLast };
+  const refusal = new ConflictError(
+    `This person has ${APP_DRAFTS} Drafts, the most one person may have. Nothing was changed.`,
+    "workspace_app.drafts_limit",
+    { max: APP_DRAFTS },
+  );
+  return { refusal, isLast: false };
 }
 
 /** Why the person may not own a new app, or null: a member who holds `build_apps`, and no outside collaborator, may. */
@@ -166,11 +183,46 @@ export async function appAskerRefusal(db: Executor, orgId: string, userId: strin
     : null;
 }
 
-/** Makes an empty Draft, `ownerUserId`'s own. A handle that isn't asked for comes from the name. */
-export async function createWorkspaceApp(
-  db: Database,
-  ask: { orgId: string; ownerUserId: string; agentId: string; name: string; handle?: string },
-): Promise<WorkspaceApp> {
+/** An app on its way into the workspace. A handle that isn't asked for comes from the name. */
+interface NewApp {
+  orgId: string;
+  ownerUserId: string;
+  /** Null: a person brings it themselves, from an App package. */
+  agentId: string | null;
+  name: string;
+  handle?: string;
+  /** Of one that comes from an App package: its id, taken before it is built, and which app it is a copy of. */
+  packaged?: { id: string; originId: string };
+}
+
+/** Puts an empty Draft in the workspace, `ownerUserId`'s own. The caller writes down in the audit log how it came to be. */
+export async function newApp(tx: Transaction, ask: NewApp): Promise<WorkspaceApp> {
+  const { orgId, ownerUserId, agentId, name, packaged } = ask;
+  // One at a time in a workspace, so that two asked for at once are counted and named one after the other.
+  await lockHandles(tx, orgId);
+  await requireAppRoom(tx, orgId, { id: null, ownerUserId });
+  // Held against their leaving: one who left meanwhile owns nothing, and one who leaves next hands this on too.
+  const [member] = await tx
+    .select({ id: organizationMembers.userId })
+    .from(organizationMembers)
+    .where(and(eq(organizationMembers.orgId, orgId), eq(organizationMembers.userId, ownerUserId)))
+    .for("key share");
+  if (!member) throw new ForbiddenError("You are not a member of this organization");
+  const taken = await takenHandles(tx, orgId);
+  const handle = ask.handle === undefined ? firstFree(handleFrom(name), taken) : checkHandle(ask.handle);
+  if (ask.handle !== undefined && taken(handle)) throw handleTaken(handle);
+  const [row] = await tx
+    .insert(workspaceApps)
+    .values({ orgId, handle, name, ownerUserId, builderAgentId: agentId, ...packaged })
+    .returning();
+  const app = appOf(row as typeof workspaceApps.$inferSelect);
+  await trackCreated(tx, app, ownerUserId, packaged ? "package" : "agent");
+  await feedCreated(tx, app, ownerUserId, agentId);
+  return app;
+}
+
+/** Makes an empty Draft, `ownerUserId`'s own, by an agent's hand. */
+export async function createWorkspaceApp(db: Database, ask: NewApp & { agentId: string }): Promise<WorkspaceApp> {
   const { orgId, ownerUserId, agentId } = ask;
   const name = ask.name.replace(/\s+/g, " ").trim();
   if (!name || name.length > APP_NAME_CHARS)
@@ -181,34 +233,15 @@ export async function createWorkspaceApp(
   const refusal = await appAskerRefusal(db, orgId, ownerUserId);
   if (refusal) throw refusal;
   return db.transaction(async (tx) => {
-    // One at a time in a workspace, so that two asked for at once are counted and named one after the other.
-    await lockHandles(tx, orgId);
-    await requireAppRoom(tx, orgId, { id: null, ownerUserId });
-    // Held against their leaving: one who left meanwhile owns nothing, and one who leaves next hands this on too.
-    const [member] = await tx
-      .select({ id: organizationMembers.userId })
-      .from(organizationMembers)
-      .where(and(eq(organizationMembers.orgId, orgId), eq(organizationMembers.userId, ownerUserId)))
-      .for("key share");
-    if (!member) throw new ForbiddenError("You are not a member of this organization");
-    const taken = await takenHandles(tx, orgId);
-    const handle = ask.handle === undefined ? firstFree(handleFrom(name), taken) : checkHandle(ask.handle);
-    if (ask.handle !== undefined && taken(handle)) throw handleTaken(handle);
-    const [row] = await tx
-      .insert(workspaceApps)
-      .values({ orgId, handle, name, ownerUserId, builderAgentId: agentId })
-      .returning();
-    const app = appOf(row as typeof workspaceApps.$inferSelect);
+    const app = await newApp(tx, { ...ask, name });
     await recordAudit(tx, {
       orgId,
       actor: { type: "agent", id: agentId },
       onBehalfOfUserId: ownerUserId,
       action: "workspace_app.created",
       target: { type: "workspace_app", id: app.id },
-      details: { app: name, handle },
+      details: { app: name, handle: app.handle },
     });
-    await trackCreated(tx, app, ownerUserId);
-    await feedCreated(tx, app, ownerUserId, agentId);
     return app;
   });
 }

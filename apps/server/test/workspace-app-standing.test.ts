@@ -9,6 +9,7 @@ import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
 import { eq, schema } from "@agenteschat/db";
 import { type AppDatabases, setAppHold, setOrgStanding, submitAppVersion } from "@agenteschat/engine";
 import { source } from "../../../packages/adapters/test/app-build-contract";
+import { packed } from "../../../packages/engine/test/app-package";
 import { fakeAppDatabases } from "./fake-app-databases";
 import { type Browser, browser, createTestServer, seedOrg, signUp, type TestServer } from "./harness";
 
@@ -52,6 +53,8 @@ export default defineApp({
 interface Try {
   json?: object;
   at?: Record<string, string>;
+  /** Sent as a form, with an App package as its file. */
+  packaged?: true;
 }
 interface Row {
   /** What goes on under a hold. */
@@ -127,6 +130,7 @@ const TABLE: Record<string, Row> = {
   [`GET ${APP}/versions`]: READ,
   [`GET ${APP}/versions/{version}`]: READ,
   [`GET ${APP}/versions/{version}/file`]: READ,
+  [`GET ${APP}/versions/{version}/package`]: READ,
   [`GET ${APP}/webhooks/{webhook}`]: READ,
   [`GET ${APP}/webhooks/{webhook}/calls`]: READ,
   [`GET ${APP}/webhooks/{webhook}/address`]: READ,
@@ -229,6 +233,9 @@ const TABLE: Record<string, Row> = {
     ],
     opens: [{ json: { kind: "read", offered: true, approval: "ask" } }, { json: { kind: "read", offered: false } }],
   },
+  // One brought in from a file.
+  [`POST ${ORG}/workspace-app-packages/look`]: { waits: [{ packaged: true }], held: "not_its" },
+  [`POST ${ORG}/workspace-app-packages`]: { waits: [{ packaged: true }], held: "not_its" },
   // Its Versions, and what it does by itself.
   [`POST ${APP}/versions/{version}/live`]: { waits: [{ json: { live: 1 }, at: { version: "two" } }] },
   [`POST ${APP}/versions/{version}/test`]: { waits: [{ json: {}, at: { version: "two" } }] },
@@ -447,7 +454,7 @@ const base = "/api/app";
 const fill = (value: unknown): unknown =>
   JSON.parse(JSON.stringify(value), (_, one) => (typeof one === "string" && one[0] === "$" ? at[one.slice(1)] : one));
 /** Tries one: its status and what it was refused with. */
-async function attempt(route: string, { json, at: own = {} }: Try) {
+async function attempt(route: string, { json, at: own = {}, packaged }: Try) {
   const [method, path] = route.split(" ") as [string, string];
   const url = path.replace(/\{(\w+)\}/g, (_, name) => at[own[name] ?? name] ?? `no-${name}`);
   const query = path.endsWith("/file")
@@ -457,23 +464,22 @@ async function attempt(route: string, { json, at: own = {} }: Try) {
       : path.endsWith("/picture")
         ? "?width=960"
         : "";
-  const several = () => {
-    const body = new FormData();
-    body.set("csv", new File(["key,Key\nback,a key"], "doors.csv"));
-    return body;
-  };
-  const answer = path.endsWith("/several")
-    ? await owner(`${base}${url}`, { method, body: several() })
-    : path.includes("/parts/")
-      ? await owner(`${base}${url}`, {
-          method,
-          body: uploaded,
-          headers: { "content-type": "application/octet-stream" },
-        })
-      : await owner(`${base}${url}${query}`, {
-          method,
-          ...(method === "GET" || method === "DELETE" ? {} : { json: fill(json ?? {}) as object }),
-        });
+  const sent = new FormData();
+  if (packaged) sent.set("file", new File([packed()], "shop.zip"));
+  if (path.endsWith("/several")) sent.set("csv", new File(["key,Key\nback,a key"], "doors.csv"));
+  const answer =
+    [...sent.keys()].length > 0
+      ? await owner(`${base}${url}`, { method, body: sent })
+      : path.includes("/parts/")
+        ? await owner(`${base}${url}`, {
+            method,
+            body: uploaded,
+            headers: { "content-type": "application/octet-stream" },
+          })
+        : await owner(`${base}${url}${query}`, {
+            method,
+            ...(method === "GET" || method === "DELETE" ? {} : { json: fill(json ?? {}) as object }),
+          });
   const text = await answer.text();
   // The zip is put together after it: also in a workspace that is held or goes.
   if (method === "POST" && path.endsWith("/download")) await t.drain();

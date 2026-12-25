@@ -31,6 +31,7 @@ import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { usePageTitle } from "@/lib/page-title";
 import { softBreaks } from "@/lib/soft-breaks";
+import { ExportPackage } from "../dialogs";
 import { GoLive } from "./GoLive";
 import { VersionChip, VersionParts } from "./VersionParts";
 
@@ -50,6 +51,7 @@ export function AppVersionPage({ app, number, against }: Shown) {
   const { org } = useOrg();
   const { data: version, error, refetch } = useWorkspaceAppVersion(org.id, app, number, { against });
   const [going, setGoing] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const title = t("workspaceApps.versions.one", { version: number });
   usePageTitle([title, version?.app.name]);
   const back = (
@@ -82,8 +84,13 @@ export function AppVersionPage({ app, number, against }: Shown) {
         count={<VersionChip state={state} />}
         meta={[versionBy(t, version.version), relativeTime(t, i18n.language, createdAt)].filter(Boolean).join(" · ")}
         actions={
-          (label || version.tries) && (
+          (label || version.tries || version.manages) && (
             <>
+              {version.manages && (
+                <Button icon="download" onClick={() => setExporting(true)}>
+                  {t("workspaceApps.package.export")}
+                </Button>
+              )}
               {version.tries && (
                 <Button asChild>
                   <Link
@@ -111,6 +118,7 @@ export function AppVersionPage({ app, number, against }: Shown) {
         <Source version={version} against={against} />
       </div>
       {going && <GoLive app={app} version={number} here onClose={() => setGoing(false)} />}
+      {exporting && <ExportPackage app={version.app} version={number} onClose={() => setExporting(false)} />}
     </div>
   );
 }

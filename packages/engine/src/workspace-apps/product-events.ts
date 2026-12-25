@@ -58,12 +58,12 @@ const isFirstUsed = (app: AppRef, day: string) => async (db: Executor) =>
       .limit(1),
   );
 
-export const trackCreated = (tx: Executor, app: AppRef, userId: string) =>
+export const trackCreated = (tx: Executor, app: AppRef, userId: string, from: "agent" | "package") =>
   productEvent(tx, {
     orgId: app.orgId,
     userId,
     event: "app_created",
-    props: { app: app.id, from: "agent" },
+    props: { app: app.id, from },
     first: { event: "first_app_created", is: isFirstApp(app) },
   });
 

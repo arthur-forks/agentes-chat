@@ -1048,6 +1048,7 @@ CREATE TABLE "workspace_apps" (
 	"listeners_halted_at" timestamp with time zone,
 	"resumed_at" timestamp with time zone,
 	"owner_left_at" timestamp with time zone,
+	"origin_id" uuid DEFAULT gen_random_uuid() NOT NULL,
 	"archived_at" timestamp with time zone,
 	"archived_by_user_id" text,
 	"operator_hold_at" timestamp with time zone,

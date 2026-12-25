@@ -353,6 +353,7 @@ test("building Workspace apps is given by its own row, which only a server that 
     ["change_app", "off"],
     ["fetch_app", "off"],
     ["submit_app", "off"],
+    ["import_app", "off"],
     ["publish_app", "off"],
     ["share_app", "off"],
     ["test_app", "off"],

@@ -15,7 +15,7 @@ import { AppMakes, AppPlaceKind } from "./workspace-app-places";
 import { AppStanding } from "./workspace-app-states";
 import { AppToolApproval, AppToolKind } from "./workspace-app-tools";
 
-const VersionNumber = z.number().int().min(1).max(2_147_483_647);
+export const VersionNumber = z.number().int().min(1).max(2_147_483_647);
 const Named = z.object({ id: z.string(), name: z.string() });
 
 const head = {
@@ -49,7 +49,7 @@ const Versions = z
   .openapi("WorkspaceAppVersions");
 
 const turned = <T extends z.ZodType>(of: T) => z.object({ from: of, to: of }).optional();
-const Change = z
+export const AppVersionChanges = z
   .union([
     z.object({ what: z.enum(["name", "description", "language"]), from: z.string(), to: z.string() }),
     z.object({ what: z.literal("page"), change: z.enum(["added", "removed"]) }),
@@ -161,6 +161,20 @@ const Change = z
   ])
   .openapi("WorkspaceAppVersionChange");
 
+/** Something a person has to approve before a Version goes live. */
+export const AppVersionWaitsFor = z.object({
+  kind: z.enum(["account", "host", "need", "webhook", "listener", "view", "makes"]),
+  name: z.string().nullable(),
+  need: z.object({ is: z.string(), label: z.string() }).optional(),
+  postReads: z.literal(true).optional(),
+  unsigned: z.literal(true).optional().openapi({
+    description: "Of a webhook: the platform checks nobody who calls it.",
+  }),
+  unserved: z.literal(true).optional().openapi({
+    description: "Of an account or a need: this server gives none of its kind yet, so nobody can be asked for it.",
+  }),
+});
+
 const Version = z
   .object({
     ...head,
@@ -168,7 +182,7 @@ const Version = z
     against: z.number().int().nullable().openapi({
       description: "The number of the Version it is compared with. `null`: there is none.",
     }),
-    changes: z.array(Change),
+    changes: z.array(AppVersionChanges),
     between: z.array(z.object({ number: z.number().int(), message: z.string() })).openapi({
       description:
         "What the Versions between the two said of themselves, the newest first: those it brings, or going back takes away",
@@ -224,21 +238,7 @@ const Version = z
       )
       .openapi({ description: "Its Listeners that start again once it goes live, end for good, or start" }),
     waitsFor: z
-      .array(
-        z.object({
-          kind: z.enum(["account", "host", "need", "webhook", "listener", "view", "makes"]),
-          name: z.string().nullable(),
-          need: z.object({ is: z.string(), label: z.string() }).optional(),
-          postReads: z.literal(true).optional(),
-          unsigned: z.literal(true).optional().openapi({
-            description: "Of a webhook: the platform checks nobody who calls it.",
-          }),
-          unserved: z.literal(true).optional().openapi({
-            description:
-              "Of an account or a need: this server gives none of its kind yet, so nobody can be asked for it.",
-          }),
-        }),
-      )
+      .array(AppVersionWaitsFor)
       .openapi({ description: "What a person has to approve before it can go live, as the app stands now" }),
     request: z.uuid().nullable().openapi({
       description:
@@ -293,6 +293,16 @@ const VersionFile = z
   })
   .openapi("WorkspaceAppVersionFile");
 
+/** Why a Version isn't live, though it was built. */
+export const AppNotLive = z.object({
+  why: z.enum(["source", "server", "full"]).openapi({
+    description:
+      "`source`: a new Version has to mend it. `server`: the same may work in a moment. `full`: the app's data has no room.",
+  }),
+  text: z.string(),
+  file: z.string().optional(),
+});
+
 const LiveAnswer = z
   .object({
     state: z.enum(["live", "going", "not_live", "asked"]).openapi({
@@ -300,16 +310,7 @@ const LiveAnswer = z
         "`going`: its App migrations still run, and it goes live once they are done. `not_live`: `problem` says why, and nothing changed. `asked`: an address of it was taken back since it was live. `request` asks for that, and it goes live as that is approved.",
     }),
     request: z.uuid().optional(),
-    problem: z
-      .object({
-        why: z.enum(["source", "server", "full"]).openapi({
-          description:
-            "`source`: a new Version has to mend it. `server`: the same may work in a moment. `full`: the app's data has no room.",
-        }),
-        text: z.string(),
-        file: z.string().optional(),
-      })
-      .optional(),
+    problem: AppNotLive.optional(),
   })
   .openapi("WorkspaceAppVersionLive");
 
@@ -321,6 +322,15 @@ const lineJson = ({ createdAt, liveAt, ...line }: AppVersionLine): z.infer<typeo
   createdAt: createdAt.toISOString(),
   liveAt: liveAt?.toISOString() ?? null,
 });
+
+/** What builds Versions and reads them, where this server runs apps. */
+export function withAppBuilds(deps: AppDeps): AppVersionDeps {
+  const { appSandbox, appDatabases, artifacts } = deps.extras ?? {};
+  if (!appSandbox || !artifacts?.blobs)
+    throw new NotFoundError("Workspace apps are off on this server", "workspace_app.off");
+  const { pubsub, rateLimiter } = deps.adapters;
+  return { db: deps.db, blobs: artifacts.blobs, appSandbox, appDatabases, pubsub, rateLimiter, log: deps.log };
+}
 
 /**
  * An app's Versions (ADR 0403 §6, §13): read by its owner, whoever may have it changed and whoever holds `manage_apps`,
@@ -339,13 +349,7 @@ export function workspaceAppVersionsRoutes(deps: AppDeps, waitMs = WAIT_MS) {
       .optional()
       .openapi({ description: "The number of the Version it is compared with: the live one where it is left out" }),
   });
-  const withBuilds = (): AppVersionDeps => {
-    const { appSandbox, appDatabases, artifacts } = deps.extras ?? {};
-    if (!appSandbox || !artifacts?.blobs)
-      throw new NotFoundError("Workspace apps are off on this server", "workspace_app.off");
-    const { pubsub, rateLimiter } = deps.adapters;
-    return { db: deps.db, blobs: artifacts.blobs, appSandbox, appDatabases, pubsub, rateLimiter, log: deps.log };
-  };
+  const withBuilds = () => withAppBuilds(deps);
 
   app.openapi(
     createRoute({

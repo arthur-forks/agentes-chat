@@ -188,6 +188,16 @@ export const APP_BUILDS_KEPT = 5;
 export const APP_BUILD_NEEDED_MS = 30 * MINUTE;
 /** Of one file of a source, as a person reads it: the rest is cut off, and said to be. Chosen, not yet measured. */
 export const APP_FILE_SHOWN_CHARS = 400_000;
+/**
+ * An App package's file: a source at its limits that nothing packed smaller, with each path's two entries in the archive.
+ * And of it, the one file that says what app it is, with its Declaration.
+ */
+export const APP_PACKAGE_BYTES = 24 * MiB;
+export const APP_PACKAGE_SAYS_BYTES = 2 * MiB;
+/** Of one's source, as a person reads it before it is kept. The rest is read once it is. Chosen, not yet measured. */
+export const APP_PACKAGE_SHOWN_CHARS = 4_000_000;
+/** One person has this many built at once by a server, which holds each one's file and source until its turn is over. */
+export const APP_PACKAGES_AT_ONCE = 3;
 /** An app's Versions are listed this many at a time. */
 export const APP_VERSIONS_SHOWN = 30;
 

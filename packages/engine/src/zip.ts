@@ -17,6 +17,8 @@ export interface ZipListing {
   flags: number;
   compressed: number;
   local: number;
+  /** The CRC-32 its bytes should have. */
+  crc: number;
 }
 
 /**
@@ -61,6 +63,7 @@ export function listZip(buffer: Uint8Array): ZipListing[] {
         flags: view.getUint16(offset + 8, true),
         compressed: view.getUint32(offset + 20, true),
         local: view.getUint32(offset + 42, true),
+        crc: view.getUint32(offset + 16, true),
       });
     }
     offset += 46 + nameLength + view.getUint16(offset + 30, true) + view.getUint16(offset + 32, true);

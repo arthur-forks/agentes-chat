@@ -1,6 +1,6 @@
 {
-  "id": "877e81b5-853e-4c04-93c7-7b0d652613c6",
-  "prevId": "3f7a5a82-ca5d-44c1-909a-9869d34e1fd7",
+  "id": "2f5970fd-b368-48e1-b748-4403b2adf8ca",
+  "prevId": "0917f847-0137-48cf-9e47-e344647819b5",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -53315,6 +53315,13 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "origin_id": {
+          "name": "origin_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
         },
         "archived_at": {
           "name": "archived_at",

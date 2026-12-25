@@ -481,7 +481,7 @@ describe("making a Version live", () => {
 describe("on every brain", () => {
   const card = () => ({ name: "Orders", version: 1, state: "live", forUserId: f.owner.id });
   const TOOLS = [
-    ...["change_app", "create_app", "publish_app", "query_app_test_data"],
+    ...["change_app", "create_app", "import_app", "publish_app", "query_app_test_data"],
     ...["read_app", "share_app", "test_app"],
   ];
 
@@ -897,6 +897,7 @@ describe("an agent that may not work now", () => {
     create_app: { name: "Stock" },
     read_app: { app: "orders" },
     change_app: { app: "orders", handle: "sales" },
+    import_app: { file: crypto.randomUUID(), app: "orders" },
     publish_app: { app: "orders" },
     test_app: { app: "orders", run: "tool", name: "list" },
     query_app_test_data: { app: "orders" },

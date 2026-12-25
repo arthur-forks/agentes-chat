@@ -200,7 +200,8 @@ Supersedes "routines with event or mail triggers or another target" in what the 
 
 ## Addendum (2026-12-21): the export brings each Workspace app as its App package (§6)
 
-Proposed with ADR 0414, and not built. A Workspace app (ADR 0401) is code a workspace's agents wrote that the
+Proposed with ADR 0414, and built (`appsToExport`, `packages/engine/src/workspace-apps/app-packages/export.ts`): each is
+`apps/<handle>-v<number>.zip`, of the apps the person who exports may take out. A Workspace app (ADR 0401) is code a workspace's agents wrote that the
 workspace keeps and uses.
 
 - Our own export gains each app as its App package: the live Version's source, with no data, no secrets and no Reach

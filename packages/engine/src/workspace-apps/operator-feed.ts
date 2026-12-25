@@ -10,7 +10,7 @@ import type { ReachPiece } from "./reach";
 import type { AppPauseReason } from "./standing";
 import { refusalOf } from "./usage/words";
 
-export const feedCreated = (tx: Executor, app: AppRef, ownerUserId: string, agentId: string) =>
+export const feedCreated = (tx: Executor, app: AppRef, ownerUserId: string, agentId: string | null) =>
   recordOperatorEvent(tx, {
     ...{ type: "workspace_app.created", orgId: app.orgId, userId: ownerUserId },
     data: { appId: app.id, agentId },

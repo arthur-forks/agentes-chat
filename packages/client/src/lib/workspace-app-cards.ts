@@ -151,6 +151,10 @@ const LIMITS = {
 
 const limitOf = (limit: string) => (Object.hasOwn(LIMITS, limit) ? LIMITS[limit as keyof typeof LIMITS] : "other");
 
+/** What a build says that met a limit. `limit`: its name in the build's answer. */
+export const buildLimitText = (t: TFunction, limit: string) =>
+  t("chat.workspaceApp.stopped", { limit: t(`chat.workspaceApp.limits.${limitOf(limit)}`) });
+
 /** It was built, and what it changes of the app's data failed: nothing was changed, and it isn't live. */
 const DATA_UNCHANGED = "workspace_app.data_unchanged";
 /** The same, for a reason that passes. */
@@ -164,7 +168,7 @@ function notBuilt(t: TFunction, locale: string, { code, limit, max }: WorkspaceA
   if (code === DATA_UNCHANGED) return t("chat.workspaceApp.dataUnchanged");
   if (code === DATA_LATER) return t("chat.workspaceApp.dataLater");
   if (code) return t("errors.workspaceApps.notBuilding");
-  if (limit) return t("chat.workspaceApp.stopped", { limit: t(`chat.workspaceApp.limits.${limitOf(limit)}`) });
+  if (limit) return buildLimitText(t, limit);
   return t("chat.workspaceApp.codeErrors");
 }
 

@@ -22,9 +22,11 @@ import { recordAudit } from "../audit";
 import { mapInBatches } from "../batches";
 import { ConflictError, NotFoundError } from "../errors";
 import { publishListChanged } from "../events";
+import { assertCanWork } from "../standing";
+import { quotedUntrusted } from "../untrusted";
 import { type ApprovedReach, accountsToApprove, approvedReach, declaredAccounts, isServed } from "./accounts/approved";
 import { settleAccountFields } from "./accounts/connect";
-import { editsApp } from "./apps";
+import { appAskerRefusal, editsApp } from "./apps";
 import { agentsToApprove } from "./assignments/approved";
 import {
   consumeBuild,
@@ -103,6 +105,11 @@ export interface AppSubmission {
   held?: boolean;
   /** A person, or an agent and whom it did it for. */
   by: { userId: string | null; agentId?: string | null };
+  /**
+   * It comes from an App package, where its Version had this number. `makes`: there is no app yet. It is made in the
+   * transaction that keeps this, its first Version, so that a build that fails leaves nothing.
+   */
+  packaged?: { version: number; makes?: (tx: Transaction, declaration: AppDeclaration) => Promise<unknown> };
   signal?: AbortSignal;
   /** When whoever asked stops listening, by `performance.now()`: App migrations still running then are undone. */
   until?: number;
@@ -224,6 +231,8 @@ export const notAskable = (waits: readonly WaitsForPiece[]) =>
   waits.filter(({ kind, unserved }) => unserved || !ASKABLE.has(kind));
 const ASKABLE = new Set<WaitsForPiece["kind"]>(["host", "account", "webhook", "need", "listener", "view", "makes"]);
 
+/** Of a Need's label, which whoever wrote the app chose: what an agent reads of it, as quoted words. */
+const LABEL_SAID = 300;
 /** The same in words for an agent, a line each. */
 export const waitsInWords = (waits: readonly WaitsForPiece[]): string[] =>
   waits.map(({ kind, name, need, postReads, unsigned }) => {
@@ -232,7 +241,7 @@ export const waitsInWords = (waits: readonly WaitsForPiece[]): string[] =>
       return name === null
         ? "any public site"
         : `the outside host ${name}${postReads ? ", whose POST only reads" : ""}`;
-    if (kind === "need") return `the Need "${name}" (${need?.is}: ${need?.label})`;
+    if (kind === "need") return `the Need "${name}" (${need?.is}: ${quotedUntrusted(need?.label ?? "", LABEL_SAID)})`;
     if (kind === "webhook") return `the App webhook "${name}"${unsigned ? ", whose calls nobody checks" : ""}`;
     if (kind === "view") return "that it may ask people to lend it what they see of the workspace (lentView)";
     if (kind === "makes") return `that it makes ${name === "pages" ? "wiki pages" : name} in the workspace (makes)`;
@@ -256,7 +265,17 @@ export const staleBase = (newest: number | null) =>
 export async function submitAppVersion(deps: AppVersionDeps, change: AppSubmission): Promise<AppSubmissionAnswer> {
   const { db } = deps;
   const { orgId, appId, base, by } = change;
-  await assertAppCanWork(db, { id: appId, orgId }, by.agentId);
+  const isNew = change.packaged?.makes !== undefined;
+  const assertGoesOn = async () => {
+    if (isNew) {
+      await assertCanWork(db, orgId, by.agentId);
+      const refusal = by.userId && (await appAskerRefusal(db, orgId, by.userId));
+      if (refusal) throw refusal;
+      return;
+    }
+    await assertAppCanWork(db, { id: appId, orgId }, by.agentId);
+  };
+  await assertGoesOn();
   const newest = await newestNumber(db, orgId, appId);
   if (newest !== base) throw staleBase(newest);
 
@@ -266,13 +285,15 @@ export async function submitAppVersion(deps: AppVersionDeps, change: AppSubmissi
   problems.push(...tables.problems);
   if (problems.length > 0) return { ok: false, problems };
 
-  await consumeBuild(deps.rateLimiter, { orgId, id: appId });
-  const answer = await deps.appSandbox.build({ orgId, appId, files: change.files, signal: change.signal });
+  await consumeBuild(deps.rateLimiter, isNew && by.userId ? { orgId, importer: by.userId } : { orgId, id: appId });
+  const { files, signal } = change;
+  const answer = await deps.appSandbox.build({ orgId, appId, ...(isNew ? { isUnmade: true } : {}), files, signal });
   if (!answer.ok && !("error" in answer)) return answer;
   // A build and its wait take minutes, and in them the workspace or the app may have been stopped, the app deleted or the
   // asker have left it: what ended the build, too.
-  await assertAppCanWork(db, { id: appId, orgId }, by.agentId);
-  if (by.userId !== null && !(await editsApp(db, { orgId, userId: by.userId, app: appId }))) throw noSuchApp();
+  await assertGoesOn();
+  if (!isNew && by.userId !== null && !(await editsApp(db, { orgId, userId: by.userId, app: appId })))
+    throw noSuchApp();
   if (!answer.ok) throw notBuilt(answer.error);
   const { version, sizes, stands } = await keep(deps, change, answer.built, skills, tables.shape);
   // Whoever has the app's Versions open sees that there is one more. A live one is told with the rest (`wentLive`).
@@ -312,9 +333,9 @@ export async function wentLive(
  * What is wrong with a source's App migrations that can be told before a build spends its memory: the database has its
  * say as they run. `shape`: how the app's tables stand where none of them is still to run, and null where one is.
  */
-async function checkTables(
+export async function checkTables(
   { db, appDatabases }: AppVersionDeps,
-  { orgId, appId, files }: AppSubmission,
+  { orgId, appId, files }: Pick<AppSubmission, "orgId" | "appId" | "files">,
 ): Promise<{ shape: AppShape | null; problems: AppBuildProblem[] }> {
   const { migrations, problems } = migrationsOf(files);
   if (problems.length > 0) return { shape: null, problems };
@@ -575,6 +596,14 @@ async function keep(
         .where(and(eq(workspaceApps.id, appId), eq(workspaceApps.orgId, orgId)))
         .returning();
       const version = versionOf(row);
+      if (change.packaged && live)
+        await recordAudit(tx, {
+          orgId,
+          ...auditedAs(by),
+          action: "workspace_app.imported",
+          target: { type: "workspace_app", id: appId },
+          details: { app: live.name, handle: live.handle, version: version.number, packaged: change.packaged.version },
+        });
       const { against } = await standsAgainst(tx, version, "built");
       const ready = shape !== null && (await holdShape(tx, app, shape));
       const stands = against ?? (ready ? await putLive(tx, version, "built") : ("migrations" as const));
@@ -586,7 +615,7 @@ async function keep(
       if (stands !== null && live) await enqueueAppChanged(tx, live);
       return { row, stands: stands === "live" ? null : stands };
     },
-    change.signal,
+    { signal: change.signal, makes: async (tx) => change.packaged?.makes?.(tx, built.declaration) },
   );
   return { version: versionOf(row), stands, sizes: sizesOf(files) };
 }

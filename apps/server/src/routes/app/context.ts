@@ -201,6 +201,8 @@ export const MULTIPART_PATHS = [
   /\/organizations\/[^/]+\/artifacts\/[^/]+\/marks$/,
   /\/organizations\/[^/]+\/imports\/files$/,
   /\/organizations\/[^/]+\/channels\/[^/]+\/voice$/,
+  // An App package, to look at and to bring in (ADR 0403 §11).
+  /\/organizations\/[^/]+\/workspace-app-packages(\/look)?$/,
   /\/feedback\/files$/,
   // The CSV and certificates that fill a collection of an app's accounts (ADR 0408 §7).
   /\/organizations\/[^/]+\/workspace-apps\/[^/]+\/accounts\/[^/]+\/several$/,

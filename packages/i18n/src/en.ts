@@ -18777,6 +18777,7 @@ export const en = {
       change_app: "Change Workspace app",
       fetch_app: "Put Workspace app's code on computer",
       submit_app: "Send in Workspace app's code",
+      import_app: "Bring a Workspace app in from a file",
       share_app: "Ask to share Workspace app",
       publish_app: "Make Version of Workspace app live",
       test_app: "Try Workspace app",
@@ -20608,6 +20609,15 @@ export const en = {
       testNotMadeNow:
         "The server can't make the data of a test right now. Nothing is wrong with the app: try again later.",
       filesLost: "Some of this app's files are missing from the storage. Whoever keeps the backups can restore them.",
+      /** The .zip file that moves an app to another workspace ("Pacote do app" in Portuguese). */
+      packageNotOne: "This file isn't an App package.",
+      packageNewer: "This App package comes from a newer version of agentes.chat, which has to be updated here first.",
+      packageDamaged: "This App package is damaged. Ask for it to be exported again.",
+      packageTooLarge: "This App package holds more than an app can have.",
+      notOfPackage: "This App package isn't of that app. Import it as a separate copy.",
+      /** The name of an app in addresses and in its tools' names, such as clinic-inbox. */
+      invalidHandle: "Use lowercase letters, digits and hyphens, a letter first, up to {{max}} characters.",
+      handleTaken: "{{handle}} is taken in this workspace. Pick another name.",
       notOwner: "Only the app's owner or someone who manages apps can do this.",
       audienceFull: "An app can name at most {{max}} people and roles. A role can hold as many people as you like.",
       off: "Workspace apps are off",
@@ -22567,6 +22577,9 @@ export const en = {
         back: "Took the Workspace app {{app}} back to Version {{version}}",
         aloneOn: "Let new Versions of the Workspace app {{app}} go live by themselves",
         aloneOff: "Stopped letting new Versions of the Workspace app {{app}} go live by themselves",
+        /** The app moved as a file. */
+        imported: "Imported an App package as Version {{version}} of the Workspace app {{app}}",
+        exported: "Exported Version {{version}} of the Workspace app {{app}} as an App package",
       },
       /** A person's decision on executions (work of an app that lasts days). */
       workspaceAppExecutions: {
@@ -25510,6 +25523,10 @@ export const en = {
     submit_app: {
       label: "Send in an app's code from its computer",
       description: "Builds what the agent changed in that folder. The rest is as when it changes an app.",
+    },
+    import_app: {
+      label: "Bring a Workspace app in from a file",
+      description: "Builds an App package sent in the conversation, as a Draft of the person who asked.",
     },
     publish_app: {
       label: "Make a Workspace app's Version live",
@@ -31175,6 +31192,79 @@ export const en = {
   },
   /** A Workspace app's page, and what stands in its place when there is none to show (ADR 0410). */
   workspaceApps: {
+    /** An app moved as a file (ADR 0403 §11). `message`: what its first Version here says of itself. */
+    package: {
+      message: "Brought in from an App package, where it was Version {{version}}",
+      import: "Import an App package",
+      /** `step`: one of the three below. */
+      stepOf: "Step {{n}} of {{total}} · {{step}}",
+      steps: { file: "The file", declares: "What it declares", where: "Where it goes" },
+      drop: "Drop an App package here",
+      dropLine: "The .zip file an app was exported as",
+      choose: "Choose a file",
+      another: "Choose another file",
+      /** The file they chose. `name`: the app's name, as the file has it. */
+      says: "It says it is {{name}}, Version {{version}}.",
+      building: "Building it to read what it declares",
+      buildingLine: "This can take a few minutes. Nothing is kept yet.",
+      importing: "Building it to keep it",
+      opened: "The file is whole",
+      /** `files`: "398 files", `size`: such as "212 KB". */
+      openedLine: "{{files}}, {{size}}",
+      built: "It was built here",
+      withPackages_one: "With {{count}} npm package",
+      withPackages_other: "With {{count}} npm packages",
+      noPackages: "It uses no npm package.",
+      /** Over the list of all the app is made of and asks for. */
+      found: "The build found all of this in its source. What the file says of itself isn't shown here.",
+      unsigned: "An App package isn't signed. If you don't know who made it, read its source.",
+      groups: {
+        /** Code of the app that runs with nobody using it. */
+        itself: "Runs by itself",
+        tools: "Tools and App skills",
+        app: "The app",
+      },
+      /** Changes to the app's tables, which start empty. */
+      tables_one: "{{count}} change makes its tables, which start empty",
+      tables_other: "{{count}} changes make its tables, which start empty",
+      /** Heads what it asks for that apps can't be given yet. */
+      cantLive: "It can't go live yet",
+      /** `things`: a list, such as "Browser: The insurer's site". */
+      cantLiveLine: "It arrives all the same and waits for what apps can't be given yet: {{things}}.",
+      readSource: "Read its source",
+      /** Heads the list of the App package's files. */
+      allFiles: "All its files",
+      newVersion: "A new Version of {{name}}",
+      newVersionLine: "It becomes Version {{version}} and keeps the app's data.",
+      copy: "A separate copy",
+      copyLine: "A new app with no data",
+      /** Its name in lowercase letters and hyphens, such as clinic-inbox. */
+      handle: "Name in addresses and tools",
+      handleExample: "Such as {{example}}",
+      arrivesDraft: "It arrives as a Draft that only you use. Nothing is approved and no account is connected.",
+      arrivesVersion: "What it asks for beyond what {{name}} already has waits for approval.",
+      refused: "It wasn't imported",
+      next: "Next",
+      importIt: "Import",
+      imported: "{{name}} arrived as a Draft",
+      importedVersion: "Version {{version}} of {{name}} is built",
+      export: "Export an App package",
+      /** Heads the list of an app's Versions, beside that button. */
+      everyVersion: "Every Version",
+      exportTitle: "Export {{name}} as an App package",
+      exportLead: "One .zip file that another workspace can import",
+      liveOne: "Version {{version}}, the live one",
+      version: "Version",
+      holds: "It holds",
+      holdsSource: "The app's source as it is",
+      holdsName: "Its name and what it declares",
+      leaves: "It leaves here",
+      leavesData: "Its data and its files",
+      leavesAccounts: "Its accounts and every secret",
+      leavesReach: "Who uses it and what was approved",
+      exportUnsigned: "An App package isn't signed. Whoever imports it approves everything again.",
+      download: "Download",
+    },
     /** The page's frame, for a screen reader. */
     page: "Page of {{name}}",
     /** Beside the app's name: only its owner can use it. */
