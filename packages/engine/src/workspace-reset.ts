@@ -161,6 +161,7 @@ export const RESET_ERASES = [
   "workspace_app_bound_places",
   "workspace_app_heard",
   "workspace_app_taken_back",
+  "workspace_app_test_records",
   "workspace_app_hearing",
   "workspace_app_posted_files",
   "workspace_app_posts",

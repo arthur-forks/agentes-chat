@@ -392,7 +392,7 @@ describe("an app's database", () => {
   test("belongs to a registered app, which owns nothing outside it", async () => {
     await make("orders");
     await make("crm");
-    expect(await held()).toEqual({ schemas: ["crm", "orders"], roles: 2, functions: 4 });
+    expect(await held()).toEqual({ schemas: ["crm", "orders"], roles: 2, functions: 6 });
     // What is owned by a role with the name of an app's schema, and stands in another.
     const outside = await f.db.execute(sql`
       select c.relname from pg_class c join pg_roles r on r.oid = c.relowner
@@ -412,7 +412,7 @@ describe("an app's database", () => {
     const { db, pubsub, artifactDeps } = f;
     const blobs = artifactDeps.blobs as NonNullable<typeof artifactDeps.blobs>;
     await removeWorkspaceApp({ db }, orders);
-    expect(await held()).toEqual({ schemas: ["crm"], roles: 1, functions: 2 });
+    expect(await held()).toEqual({ schemas: ["crm"], roles: 1, functions: 3 });
     await requestReset(db, f.owner.id, f.org.id);
     expect(await resetWorkspace({ db, pubsub, artifacts: artifactDeps, blobs }, f.org.id)).toBe(true);
     expect(await held()).toEqual({ schemas: null, roles: 0, functions: 0 });

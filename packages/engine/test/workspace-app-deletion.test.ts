@@ -10,8 +10,9 @@ import { eachWithInbox } from "./whatsapp-inbox-app";
  * What becomes of each table that names an app, or that belongs to one that does. A table that isn't here fails the first
  * test below: whoever adds one says whether its rows go with their app, or why they stay, in ADR 0414 §6 too.
  *
- * ADR 0414 §6 says so already of what isn't built yet: Assignments end, Visits stay with the name the app had, Test
- * databases are dropped first and an app's browser profiles go. An App package is a file of its own and stays (ADR 0412).
+ * A test of a Version is an app's row of its own, so all it keeps goes as this says (`workspace-app-test-rules.test.ts`).
+ * ADR 0414 §6 says so already of what isn't built yet: Visits stay with the name the app had, and an app's browser
+ * profiles go. An App package is a file of its own and stays (ADR 0412).
  */
 const GOES = "goes";
 const TABLES: Record<string, typeof GOES | { stays: string; names?: "nothing" }> = {
@@ -74,6 +75,7 @@ const TABLES: Record<string, typeof GOES | { stays: string; names?: "nothing" }>
   workspace_app_stored_hours: GOES,
   workspace_app_stored_totals: GOES,
   workspace_app_taken_back: GOES,
+  workspace_app_test_records: GOES,
   workspace_app_tools: GOES,
   workspace_app_touched: GOES,
   workspace_app_usage_days: { stays: "what the workspace's apps used, in its totals" },
@@ -214,7 +216,7 @@ describe("what goes and what stays", () => {
         (select count(*)::int from pg_proc where proname like ${`app_${databaseId}%`}) as functions`)
       )[0],
     });
-    expect(await named()).toEqual({ roles: 1, schemas: 1, functions: 2 });
+    expect(await named()).toEqual({ roles: 1, schemas: 1, functions: 3 });
 
     expect((await stored()).length).toBeGreaterThan(30);
 
