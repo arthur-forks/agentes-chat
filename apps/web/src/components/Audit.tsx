@@ -7,6 +7,7 @@ import {
   type AuditShow,
   auditActorName,
   auditApprovalText,
+  auditAsker,
   auditDetailEntries,
   auditHint,
   auditOutcome,
@@ -70,16 +71,13 @@ import "./audit.css";
 const ANY = "any";
 
 export function AuditSection({ agent }: { agent?: string }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { org } = useOrg();
   const dir = useDirectory(org.id);
   const look = useRightHandLook();
   const [show, setShow] = useState<AuditShow>("all");
   const [agentId, setAgentId] = useState(agent ?? ANY);
-  const [openId, setOpenId] = useState<string | null>(null);
   const audit = useAudit(org.id, auditQueryOf(show, agentId === ANY ? null : agentId));
-  const rows = useMemo(() => audit.data?.pages.flatMap((p) => p.rows) ?? [], [audit.data]);
-  const open = rows.find((r) => r.id === openId) ?? null;
 
   const agentOptions = [
     // A glyph the list centres in the faces' 32px column, so every name starts on one edge.
@@ -90,15 +88,6 @@ export function AuditSection({ agent }: { agent?: string }) {
       leading: <AgentAvatar agentId={a.id} name={a.name} size="sm" />,
     })),
   ];
-
-  // The rows by day, as the list shows them: each day a group under its heading.
-  const days: [string, AuditRow[]][] = [];
-  for (const row of rows) {
-    const label = dayLabel(t, i18n.language, row.at);
-    const last = days.at(-1);
-    if (last?.[0] === label) last[1].push(row);
-    else days.push([label, [row]]);
-  }
   return (
     <section className="audit" aria-label={t("settings.section.audit")}>
       <Toolbar
@@ -123,13 +112,10 @@ export function AuditSection({ agent }: { agent?: string }) {
           options={AUDIT_SHOWS.map((s) => ({ value: s, label: t(`audit.filter.${s}`) }))}
         />
       </Toolbar>
-
-      <Refreshing busy={audit.isPlaceholderData} label={t("common.loading")}>
-        {audit.isPending ? (
-          <LoadingList count={6} trailing />
-        ) : audit.isError ? (
-          <ErrorState error={audit.error} onRetry={() => void audit.refetch()} />
-        ) : rows.length === 0 ? (
+      <AuditLog
+        audit={audit}
+        rows={6}
+        empty={
           show === "all" && agentId === ANY ? (
             <EmptyState size="panel" agent={look} mood="deal" title={t("audit.emptyTitle")}>
               {t("audit.empty")}
@@ -151,6 +137,44 @@ export function AuditSection({ agent }: { agent?: string }) {
               {t("audit.emptyFiltered")}
             </EmptyState>
           )
+        }
+      />
+    </section>
+  );
+}
+
+/** Entries of the log by day, each opening its panel, with what came before on a press. `rows`: how many it loads as. */
+export function AuditLog({
+  audit,
+  rows: loading,
+  empty,
+}: {
+  audit: ReturnType<typeof useAudit>;
+  rows: number;
+  empty: ReactNode;
+}) {
+  const { t, i18n } = useTranslation();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const rows = useMemo(() => audit.data?.pages.flatMap((p) => p.rows) ?? [], [audit.data]);
+  const open = rows.find((r) => r.id === openId) ?? null;
+
+  // The rows by day, as the list shows them: each day a group under its heading.
+  const days: [string, AuditRow[]][] = [];
+  for (const row of rows) {
+    const label = dayLabel(t, i18n.language, row.at);
+    const last = days.at(-1);
+    if (last?.[0] === label) last[1].push(row);
+    else days.push([label, [row]]);
+  }
+  return (
+    <>
+      <Refreshing busy={audit.isPlaceholderData} label={t("common.loading")}>
+        {audit.isPending ? (
+          <LoadingList count={loading} trailing />
+        ) : audit.isError ? (
+          <ErrorState error={audit.error} onRetry={() => void audit.refetch()} />
+        ) : rows.length === 0 ? (
+          empty
         ) : (
           <div className="ac-groups">
             {days.map(([label, list]) => (
@@ -193,7 +217,7 @@ export function AuditSection({ agent }: { agent?: string }) {
         </div>
       )}
       {open && <AuditPanel row={open} onClose={() => setOpenId(null)} />}
-    </section>
+    </>
   );
 }
 
@@ -222,7 +246,14 @@ function Face({ row, size = "sm" }: { row: AuditRow; size?: "xs" | "sm" }) {
   }
   if (row.actor.type === "app")
     return <AppMark color={workspaceAppColor(row.actor.id)} name={name} size={size === "xs" ? 20 : 28} />;
-  return <ActorAvatar actor={{ type: row.actor.type, id: row.actor.id }} name={name} size={size} />;
+  const face = { actor: { type: row.actor.type, id: row.actor.id }, name };
+  if (size === "xs") return <ActorAvatar {...face} size="xs" />;
+  // As large as the gear and an app's mark: every row of the list leads the same.
+  return (
+    <span className="audit-face audit-face--sm audit-face--who">
+      <ActorAvatar {...face} size="fill" />
+    </span>
+  );
 }
 
 /** Each mark of the shared outcome (`auditOutcome`) as this app's icon. */
@@ -265,18 +296,19 @@ function AuditPanel({ row, onClose }: { row: AuditRow; onClose: () => void }) {
   const hint = auditHint(t, row);
 
   const facts: [string, ReactNode][] = [];
-  if (isCall) {
+  const asker = auditAsker(row);
+  if (asker)
+    facts.push([
+      t("audit.panel.asked"),
+      <span key="asked" className="audit-panel__who">
+        <ActorAvatar actor={{ type: "person", id: asker.id }} name={asker.name ?? ""} size="xs" />
+        {asker.name ?? t("audit.removed")}
+      </span>,
+    ]);
+  else if (isCall) {
     const behind = auditStr(row.details.behind);
     const routine = auditRoutine(row);
-    if (behind === "person" && row.onBehalfOf) {
-      facts.push([
-        t("audit.panel.asked"),
-        <span key="asked" className="audit-panel__who">
-          <ActorAvatar actor={{ type: "person", id: row.onBehalfOf.id }} name={row.onBehalfOf.name ?? ""} size="xs" />
-          {row.onBehalfOf.name ?? t("audit.removed")}
-        </span>,
-      ]);
-    } else if (behind === "routine") {
+    if (behind === "routine") {
       facts.push([
         t("audit.panel.asked"),
         routine ? t("audit.panel.routine", { name: routine }) : t("audit.behind.routineAny"),

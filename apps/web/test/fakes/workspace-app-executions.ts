@@ -2,6 +2,7 @@
 import {
   type ApiClient,
   ApiError,
+  type AuditRow,
   type WorkspaceAppExecution,
   type WorkspaceAppExecutionLine,
   type WorkspaceAppExecutionState,
@@ -28,6 +29,8 @@ export interface FakeAppActivity {
   outside?: string[];
   /** The apps' code kept failing on the answers to its posts: it hears them no more. */
   messages?: Omit<Extract<WorkspaceAppNeed, { kind: "messages" }>, "kind"> | undefined;
+  /** The apps' own entries of the audit log, the newest first: those about `orders`. */
+  audit?: AuditRow[];
 }
 
 const ORDERS: App = { id: "app-orders", handle: "orders", name: "Orders" };
@@ -66,6 +69,23 @@ export const fakeStep = (name: string, over: Partial<WorkspaceAppStep> = {}): Wo
   waitsFor: null,
   calls: [fakeTry()],
   outside: { calls: [], more: false },
+  ...over,
+});
+/** An entry of the audit log about `orders`: what the app did by itself, unless `over` says who. */
+export const fakeAppEntry = (id: string, over: Partial<AuditRow> = {}): AuditRow => ({
+  id,
+  at: AT,
+  actor: { type: "app", id: ORDERS.id, name: ORDERS.name },
+  action: "workspace_app.notified",
+  target: { type: "workspace_app", id: ORDERS.id },
+  details: { app: ORDERS.name, handle: ORDERS.handle, people: 1, waits: true },
+  runId: null,
+  channelId: null,
+  channel: null,
+  onBehalfOf: null,
+  outcome: null,
+  approval: null,
+  secret: null,
   ...over,
 });
 /** A Step that failed on every try, with what its code said. */
@@ -223,7 +243,14 @@ export function createFakeExecutions(
   refusal: () => ApiError | undefined,
 ): Pick<
   ApiClient["workspaceApps"],
-  "activity" | "joinAudience" | "executions" | "execution" | "executionSteps" | "executionStep" | "decideExecutions"
+  | "activity"
+  | "audit"
+  | "joinAudience"
+  | "executions"
+  | "execution"
+  | "executionSteps"
+  | "executionStep"
+  | "decideExecutions"
 > {
   const isOutside = ({ handle }: App) => activity().outside?.includes(handle) ?? false;
   const kept = () => activity().executions ?? [];
@@ -270,6 +297,13 @@ export function createFakeExecutions(
           lastCallAt,
         })),
       });
+    },
+    audit: async (orgId, which, { before, limit = PAGE } = {}) => {
+      log("workspaceApps.audit", orgId, which, before);
+      const rows = appOf(which).id === ORDERS.id ? (activity().audit ?? []) : [];
+      const from = before ? rows.findIndex((row) => row.id === before) + 1 : 0;
+      const page = rows.slice(from, from + limit);
+      return structuredClone({ rows: page, next: from + limit < rows.length ? (page.at(-1)?.id ?? null) : null });
     },
     joinAudience: async (orgId, which) => {
       log("workspaceApps.joinAudience", orgId, which);
