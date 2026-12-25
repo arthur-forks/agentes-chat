@@ -116,6 +116,11 @@ export interface AppNews {
 }
 export const enqueueAppChanged = (tx: Executor, { id, orgId }: AppRef, news?: AppNews) =>
   enqueue(tx, changedJob({ id, orgId }, news));
+export const enqueueAppsChanged = (tx: Executor, apps: readonly AppRef[]) =>
+  enqueueBatch(
+    tx,
+    apps.map((app) => changedJob(app)),
+  );
 /** Somebody got or lost one of these roles, or a role goes: the apps that are open to it changed. Before it goes. */
 export async function enqueueRoleAppsChanged(tx: Executor, orgId: string, roleIds: readonly string[]): Promise<void> {
   if (roleIds.length === 0) return;

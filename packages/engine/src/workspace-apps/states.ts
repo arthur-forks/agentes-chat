@@ -286,6 +286,9 @@ export async function appChanged(deps: ChangedDeps, app: AppRef, { state, passed
     .where(eq(workspaceApps.id, app.id));
   // Nobody is told anything of a test: only what waits in it goes on.
   if (row?.testOf) return state ? itsWorkGoesOn(deps, app) : undefined;
+  // Who may open a test, and whether it acts, is as its app has it.
+  const tests = await testRefs(deps.db, app);
+  for (const test of tests) await allOfAppChanged(deps.db, deps.pubsub, test);
   await settleAppNotices(deps, app);
   await settleViews(deps.db, app);
   await settleOwn(deps.db, app);
@@ -302,9 +305,10 @@ export async function appChanged(deps: ChangedDeps, app: AppRef, { state, passed
   await deps.appWebhooks?.goOn(app);
   await deps.appSchedules?.goOn(app);
   await deps.appMessages?.goOn(app);
-  const tests = await deps.db.select({ id: workspaceApps.id }).from(workspaceApps).where(testsOf(app.id));
-  for (const { id } of tests) await itsWorkGoesOn(deps, { id, orgId: app.orgId });
+  for (const test of tests) await itsWorkGoesOn(deps, test);
 }
+const testRefs = (db: Database, app: AppRef): Promise<AppRef[]> =>
+  db.select({ id: workspaceApps.id, orgId: workspaceApps.orgId }).from(workspaceApps).where(testsOf(app.id));
 /** What an app and a test of it both have in flight. Refused by itself where it is Paused. */
 async function itsWorkGoesOn(deps: Pick<ChangedDeps, "appExecutions" | "appAccountChanges">, app: AppRef) {
   await deps.appExecutions?.goOn(app);

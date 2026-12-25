@@ -22,6 +22,7 @@ import { nameOf } from "./app-files/path";
 import { cancelPicked, finishPicked, pickedSoFar, signPicked, startPicked, takePicked } from "./app-files/picked";
 import { type AppFileValue, fileNow, keepLength } from "./app-files/records";
 import type { RefOf } from "./app-files/refs";
+import { appItself } from "./database/records";
 import { type AppPageAsking, type AppPageDeps, appClosedTo, countOfPage, openAppTo, requireDrawn } from "./page";
 import { declaredPlaces } from "./places/approved";
 import { readsItem } from "./places/read";
@@ -35,7 +36,7 @@ const gone = () => new NotFoundError("This file isn't here any more", "workspace
 /** The app as it stands for the person, with what their reference is of. */
 async function opened(deps: AppPageDeps, asking: AppPageAsking, ref: string, rate: [string, number]) {
   const { app, version, standing, viewer } = await openAppTo(deps.db, asking);
-  await countOfPage(deps, { appId: app.id, userId: viewer.id }, rate);
+  await countOfPage(deps, { app, userId: viewer.id }, rate);
   requireDrawn(standing);
   const found = deps.fileRefs?.open({ orgId: app.orgId, appId: app.id, userId: viewer.id }, ref);
   if (!found) throw gone();
@@ -77,16 +78,18 @@ async function readsPlace(
   of: Exclude<RefOf, { own: string } | { folder: string }>,
 ): Promise<boolean> {
   const { file } = of;
+  // A test reads the places a person gave its app.
+  const itself = appItself(app);
   if ("as" in of) {
     // As the page's code would read it for whoever looks now: in their own name alone.
-    const view = version?.declaration.lentView && (await viewOf(db, app, { via: "page", person: viewer }, of.as));
-    return !!view && readsItem(db, app, { kind: "view", view, channelId: null }, "file", file);
+    const view = version?.declaration.lentView && (await viewOf(db, itself, { via: "page", person: viewer }, of.as));
+    return !!view && readsItem(db, itself, { kind: "view", view, channelId: null }, "file", file);
   }
   const { need } = of;
   const declared = version && declaredPlaces(version.declaration).find((one) => one.need === need);
   if (!declared) return false;
   try {
-    return await readsItem(db, app, await placeFor(db, app, declared), "file", file);
+    return await readsItem(db, itself, await placeFor(db, itself, declared), "file", file);
   } catch (error) {
     if (error instanceof AppRefusal) return false;
     throw error;
@@ -181,7 +184,7 @@ export async function startPageUpload(
   { to, ...file }: { to: string; name: string; size: number; type?: string },
 ): Promise<FileUploadView> {
   const { app, userId } = await taking(deps, asking);
-  await countOfPage(deps, { appId: app.id, userId }, ["app-page-pick", APP_PICKS_A_MINUTE]);
+  await countOfPage(deps, { app, userId }, ["app-page-pick", APP_PICKS_A_MINUTE]);
   const found = deps.fileRefs?.open({ orgId: app.orgId, appId: app.id, userId }, to);
   if (!found || !("folder" in found.of))
     throw new NotFoundError("This page has nowhere to put a file", "workspace_app.no_folder");

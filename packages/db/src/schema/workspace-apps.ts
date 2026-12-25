@@ -662,6 +662,8 @@ export const workspaceAppOutsideCalls = pgTable(
       .references(() => workspaceApps.id, { onDelete: "cascade" }),
     /** The Step it was made in (`workspace_app_execution_steps`), which may be gone before it. Null: an ordinary call. */
     stepId: uuid(),
+    /** In a test of a Version, the run that made it (`workspace_app_test_records.run_id`). Null: the app's own call. */
+    testRunId: uuid(),
     host: text().notNull(),
     /** A word of a list (`outbound.ts`): an app may ask for any. */
     method: text().notNull(),
@@ -677,6 +679,7 @@ export const workspaceAppOutsideCalls = pgTable(
   (t) => [
     index().on(t.appId, t.id),
     index("workspace_app_outside_calls_step").on(t.stepId, t.id).where(sql`${t.stepId} is not null`),
+    index("workspace_app_outside_calls_test_run").on(t.testRunId, t.id).where(sql`${t.testRunId} is not null`),
     index().on(t.orgId),
     index().on(t.at),
   ],

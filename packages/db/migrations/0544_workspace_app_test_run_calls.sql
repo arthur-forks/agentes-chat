@@ -1,0 +1,2 @@
+ALTER TABLE "workspace_app_outside_calls" ADD COLUMN "test_run_id" uuid;--> statement-breakpoint
+CREATE INDEX "workspace_app_outside_calls_test_run" ON "workspace_app_outside_calls" USING btree ("test_run_id","id") WHERE "workspace_app_outside_calls"."test_run_id" is not null;

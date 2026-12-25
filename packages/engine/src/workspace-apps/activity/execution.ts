@@ -9,7 +9,20 @@ import {
   APP_STEP_TRIES_KEPT,
   APP_STEPS_SHOWN,
 } from "@agenteschat/adapters";
-import { and, type Database, desc, eq, gt, isNull, or, type SQL, schema, sql } from "@agenteschat/db";
+import {
+  and,
+  type Database,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  or,
+  type SQL,
+  schema,
+  sql,
+} from "@agenteschat/db";
 import { listsAgentTo } from "../../audience";
 import { UUID } from "../../authority";
 import { NotFoundError } from "../../errors";
@@ -24,13 +37,16 @@ import { type ExecutionStep, executions, steps, work } from "../executions/state
 import type { Asking } from "../requests";
 import { fitWords } from "../said";
 import { firings, schedules } from "../schedules/state";
+import { testsOf } from "../tests/end";
+import { type AppTestRunPage, notReachedOf } from "../tests/ran";
 import { type AppVersion, versionOf } from "../versions";
 import { calls as webhookCalls, webhooks } from "../webhooks/state";
 import { type AppActivityDeps, type AppExecutionLine, lineOf } from "./read";
-import { type ActivityReader, type AppFailureShown, activityReader, failureShown } from "./reader";
+import { type ActivityReader, type AppFailureShown, activityReader, failureShown, testReader } from "./reader";
 
 const {
   agents,
+  workspaceApps,
   workspaceAppExecutionLogs: logs,
   workspaceAppOutsideCalls: outsideCalls,
   workspaceAppVersions,
@@ -59,6 +75,10 @@ export interface AppLogShown {
 export interface AppExecutionPage extends AppExecutionLine {
   app: { id: string; handle: string; name: string };
   readsAll: boolean;
+  /** Of the test of its Version, on data of its own. Then nothing is decided on it here: whoever builds the app does. */
+  isTest: boolean;
+  /** In a test, what people would have got of it. */
+  notReached: AppTestRunPage["notReached"];
   /** A path in the app's own page. */
   link: string | null;
   halted: {
@@ -95,20 +115,33 @@ export interface AppExecutionPage extends AppExecutionLine {
 
 const noExecution = () => new NotFoundError("The app has no such execution", "workspace_app.no_execution");
 
-/** One execution of an app that the person looks after, with the Version it is on. */
+/** One execution of an app that the person looks after, or of a test they may read, with the Version it is on. */
 async function found(db: Database, asking: Asking, id: string) {
-  const reader = await activityReader(db, asking);
+  const ofTest = and(eq(executions.id, id), eq(executions.orgId, asking.orgId), isNotNull(workspaceApps.testOf));
+  const isTest =
+    UUID.test(id) &&
+    (
+      await db
+        .select({ id: executions.id })
+        .from(executions)
+        .innerJoin(workspaceApps, eq(workspaceApps.id, executions.appId))
+        .where(ofTest)
+    ).length > 0;
+  const reader = await (isTest ? testReader : activityReader)(db, asking);
+  const its = db.select({ id: workspaceApps.id }).from(workspaceApps).where(testsOf(reader.app.id));
   const { input, result, ...columns } = executionColumns;
   const [row] = UUID.test(id)
     ? await db
         .select({ ...columns, input: startOf(input), result: startOf(result), version: workspaceAppVersions })
         .from(executions)
         .innerJoin(workspaceAppVersions, eq(workspaceAppVersions.id, executions.versionId))
-        .where(and(eq(executions.id, id), eq(executions.appId, reader.app.id)))
+        .where(
+          and(eq(executions.id, id), isTest ? inArray(executions.appId, its) : eq(executions.appId, reader.app.id)),
+        )
     : [];
   if (!row) throw noExecution();
   const { version, ...ex } = row;
-  return { ...reader, ex, version: versionOf(version) };
+  return { ...reader, isTest, ex, version: versionOf(version) };
 }
 const { id, name, title, link, state, halt, haltedAt, startedBy, parentId, webhookCallId, firingId, versionId } =
   executions;
@@ -128,8 +161,8 @@ const notPlainlyDone = or(
 
 export async function appExecution(deps: AppActivityDeps, asking: Asking, which: string): Promise<AppExecutionPage> {
   const { db } = deps;
-  const { app, readsAll, ex, version } = await found(db, asking, which);
-  const [[of], [parent], [webhook], [schedule], [body], acts, [movesTo]] = await Promise.all([
+  const { app, readsAll, isTest, ex, version } = await found(db, asking, which);
+  const [[of], [parent], [webhook], [schedule], [body], acts, [movesTo], notReached] = await Promise.all([
     db
       .select({
         count: sql<number>`count(*)::int`,
@@ -155,11 +188,12 @@ export async function appExecution(deps: AppActivityDeps, asking: Asking, which:
       .select({ lines: logs.lines })
       .from(logs)
       .where(readsAll ? eq(logs.id, ex.id) : sql`false`),
-    actsOn(db, app, ex, version),
+    isTest ? NO_ACTS : actsOn(db, app, ex, version),
     db
       .select({ number: workspaceAppVersions.number })
       .from(workspaceAppVersions)
       .where(ex.movesToId ? eq(workspaceAppVersions.id, ex.movesToId) : sql`false`),
+    isTest ? notReachedOf(db, { app, readsAll }, ex.id) : [],
   ]);
   const { input, result, halt } = ex;
   const [cleanInput, cleanResult] = readsAll
@@ -170,7 +204,7 @@ export async function appExecution(deps: AppActivityDeps, asking: Asking, which:
   return {
     ...line,
     app: { id: app.id, handle: app.handle, name: app.name },
-    readsAll,
+    ...{ readsAll, isTest, notReached },
     link: readsAll ? ex.link : null,
     halted: line.halted && {
       ...line.halted,
@@ -200,14 +234,15 @@ export async function appExecution(deps: AppActivityDeps, asking: Asking, which:
 
 type Found = Awaited<ReturnType<typeof found>>;
 
+const NO_ACTS: AppExecutionPage["acts"] = { cancel: false, retry: { same: null, current: null, before: null } };
 async function actsOn(
   db: Database,
   app: ActivityReader["app"],
   ex: Found["ex"],
   version: AppVersion,
 ): Promise<AppExecutionPage["acts"]> {
-  const none = { same: null, current: null, before: null };
-  if (app.archivedAt) return { cancel: false, retry: none };
+  const { retry: none } = NO_ACTS;
+  if (app.archivedAt) return NO_ACTS;
   const cancel = ex.endedAt === null && ex.state !== "cancelled";
   if (ex.state !== "halted" || !cancel || onlyCancels(ex)) return { cancel, retry: none };
   const numberOf = async (on?: "current" | "before") => {

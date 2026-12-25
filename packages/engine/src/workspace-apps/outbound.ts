@@ -456,6 +456,7 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
         orgId: app.orgId,
         appId: app.id,
         stepId: asking.step?.step ?? null,
+        testRunId: app.test?.run ?? null,
         host,
         method: isSocket ? "WebSocket" : METHODS.has(request.method) ? request.method : "other",
         sentBytes: sent,

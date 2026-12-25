@@ -328,6 +328,23 @@ async function moveExecution(
 
 /* The record. */
 
+/** What it ran, by the name its source gives it. An execution goes by its id, which names nothing to a person. */
+const nameOfDrive = (its: Drive): string | null => {
+  switch (its.does) {
+    case "tool":
+      return its.tool;
+    case "schedule":
+      return its.schedule;
+    case "webhook":
+      return its.webhook;
+    case "message":
+      return its.message.need ?? null;
+    case "listener":
+      return its.listener;
+    case "execution":
+      return null;
+  }
+};
 const short = (value: unknown) => {
   const text = pgSafeText(JSON.stringify(value) ?? "null");
   return text.length > APP_TEST_RECORD_CHARS ? cutMarked(text, APP_TEST_RECORD_CHARS) : text;
@@ -346,7 +363,7 @@ async function writeDown(
   const words = [short(its), answer?.ok ? short(answer.value) : null];
   const [did, value] = await fitWords(deps, app, asked, words);
   const said = {
-    ...{ did, by: { userId: person.id, agentId: agent.id }, note, ms },
+    ...{ does: its.does, name: nameOfDrive(its), did, by: { userId: person.id, agentId: agent.id }, note, ms },
     ...(answer && { ...(answer.ok ? { value } : { error: answer.error }), logs: short(answer.logs) }),
   };
   await deps.db.transaction(async (tx) => {

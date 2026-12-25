@@ -52,7 +52,7 @@ interface Asking {
 }
 type AppRow = typeof workspaceApps.$inferSelect;
 
-const noVersion = (number: number) =>
+export const noVersion = (number: number) =>
   new NotFoundError(`The app has no Version ${number}`, "workspace_app.no_version", { version: number });
 /** The live one isn't the one its person looked at. `live`: which it is. */
 const liveChanged = (live: number | null) =>

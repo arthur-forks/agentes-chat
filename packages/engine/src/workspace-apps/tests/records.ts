@@ -9,7 +9,19 @@ import {
   APP_POSTS_A_MINUTE,
   APP_TEST_RECORD_CHARS,
 } from "@agenteschat/adapters";
-import { and, desc, eq, inArray, rowsOf, schema, sql, type Transaction } from "@agenteschat/db";
+import {
+  and,
+  asc,
+  desc,
+  type Executor,
+  eq,
+  inArray,
+  like,
+  rowsOf,
+  schema,
+  sql,
+  type Transaction,
+} from "@agenteschat/db";
 import { cutMarked } from "../../format";
 import { checkDate, cleanLabels } from "../../issues";
 import { cleanBody, cleanFolder, cleanTags, cleanTitle, keepSlashes } from "../../wiki";
@@ -27,6 +39,7 @@ import type { deletePage, makePage, updatePage } from "../made/pages";
 import { type Making, NoSuchMade } from "../made/state";
 import { type deleteTask, type makeTask, requirePerson, type updateTask } from "../made/tasks";
 import type { AppPlacesDeps } from "../places/ask";
+import type { NamedKind } from "../places/named";
 import {
   type deletePost,
   type editPost,
@@ -159,6 +172,28 @@ async function madeInTest(tx: Transaction, app: AppRef, thing: string) {
   const isGone = its.some(({ what }) => what === "post_delete" || what === "make_delete");
   const said = its.find(({ what }) => what === "post" || what === "make")?.said;
   return said ? { said, isGone } : null;
+}
+
+const NAMED = { files: "file", pages: "wiki", tasks: "task" } as const satisfies Record<Makes, NamedKind>;
+/** What the things a test made are called, for its own page: as `made/named.ts` has the app's. */
+export async function namedInTest(
+  db: Executor,
+  app: AppRef,
+  ids: readonly string[],
+): Promise<{ kind: NamedKind; id: string; name: string }[]> {
+  const its = await db
+    .select({ what: records.what, thing: records.thing, said: records.said })
+    .from(records)
+    .where(and(eq(records.appId, app.id), inArray(records.thing, [...ids]), like(records.what, "make%")))
+    .orderBy(asc(records.id));
+  const named = new Map<string, { kind: NamedKind; id: string; name: string }>();
+  for (const { what, thing, said } of its) {
+    if (!thing) continue;
+    const { kind, name = said.title } = said as { kind: Makes; name?: unknown };
+    if (what === "make_delete") named.delete(thing);
+    else if (typeof name === "string") named.set(thing, { kind: NAMED[kind], id: thing, name });
+  }
+  return [...named.values()];
 }
 
 // --- Posts, by the signatures of `posts/post.ts` ---

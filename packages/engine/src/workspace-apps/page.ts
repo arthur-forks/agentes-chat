@@ -18,7 +18,8 @@ import {
   type RateLimiter,
   retryInSeconds,
 } from "@agenteschat/adapters";
-import { and, type Database, desc, type Executor, eq, lt, notInArray, schema, sql } from "@agenteschat/db";
+import { and, type Database, desc, type Executor, eq, isNotNull, lt, notInArray, schema, sql } from "@agenteschat/db";
+import { UUID } from "../authority";
 import { ConflictError, ForbiddenError, NotFoundError, TooManyError } from "../errors";
 import { requireActiveMembership } from "../organizations";
 import { type JsonSchema, validateJson } from "../tools/json-schema";
@@ -26,16 +27,25 @@ import { type AppLendingAsk, holdsOf, lendingAsked } from "./accounts/own";
 import type { WorkspaceApp } from "./apps";
 import { type AppCallDeps, appToolName, callAppTool, valueNestsPast } from "./call";
 import type { AppDatabases } from "./database";
+import { type AppRef, appItself } from "./database/records";
 import { AppFilesLostError } from "./files";
 import { isUpdating, onceUpdated } from "./migrations";
 import { readyVersion } from "./publish";
 import { type AppLevel, appLevelSql, appNamed, asksSql, isDraftSql, managesApp } from "./seen";
 import { type AppStanding, type AppState, appHeld, isAppHeld, stateColumns, stateOf } from "./standing";
-import { appVersionFiles, versionOf } from "./versions";
+import { type TestOfPage, testOfPage } from "./tests/pairing";
+import { type AppVersion, appVersionFiles, testedAs, versionOf } from "./versions";
 import type { AppWatchers, HeldWatch } from "./watchers";
 import { whileAllowed } from "./while-allowed";
 
-const { users, workspaceAppPageErrors, workspaceAppRevisions, workspaceApps, workspaceAppVersions } = schema;
+const {
+  users,
+  workspaceAppPageErrors,
+  workspaceAppRevisions,
+  workspaceApps,
+  workspaceAppTestRecords: testRecords,
+  workspaceAppVersions,
+} = schema;
 
 export interface AppPageDeps extends Omit<AppCallDeps, "db"> {
   db: Database;
@@ -47,8 +57,15 @@ export interface AppPageDeps extends Omit<AppCallDeps, "db"> {
 export interface AppPageAsking {
   orgId: string;
   userId: string;
-  /** Its handle, as its address has it, or its id. */
+  /** Its handle, as its address has it, or its id. Of a page opened as a test, the test's own id (`tests/page.ts`). */
   app: string;
+  /** What the host of a test's page plays. The app's own page has no such thing: there it is as if left out. */
+  played?: {
+    /** The Test run the page was opened as. */
+    run?: string;
+    /** Who is looking, as the code is told it. What the person may really do stays as it is. */
+    level?: AppLevel;
+  };
 }
 
 /** What the host needs to write an app's page and stand around it. */
@@ -68,6 +85,8 @@ export interface OpenedApp {
   standing: AppState;
   /** Null: nobody's, once their account is gone. */
   owner: { id: string; name: string } | null;
+  /** Of a page opened as a test, what only its host knows (ADR 0412 §9). Null: it is the app's own page. */
+  test: TestOfPage | null;
   /** For its host to hold beside the page's Watches: out of date once `appPageNow` may say something else. */
   seen: string;
   /** Null: there is none to open, for `without`'s reason. */
@@ -85,8 +104,26 @@ export interface OpenedApp {
   without: "archived" | "held" | "nothing_live" | "no_page" | "files_lost" | null;
 }
 
+/** The app, or a test of it, as whoever may open it has it. */
+interface OpenApp {
+  /** With `test`: `id` is the test's own, by which all it keeps is apart, and the handle and the name are the app's. */
+  app: Pick<WorkspaceApp, "id" | "orgId" | "handle" | "name"> & Pick<AppRef, "test">;
+  /** The one its page is of: the live one, or the one that is tried. */
+  version: AppVersion | null;
+  viewer: OpenedApp["viewer"];
+  draft: boolean;
+  manages: boolean;
+  asks: boolean;
+  /** Its tables are being changed right now. */
+  updating: boolean;
+  revision: number;
+  standing: AppState;
+  owner: OpenedApp["owner"];
+}
+
 /** The app and its live Version, for a person it is open to. Throws where it isn't, or is gone. */
-export async function openAppTo(db: Database, { orgId, userId, app }: AppPageAsking) {
+export async function openAppTo(db: Database, asking: AppPageAsking): Promise<OpenApp> {
+  const { orgId, userId, app } = asking;
   const membership = await requireActiveMembership(db, userId, orgId);
   const [found] = await db
     .select({
@@ -107,14 +144,15 @@ export async function openAppTo(db: Database, { orgId, userId, app }: AppPageAsk
     .leftJoin(workspaceAppVersions, eq(workspaceAppVersions.id, workspaceApps.liveVersionId))
     .leftJoin(users, eq(users.id, workspaceApps.ownerUserId))
     .where(appNamed(orgId, app));
-  if (!found) throw new NotFoundError("This workspace has no such app", "workspace_app.not_found");
-  if (!found.level)
-    throw new ForbiddenError("This app isn't open to you", "workspace_app.not_open", {
-      app: found.app.name,
-      owner: found.ownerName,
-    });
+  if (!found) {
+    const test = UUID.test(app) && (await openTestTo(db, asking));
+    if (test) return test;
+    throw new NotFoundError("This workspace has no such app", "workspace_app.not_found");
+  }
+  if (!found.level) throw notOpen(found.app.name, found.ownerName);
+  const { id, handle, name } = found.app;
   return {
-    app: found.app as Pick<WorkspaceApp, "id" | "orgId" | "handle" | "name">,
+    app: { id, orgId, handle, name },
     version: found.version && versionOf(found.version),
     viewer: { id: userId, name: found.viewerName, level: found.level },
     draft: found.draft,
@@ -127,18 +165,63 @@ export async function openAppTo(db: Database, { orgId, userId, app }: AppPageAsk
   };
 }
 
+const notOpen = (app: string, owner: string | null) =>
+  new ForbiddenError("This app isn't open to you", "workspace_app.not_open", { app, owner });
+
+/**
+ * A test of a Version by its own id (ADR 0412 §9), for a person who may have its app changed: whoever is out of the edit
+ * level is out of the test as well, by the look every call takes. Null: there is no such test.
+ */
+async function openTestTo(db: Database, asking: AppPageAsking): Promise<OpenApp | null> {
+  const { orgId, userId, played = {} } = asking;
+  const run = played.run && UUID.test(played.run) ? played.run : null;
+  const [found] = await db
+    .select({
+      id: workspaceApps.id,
+      of: workspaceApps.testOf,
+      deletedAt: workspaceApps.deletedAt,
+      version: workspaceAppVersions,
+      updating: isUpdating,
+      revision: workspaceAppRevisions.revision,
+      // Another's run, or one of another test, is none of theirs to act under.
+      isTheirs: sql<boolean>`exists (select 1 from ${testRecords} ran where ran.id = ${run}::uuid
+        and ran.app_id = ${workspaceApps.id} and ran.what = 'run' and ran.said->'by'->>'userId' = ${userId})`,
+      ...stateColumns(),
+    })
+    .from(workspaceApps)
+    .innerJoin(workspaceAppVersions, eq(workspaceAppVersions.id, workspaceApps.liveVersionId))
+    .leftJoin(workspaceAppRevisions, eq(workspaceAppRevisions.appId, workspaceApps.id))
+    .where(and(eq(workspaceApps.orgId, orgId), eq(workspaceApps.id, asking.app), isNotNull(workspaceApps.testOf)));
+  if (!found?.of) return null;
+  const itself = await openAppTo(db, { orgId, userId, app: found.of });
+  if (itself.viewer.level !== "edit") throw notOpen(itself.app.name, itself.owner?.name ?? null);
+  if (found.deletedAt) throw new NotFoundError("This test is over", "workspace_app.test_over");
+  const version = testedAs(versionOf(found.version), found.id, found.isTheirs && run ? run : undefined);
+  return {
+    ...itself,
+    app: { ...itself.app, id: found.id, test: version.test },
+    version,
+    viewer: { ...itself.viewer, level: played.level ?? itself.viewer.level },
+    updating: found.updating,
+    revision: found.revision ?? 0,
+    // It follows the app's own by itself (`standing.ts`).
+    standing: stateOf(found),
+  };
+}
+
 /** Nothing is asked for a page that isn't drawn. */
 export function requireDrawn(standing: AppStanding) {
   if (standing.state === "archived") throw new ConflictError("This app is archived", "workspace_app.archived");
   if (isAppHeld(standing)) throw appHeld();
 }
-/** Counts one of what the person's pages of an app ask for in a minute, and refuses the one too many. */
+/** Counts one of what the person's pages of an app ask for in a minute, a test's among them, and refuses the one too many. */
 export async function countOfPage(
   { rateLimiter }: Pick<AppPageDeps, "rateLimiter">,
-  { appId, userId }: { appId: string; userId: string },
+  { app, userId }: { app: AppRef; userId: string },
   [what, limit]: [string, number],
 ) {
-  const { allowed, resetAt } = await rateLimiter.consume(`${what}:${appId}:${userId}`, { limit, windowMs: 60_000 });
+  const key = `${what}:${appItself(app).id}:${userId}`;
+  const { allowed, resetAt } = await rateLimiter.consume(key, { limit, windowMs: 60_000 });
   if (!allowed)
     throw new TooManyError("The page asked too often", "rate_limited", { seconds: retryInSeconds(resetAt) });
 }
@@ -159,12 +242,30 @@ async function around(deps: AppPageDeps, asking: AppPageAsking) {
   const { id, handle, name } = app;
   const seen = sealPage(deps, app, viewer.id, revision);
   const isHeld = isAppHeld(standing);
-  const ready = !isHeld && (manages || viewer.level === "edit") ? await readyVersion(deps.db, app, version) : null;
+  const reads = !isHeld && !app.test && (manages || viewer.level === "edit");
+  const ready = reads ? await readyVersion(deps.db, app, version) : null;
+  // What a person lends they lend to the app, on its own page (ADR 0409 §8). A test says no more than that it has none.
+  if (app.test && version) {
+    const none = { manages: false, asks: false, lending: null, holds: false, ready };
+    const test = await testOfPage(deps.db, app, version, asking.played?.run ?? null);
+    return { opened: { app: { id, handle, name, draft }, viewer, ...none, test, standing, owner, seen }, version };
+  }
   const [lending, holds] = await Promise.all([
     lendingAsked(deps.db, app, version?.declaration ?? { accounts: {} }, viewer.id, standing),
     holdsOf(deps.db, app, version?.declaration ?? null, viewer.id),
   ]);
-  const around = { viewer, manages, asks: manages && asks && !isHeld, lending, holds, ready, standing, owner, seen };
+  const around = {
+    viewer,
+    manages,
+    asks: manages && asks && !isHeld,
+    lending,
+    holds,
+    ready,
+    test: null,
+    standing,
+    owner,
+    seen,
+  };
   const opened = { app: { id, handle, name, draft }, ...around };
   return { opened, version };
 }
@@ -259,7 +360,10 @@ export async function callFromPage(
     ? ["app-page-watch", APP_PAGE_WATCH_RUNS_A_MINUTE]
     : ["app-page", APP_PAGE_CALLS_A_MINUTE];
   const rule = { limit, windowMs: 60_000 };
-  const { allowed, resetAt } = await deps.rateLimiter.consume(`${counted}:${app.id}:${asking.userId}`, rule);
+  // A test has no allowance of its own (ADR 0412 §5).
+  const { id: itself } = appItself(app);
+  const { allowed, resetAt } = await deps.rateLimiter.consume(`${counted}:${itself}:${asking.userId}`, rule);
+  if (app.test) await noteTestUsed(deps.db, app);
   /** Refused before its code is asked, where the App sandbox's own count doesn't see it. */
   const counts = (answer: AppPageAnswer) => {
     if (!answer.ok) deps.appSandbox.meter?.refused(app, answer.error);
@@ -282,7 +386,7 @@ export async function callFromPage(
   const shows = () => {
     again = APP_FILE_REF_FRESH_MS / 1000;
   };
-  const { answer, revision } = (await deps.watchers.inLine(app.id, call, async (waited) =>
+  const { answer, revision } = (await deps.watchers.inLine(itself, call, async (waited) =>
     runFromPage(deps, asking, waited ? await openAppTo(deps.db, asking) : open, call, { reads, shows }),
   )) ?? {
     answer: counts(refused("limit_reached", { what: "calls_in_flight", retryable: true })),
@@ -292,6 +396,14 @@ export async function callFromPage(
   const known = answer.ok && tables.size > 0;
   return { ...answer, again, seen: deps.watchers.seal(reader, { revision, tables: known ? [...tables] : null }) };
 }
+
+/** How long a test's use may go unwritten: it ends after days without any. */
+const TEST_USED_EVERY = sql`interval '1 minute'`;
+const noteTestUsed = (db: Database, { id }: Pick<AppRef, "id">) =>
+  db
+    .update(workspaceApps)
+    .set({ testUsedAt: sql`now()` })
+    .where(and(eq(workspaceApps.id, id), sql`${workspaceApps.testUsedAt} < now() - ${TEST_USED_EVERY}`));
 
 async function runFromPage(
   deps: AppPageDeps,
@@ -355,7 +467,8 @@ export async function reportPageError(
   asking: AppPageAsking,
   error: { version: number; kind: AppPageErrorKind; message: string; stack?: string; route: string },
 ): Promise<boolean> {
-  const { app } = await openAppTo(deps.db, asking);
+  // One of a test is the app's to repair, and is kept with the Version it is of.
+  const app = appItself((await openAppTo(deps.db, asking)).app);
   const rule = { limit: APP_PAGE_REPORTS_A_MINUTE, windowMs: 60_000 };
   if (!(await deps.rateLimiter.consume(`app-page-error:${app.id}:${asking.userId}`, rule)).allowed) return false;
   const [version] = await deps.db
