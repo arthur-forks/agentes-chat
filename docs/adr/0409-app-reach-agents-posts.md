@@ -828,8 +828,8 @@ a person sends. The first is held by `packages/engine/test/second-brain{,-built}
 
 - **Neither needed anything new of the platform.** What was missing was in the guide, and is there now: what was made of a
   message goes when the message does, a thread that turns confidential is told by `changes` alone, `canSee` throws for a
-  channel that turned private, a Step doesn't ask `changes`, a statement takes no named arguments, and an agent's answer is
-  read in the execution.
+  channel that turned private, a Step doesn't ask `changes`, a statement takes no named arguments, a page of long messages
+  doesn't fit one, a brief is cut after it is laid out, and an agent's answer is read in the execution.
 - **What the brain makes comes of one place each.** A note is of one channel, so who may see it is who may see that channel,
   asked at every read. An answer may rest on several, and shows while its asker may see all of them.
 - **An answer isn't made of a Lent view.** What a person sees is searched live beside the answer and kept nowhere: the agent
@@ -840,5 +840,8 @@ a person sends. The first is held by `packages/engine/test/second-brain{,-built}
   conversation stay after an app forgot what they were made of, and the app's owner reads the answer in Activity for 30 days,
   also of a channel they can't read. Clearing the brief and the answer once the execution took it, and showing a Step's
   result of an Assignment to the person behind the execution alone, is what we recommend.
+- **Still open: a Need that is given another channel answers for it at once.** `canSee` says who may read the new channel
+  while the app still holds what came of the old one, until it hears of the change, seconds later. The app can't tell the two
+  apart. Holding the app's calls that ask about that Need until `on.takenBack` ran is what we recommend.
 - **Still open: a Need can't be optional.** A Version that adds one waits for its request, so an inbox that works today
   can't go on without an agent until somebody picks one.
