@@ -10,9 +10,9 @@ import {
   APP_VISIT_WAIT_MS,
   type AppFailure,
   AppRefusal,
+  readVisitFile,
   VISIT_ENDS,
   type VisitCommand,
-  type VisitFile,
   type VisitRefusal,
   type VisitTarget,
   type VisitValue,
@@ -418,10 +418,12 @@ export function createAppVisits({
       const row = await takeUp(app, asking, idOf(visit));
       const { id, machineId } = row;
       const most = await mostFor(files, app);
-      const made = (await send(row, { ...make, most }).catch((error: unknown) => {
+      const answer = await send(row, { ...make, most }).catch((error: unknown) => {
         const isTooLarge = error instanceof AppRefusal && error.failure.code === "message_too_large";
         throw isTooLarge ? oneFileIsAtMost(most) : error;
-      })) as VisitFile;
+      });
+      const made = readVisitFile(answer);
+      if (!made) return unheard(id, verb, new Error("it answered with no file"));
       const asked = { op: "visit.send" as const, visit: id, file: made.file };
       let isAsked = false;
       try {

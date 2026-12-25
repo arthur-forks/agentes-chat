@@ -21,7 +21,7 @@ const sites = canVisit
         "/": () =>
           html(`<a id="invoice" href="/invoice">Invoice</a><a id="guide" href="/guide">Guide</a>
           <a id="tab" target="_blank" href="/guide">Guide</a><a id="told" href="https://big.example.com/told/${400 * MOST}">1</a><a id="untold" href="https://big.example.com/${64 * MOST}">2</a>
-          <a id="slow" href="/slow">3</a><a id="inside" download href="https://inside.example.com/router">4</a>
+          <a id="slow" href="/slow">3</a><a id="inside" download href="https://inside.example.com/router">4</a><a id="router" download href="https://inside.example.com/invoice">8</a>
           <button id="made" onclick="make()">5</button><button id="two" onclick="invoice.click();setTimeout(()=>guide.click(),50)">6</button>
           <button id="nothing">7</button><p id="p">here</p>
           <script>function make() {
@@ -51,6 +51,7 @@ const sites = canVisit
           return html("<p>taken</p>");
         },
         "/invoice": () => attached("1;Forty lamps", "filename*=UTF-8''mar%C3%A7o.csv"),
+        "/framed": () => html(`<iframe src="/" width="900" height="500"></iframe>`),
         // Shown by the site, not sent as a file.
         "/guide": () => new Response(PDF, { headers: { "content-type": "application/pdf" } }),
         "/slow": () =>
@@ -154,6 +155,19 @@ describe.skipIf(!canVisit)("a file from a page", () => {
     expect(await made({ verb: "download", from: "#made", most: MOST })).toMatchObject({ name: "note.xml", size: 6 });
     expect(await run({ verb: "goto", url: `${SHOP}/guide` })).toEqual(
       refused("navigation_stalled", { reason: "download" }),
+    );
+    expect(left(home)).toEqual([]);
+  });
+
+  test("one from inside a network isn't given, though all of it came before its address was looked up", async () => {
+    // A link in a frame: what a frame goes to isn't looked at as the page's own is.
+    const lookup = async (host: string) => {
+      if (host.startsWith("inside.")) await Bun.sleep(700);
+      return host.startsWith("inside.") ? ["10.0.0.7"] : ["203.0.113.7"];
+    };
+    const { home, run } = await visiting("/framed", { lookup });
+    expect(await run({ verb: "download", from: "#router", most: MOST })).toEqual(
+      refused("host_not_approved", { reason: "private" }),
     );
     expect(left(home)).toEqual([]);
   });
@@ -268,9 +282,7 @@ describe.skipIf(!canVisit)("a file from a page", () => {
     expect((await typeSecret(visit, "#pass", secret)).answer).toEqual({ value: "shop.example.com" });
     const picture = await looks();
     expect(picture.equals(before)).toBe(false);
-    if (process.env.KEEP_PICTURES) writeFileSync(path.join(process.env.KEEP_PICTURES, "typed-password.png"), picture);
     const pdf = server.whatCame((await send((await made({ verb: "pdf", most: MOST })).file)).id);
-    if (process.env.KEEP_PICTURES) writeFileSync(path.join(process.env.KEEP_PICTURES, "typed-password.pdf"), pdf);
     const { links, title, letters } = inPdf(pdf);
     expect([links.join(), title]).toEqual([
       expect.not.stringContaining("sesame"),

@@ -138,6 +138,9 @@ export type VisitsHere = Pick<
   "open" | "do" | "send" | "keyFor" | "close" | "listProfiles" | "deleteProfile" | "forget" | "closeAll" | "shutDown"
 >;
 
+/** Where the browser and the files of each open Visit are. */
+export const visitsFolder = (home: string) => path.join(home, "visits");
+
 export class Visits {
   private readonly live = new Map<string, OpenVisit>();
   private readonly ended: EndedVisits;
@@ -155,7 +158,7 @@ export class Visits {
   constructor(private readonly opts: VisitsOptions) {
     this.now = opts.now ?? Date.now;
     this.ended = new EndedVisits(this.now);
-    this.folder = path.join(opts.home, "visits");
+    this.folder = visitsFolder(opts.home);
     const kept = path.join(opts.home, "visit-profiles");
     this.profiles = new VisitProfiles({ folder: kept, log: opts.log, now: this.now, keeps: opts.keeps });
     this.timer = setInterval(() => this.sweep(), opts.sweepMs ?? SWEEP_MS);

@@ -161,9 +161,9 @@ const month = durable({ input: z.object({ client: z.string(), month: z.string() 
 - `upload` takes a field for files, or the label or button that stands for one, and a path. It gives the file: send the form
   yourself, and wait for what says that it arrived.
 - A file is at most 256 MB, less where the server keeps files in its database. A larger one is refused before it moves.
-- **A picture and a PDF are of the page as people see it.** A field that `fillSecret` typed in shows dots in both. A page
-  that writes the value elsewhere is covered where the value stands as it is, and nowhere else: take none of a page that
-  shows a password.
+- **A picture and a PDF are of the page as people see it.** A field that `fillSecret` typed in shows dots in both. What the
+  page itself does with the value is outside that promise, though it is covered where it stands as it was typed: take none
+  of a page that shows a password.
 
 ## More than one Step
 

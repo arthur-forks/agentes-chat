@@ -161,6 +161,25 @@ describe("a file that a page gives", () => {
     await nothingLeft();
   });
 
+  test("what a computer says of a file is weighed: a size that is none gives the app no more to write", async () => {
+    await open();
+    const none = { code: "unreachable", reason: "computer", retryable: false };
+    const id = crypto.randomUUID();
+    for (const value of [
+      { file: id, name: "a.pdf", size: -(20 * 1024 ** 3) },
+      { file: id, name: "a.pdf", size: 1.5 },
+      { file: "../a.pdf", name: "a.pdf", size: 3 },
+      { file: id, name: 7, size: 3 },
+      null,
+      "a.pdf",
+    ]) {
+      makes(() => ({ value }) as never);
+      expect((await app.visit({ do: [["open"], ["download", "a"]] }))[0]?.[1]).toEqual(none);
+    }
+    expect(await app.f.db.select().from(schema.workspaceAppStoredHours)).toEqual([]);
+    await nothingLeft();
+  });
+
   test("a computer that breaks off, or sends less, leaves no file", async () => {
     await open();
     makes(() => computer.makes("may.pdf", PDF));
@@ -300,6 +319,18 @@ describe("a file of the app's that a page is given", () => {
     expect(again).toEqual(["pull.not_found"]);
     expect(said?.slice(2)).toEqual([null, { code: "ENOENT" }]);
     expect(await db.$count(schema.machineFilePulls)).toBe(0);
+  });
+
+  test("one larger than a file from a page may be is refused before the computer hears of it", async () => {
+    await open();
+    makes(() => computer.makes("may.pdf", PDF));
+    await app.visit({ do: [["open"], ["download", "a", { path: "all.zip" }]] });
+    // As `ctx.files.pack` makes one.
+    await app.f.db.update(schema.workspaceAppStoredFiles).set({ size: APP_FILE_BYTES + 1 });
+    const [said] = await app.visit({ do: [["open"], ["upload", "#file", "all.zip"]] });
+    expect(said?.[1]).toEqual({ code: "message_too_large", what: "a file is at most 256.0 MB here", retryable: false });
+    expect(computer.commands.filter(({ verb }) => verb === "upload")).toEqual([]);
+    expect(await app.f.db.$count(schema.machineFilePulls)).toBe(0);
   });
 
   test("one that no field takes is told by the field", async () => {

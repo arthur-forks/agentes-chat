@@ -1,15 +1,30 @@
+import { readdirSync } from "node:fs";
 import { APP_WORKER_IDLE_MS } from "@agenteschat/adapters/app-guards";
 import type { MachineReplies, MachineRequest } from "@agenteschat/adapters/machine-protocol";
 import type { VisitAnswer, VisitEnd, VisitOpened } from "@agenteschat/adapters/visits";
+import { type AgentUser, agentHome, isAppUser } from "./agent-users";
 import { RunnerError } from "./errors";
 import type { Supervisor } from "./supervisor";
-import { EndedVisits, firstToGo, hasRoom, type VisitsHere, visitIds } from "./visits";
+import { EndedVisits, firstToGo, hasRoom, type VisitsHere, visitIds, visitsFolder } from "./visits";
 
 /**
  * System mode's Visits (ADR 0411 §7, ADR 0057): each app has an OS user of its own, and its browsers run in a worker
  * that is that user. Root opens none and reads nothing of a page: it says which app a Visit is of, keeps the
  * computer's count, where agents' browsers go first, and removes the user once the app is gone.
  */
+
+/** The apps whose Visits left something in the home of their user. */
+export const appsWithLeft = (users: AgentUser[], homeOf = ({ user }: AgentUser) => agentHome(user)) =>
+  users
+    .filter((user) => {
+      if (!isAppUser(user)) return false;
+      try {
+        return readdirSync(visitsFolder(homeOf(user))).length > 0;
+      } catch {
+        return false;
+      }
+    })
+    .map(({ id }) => id);
 
 type VisitOp = Extract<MachineRequest["op"], `visit.${string}`>;
 type Asked = Record<string, unknown>;
@@ -27,6 +42,8 @@ export interface SystemVisitsOptions {
   users: {
     /** It has a user here, so something of it may be. */
     has(app: string): boolean;
+    /** Those with something in the folder of open Visits in their home. */
+    withLeft(): string[];
     remove(app: string): Promise<void>;
   };
   /** The browsers this computer takes at once. */
@@ -41,6 +58,8 @@ export class SystemVisits implements VisitsHere {
   private readonly ended: EndedVisits;
   /** When each app that has a worker was last asked something. */
   private readonly lastAsked = new Map<string, number>();
+  /** The apps that opened a Visit in the worker they have. */
+  private readonly opened = new Set<string>();
   private readonly leaving = new Map<string, Promise<void>>();
   /** What was asked of each app's worker and isn't answered yet: one that waits to start would make the user again. */
   private readonly pending = new Map<string, Set<Promise<unknown>>>();
@@ -53,6 +72,17 @@ export class SystemVisits implements VisitsHere {
     this.ended = new EndedVisits(this.now);
     this.timer = setInterval(() => this.sweep(), opts.sweepMs ?? 60_000);
     (this.timer as { unref?: () => void }).unref?.();
+  }
+
+  /**
+   * As the runner starts: what the Visits of an earlier run left. An app's worker lets go of it as it starts, so each app
+   * that has some gets one. Root itself removes nothing in a home that is somebody's.
+   */
+  start() {
+    for (const app of this.opts.users.withLeft()) this.clean(app);
+  }
+  private clean(app: string) {
+    this.listProfiles(app).catch(() => this.opts.log("what an app's Visits left stays until its next one"));
   }
 
   private ask(app: string, op: VisitOp, rest: Asked) {
@@ -88,6 +118,7 @@ export class SystemVisits implements VisitsHere {
     try {
       for (let going = this.leaving.get(app); going; going = this.leaving.get(app)) await going.catch(() => {});
       const { visit, sites, key } = asked;
+      this.opened.add(app);
       const answer = (await this.ask(app, "visit.open", { visit, app, sites, key })) as VisitOpened;
       held.isUp = "opened" in answer;
       if (held.isUp) held.lastUsed = this.now();
@@ -172,7 +203,7 @@ export class SystemVisits implements VisitsHere {
     return { forgotten: true };
   }
   private async remove(app: string) {
-    this.workerGone(app);
+    this.endAll(app);
     await this.opts.workers.endApp(app);
     for (let its = this.pending.get(app); its; its = this.pending.get(app)) {
       await Promise.allSettled(its);
@@ -180,6 +211,7 @@ export class SystemVisits implements VisitsHere {
     }
     await this.opts.users.remove(app);
     this.lastAsked.delete(app);
+    this.opened.delete(app);
   }
 
   // ── What the workers and the agents say ────────────────────────────────────
@@ -192,8 +224,17 @@ export class SystemVisits implements VisitsHere {
     if (this.live.delete(id)) this.ended.add(id, reason);
   }
 
-  /** An app's worker stopped: its browsers went with it. */
+  /** An app's worker stopped: its browsers went with it. One that was killed left their files, which the next lets go of. */
   workerGone(app: string) {
+    this.endAll(app);
+    // Once for what it opened, so one that dies as it starts isn't started over and over.
+    if (!this.opened.delete(app)) return;
+    // After the supervisor failed all that this worker was asked: asked now, it would fail too.
+    setTimeout(() => {
+      if (!this.isClosed && this.opts.users.withLeft().includes(app)) this.clean(app);
+    }, 0);
+  }
+  private endAll(app: string) {
     for (const held of [...this.live.values()]) if (held.app === app) this.over(held.id, "browser_gone");
   }
 

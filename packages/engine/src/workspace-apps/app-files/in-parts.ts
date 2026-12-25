@@ -102,6 +102,13 @@ export async function arrived(store: BlobStore, row: StoredFile): Promise<Stored
   }
 }
 
+/** Bytes of it that came, for the day's count of one that is given up. All of it, where the store can't say. */
+export async function whatCame(deps: AppFileDeps, app: AppRef, row: StoredFile): Promise<number> {
+  const store = await deps.blobs.forConfig(app.orgId, row.storageConfigId);
+  const parts = row.size > 0 ? await arrived(store, row).catch(() => null) : null;
+  return parts?.reduce((sum, { size }) => sum + size, 0) ?? row.size;
+}
+
 /** Puts it together, once all of it came, and answers what its bytes say it is. */
 export async function joinParts(deps: AppFileDeps, app: AppRef, row: StoredFile): Promise<Written> {
   await grow(deps, app, reservedOf(row), 0);

@@ -26,6 +26,8 @@ interface Wanted extends Coming {
   name: string;
   /** Why it was stopped by us. */
   why?: VisitRefusal;
+  /** The look at its address, which a small file is faster than. */
+  looked?: Promise<unknown>;
   got: ReturnType<typeof Promise.withResolvers<{ file: string; name: string }>>;
 }
 
@@ -65,7 +67,10 @@ export class Downloads {
     const its = this.wanted;
     if (!its || its.guid) return this.opts.cancel(String(guid));
     Object.assign(its, { guid: String(guid), name: String(suggestedFilename), hasBegun: true });
-    void this.opts.whyNot(String(url)).then((why) => why && this.stop(its, why));
+    its.looked = this.opts.whyNot(String(url)).then(
+      (why) => why && this.stop(its, why),
+      () => this.stop(its, STOPPED),
+    );
   }
 
   /** `Browser.downloadProgress`. */
@@ -73,18 +78,23 @@ export class Downloads {
     const its = this.wanted?.guid === guid ? this.wanted : null;
     if (!its) {
       // It ended before it could be stopped.
-      if (state === "completed") void rm(path.join(this.opts.folder, String(guid)), { force: true }).catch(() => {});
+      if (state === "completed") this.remove(guid);
       return;
     }
     if (state === "canceled") return this.settle(its, its.why ?? { ...STOPPED, what: its.name });
     if (Number(totalBytes) > its.most || Number(receivedBytes) > its.most)
       this.stop(its, { code: "message_too_large", what: its.name });
     if (state !== "completed") return;
-    if (its.why) return this.settle(its, its.why);
-    its.got.resolve({ file: String(guid), name: its.name });
-    this.wanted = null;
+    void its.looked?.then(() => {
+      if (its.why) return this.settle(its, its.why);
+      its.got.resolve({ file: String(guid), name: its.name });
+      if (this.wanted === its) this.wanted = null;
+    });
   }
 
+  private remove(guid: unknown) {
+    void rm(path.join(this.opts.folder, String(guid)), { force: true }).catch(() => {});
+  }
   private stop(its: Wanted, why: VisitRefusal) {
     if (its.why) return;
     its.why = why;
@@ -92,6 +102,7 @@ export class Downloads {
     setTimeout(() => this.settle(its, why), STOPS_MS);
   }
   private settle(its: Wanted, why: VisitRefusal) {
+    this.remove(its.guid);
     its.got.reject(new Refused(why));
     if (this.wanted === its) this.wanted = null;
   }

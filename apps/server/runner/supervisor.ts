@@ -522,6 +522,8 @@ interface Sending {
   e: Inflight;
   /** The largest body. */
   most: number;
+  /** Why none may go anywhere. */
+  why?: string;
   to(step: string | null): { method: string; url: string } | null;
 }
 
@@ -2008,9 +2010,10 @@ export class Supervisor {
         const base = uploadUrl(this.opts.server, req.url);
         const to = (step: string | null) => {
           const at = step === null ? { method: "PUT", path: "" } : pushStep(step);
-          return at && base ? { method: at.method, url: `${base}${at.path}` } : null;
+          return at && { method: at.method, url: `${base}${at.path}` };
         };
-        return { e, most: Math.max(0, Math.floor(Number(req.maxBytes) || 0)), to };
+        const why = base ? undefined : "The upload URL must be http(s)";
+        return { e, most: Math.max(0, Math.floor(Number(req.maxBytes) || 0)), to, why };
       }
       if (req.op !== "visit.send") continue;
       const file = readVisitFileTo(req.to);
@@ -2272,7 +2275,8 @@ export class Supervisor {
   }
 
   /** To the request's upload on the server this computer is paired with, with the machine token; from the worker only the file's name, type and hash. */
-  private async upload({ e, to }: Sending, uploadId: string, body: Buffer, end: Record<string, unknown>) {
+  private async upload({ e, to, why }: Sending, uploadId: string, body: Buffer, end: Record<string, unknown>) {
+    if (why) return { error: why };
     // Only the steps an upload has: from the worker comes which one, never an address.
     const target = to(typeof end.step === "string" ? end.step : null);
     if (!target) return { error: "Unknown upload step" };

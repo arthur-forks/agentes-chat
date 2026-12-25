@@ -3,14 +3,20 @@
  * computer and the store. The computer names no file and no path of the app's: it sends the parts of a file that the
  * server waits for, and fetches once the one it was offered.
  */
-import { APP_VISIT_MS, type VisitFile, type VisitFileCommand, type VisitFileTo } from "@agenteschat/adapters";
+import {
+  APP_FILE_BYTES,
+  APP_VISIT_MS,
+  type VisitFile,
+  type VisitFileCommand,
+  type VisitFileTo,
+} from "@agenteschat/adapters";
 import { and, eq, isNull, schema, sql } from "@agenteschat/db";
 import { NotFoundError } from "../../errors";
 import { offerPull } from "../../file-pulls";
-import { drop, joinParts, pathIn, reservedOf, startParts, takePart } from "../app-files/in-parts";
+import { drop, joinParts, pathIn, reservedOf, startParts, takePart, whatCame } from "../app-files/in-parts";
 import { plainName } from "../app-files/names";
 import { nameOf } from "../app-files/path";
-import { type AppFileDeps, fileOrNone, mostIn, putInPlace } from "../app-files/records";
+import { type AppFileDeps, fileOrNone, mostIn, oneFileIsAtMost, putInPlace } from "../app-files/records";
 import type { AppRef, StepWrite } from "../database";
 import { refusal } from "../database/answers";
 import type { VisitRow } from "./state";
@@ -56,7 +62,7 @@ export async function takeFile(
     isKept = !("before" in kept);
     return "before" in kept ? kept.before : JSON.stringify(kept);
   } finally {
-    if (!isKept) await drop(deps, app, row, made.size);
+    if (!isKept) await drop(deps, app, row, await whatCame(deps, app, row));
   }
 }
 
@@ -86,6 +92,8 @@ export async function lendFile<T>(
 ): Promise<T> {
   const file = await fileOrNone(deps.db, app, path);
   const { size, sha256 } = file;
+  // `ctx.files.pack` makes larger ones.
+  if (size > APP_FILE_BYTES) throw oneFileIsAtMost(APP_FILE_BYTES);
   // Whatever the Visit does before it may take as long as the Visit has.
   const to = { orgId: app.orgId, machineId, lastsMs: APP_VISIT_MS };
   return offerPull(deps, to, file, (pull) => use({ pull, name: plainName(nameOf(path)), size, sha256 }));

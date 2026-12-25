@@ -1,5 +1,5 @@
 import { afterAll, afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { existsSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { PassThrough } from "node:stream";
 import type { MachineRequest, RunnerFrame } from "@agenteschat/adapters/machine-protocol";
@@ -9,7 +9,7 @@ import { AGENT_USERS_FILE, type AgentUser, readAgentUsers } from "../../runner/a
 import type { OwnChrome } from "../../runner/browser";
 import { type HandlerContext, handleRequest } from "../../runner/handlers";
 import { Supervisor, type WorkerProcess, type WorkerState } from "../../runner/supervisor";
-import { SystemVisits } from "../../runner/system-visits";
+import { appsWithLeft, SystemVisits } from "../../runner/system-visits";
 import { runAppWorker } from "../../runner/worker";
 import { errorCode, removeDirs, tempDir, waitFor } from "./helpers";
 import { serveFiles } from "./visit-server";
@@ -65,11 +65,18 @@ interface Setup {
   atOnce?: number;
   now?: () => number;
   sweepMs?: number;
+  /** Another run of the runner on this one. */
+  home?: string;
   /** The look at each user that a runner begins with is over. */
   checked?: Promise<void>;
 }
-function computer({ atOnce = 4, now = Date.now, sweepMs = 60_000, checked }: Setup = {}) {
-  const home = tempDir("system-visits-");
+function computer({
+  atOnce = 4,
+  now = Date.now,
+  sweepMs = 60_000,
+  checked,
+  home = tempDir("system-visits-"),
+}: Setup = {}) {
   dirs.push(home);
   writeFileSync(path.join(home, AGENT_USERS_FILE), JSON.stringify(USERS));
   const up: RunnerFrame[] = [];
@@ -139,6 +146,7 @@ function computer({ atOnce = 4, now = Date.now, sweepMs = 60_000, checked }: Set
     ...{ workers: supervisor, atOnce, log: () => {}, now, sweepMs },
     users: {
       has: (app) => readAgentUsers(home).some(({ id }) => id === app),
+      withLeft: () => appsWithLeft(readAgentUsers(home), homeOf),
       async remove(app) {
         expect(started.filter(({ user }) => user.id === app).every(({ isGone }) => isGone)).toBe(true);
         removed.push(app);
@@ -175,7 +183,7 @@ function computer({ atOnce = 4, now = Date.now, sweepMs = 60_000, checked }: Set
     return workersOf(ANA.id)[0] as Started;
   };
   const setManaged = (is: boolean) => (isManaged = is);
-  return { home, up, state, started, removed, supervisor, ask, open, workersOf, agent, homeOf, setManaged };
+  return { home, up, state, started, removed, supervisor, ask, open, workersOf, agent, homeOf, setManaged, visits };
 }
 /** What root heard from a worker by now may still be in the pipe. */
 async function until(isSo: () => Promise<boolean>) {
@@ -333,6 +341,27 @@ describe.skipIf(!canVisit)("Visits where each app is a user of its own", () => {
     expect(await visit.run({ verb: "text", target: "p" })).toEqual(EXPIRED("browser_gone"));
     expect(await open(APP, client(1))).toMatchObject({ opened: true });
     expect(workersOf(APP)).toHaveLength(2);
+  });
+
+  test("what a Visit left on the computer goes when its worker dies, and when the runner starts again", async () => {
+    const { home, open, supervisor, workersOf, homeOf } = computer();
+    const user = USERS.find(({ id }) => id === APP) as AgentUser;
+    const folder = path.join(homeOf(user), "visits");
+    const leaves = () => {
+      mkdirSync(path.join(folder, "gone", "files"), { recursive: true });
+      writeFileSync(path.join(folder, "gone", "files", "may.csv"), "Forty lamps");
+    };
+    await open();
+    leaves();
+    workersOf(APP)[0]?.kill();
+    await waitFor(() => workersOf(APP).length === 2 && !existsSync(path.join(folder, "gone")), 15_000);
+    await supervisor.close(5000);
+    leaves();
+    const next = computer({ home });
+    next.visits.start();
+    await waitFor(() => !existsSync(path.join(folder, "gone")));
+    // An app that left nothing gets no worker for it.
+    expect(next.started.map(({ user }) => user.id)).toEqual([APP]);
   });
 
   test("a worker with no Visit for a while ends", async () => {

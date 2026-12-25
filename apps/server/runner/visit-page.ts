@@ -70,6 +70,9 @@ export interface VisitPageOptions {
 /** The Visit's browser is gone, or was closed under the command. */
 export class VisitOver extends Error {}
 
+/** `error`: Chrome's own word for why it didn't get there. */
+const stalled = (url: string, error: string) =>
+  new Refused({ code: "navigation_stalled", what: url, reason: error.replace(/^net::/, "").toLowerCase() });
 type PlainCommand = Exclude<VisitCommand, VisitSecretCommand | VisitUploadCommand>;
 type DownloadCommand = Extract<VisitCommand, { verb: "download" }>;
 type PictureCommand = Extract<VisitCommand, { verb: "screenshot" | "pdf" }>;
@@ -337,8 +340,7 @@ export class VisitPage {
         if (typeof errorText === "string" || loaderId === undefined) tab.loading = null;
         if (typeof errorText !== "string") return;
         // An address that answers with a file has no page to show.
-        const reason = isDownload === true ? "download" : errorText.replace(/^net::/, "").toLowerCase();
-        failed = new Refused({ code: "navigation_stalled", what: url, reason });
+        failed = stalled(url, isDownload === true ? "download" : errorText);
       })
       .catch(() => {})
       .finally(() => (isAsked = false));
@@ -489,8 +491,7 @@ export class VisitPage {
       this.navigationMs,
     );
     if (typeof errorText !== "string" || isDownload === true) return;
-    const reason = errorText.replace(/^net::/, "").toLowerCase();
-    throw new Refused({ code: "navigation_stalled", what: url, reason });
+    throw stalled(url, errorText);
   }
 
   // ── Elements ───────────────────────────────────────────────────────────────

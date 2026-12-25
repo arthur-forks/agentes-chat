@@ -9,7 +9,7 @@ import { NotFoundError } from "../../errors";
 import type { FileUploadView } from "../../file-uploads";
 import { checkPart, isDirect, partCount, partLinks } from "../../upload-parts";
 import type { AppRef } from "../database";
-import { arrived, closed, drop, joinParts, pathIn, reservedOf, startParts, takePart } from "./in-parts";
+import { arrived, closed, drop, joinParts, pathIn, reservedOf, startParts, takePart, whatCame } from "./in-parts";
 import { type AppFileDeps, type AppFileValue, fileValue, grow, putInPlace, type StoredFile } from "./records";
 
 const { workspaceAppStoredFiles: files } = schema;
@@ -111,7 +111,5 @@ async function finish(deps: AppFileDeps, app: AppRef, row: StoredFile): Promise<
 export async function cancelPicked(deps: AppFileDeps, app: AppRef, userId: string, id: string): Promise<void> {
   const row = await theirs(deps, app, userId, id);
   if (row.state !== "writing") return;
-  const store = await deps.blobs.forConfig(app.orgId, row.storageConfigId);
-  const parts = row.size > 0 ? await arrived(store, row).catch(() => null) : null;
-  await drop(deps, app, row, parts?.reduce((sum, { size }) => sum + size, 0) ?? row.size);
+  await drop(deps, app, row, await whatCame(deps, app, row));
 }

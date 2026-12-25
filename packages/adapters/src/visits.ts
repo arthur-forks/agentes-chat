@@ -157,6 +157,14 @@ export function readVisitFileTo(v: unknown): VisitFileTo | null {
   if (!isRecord(v) || !isVisitFileId(v.id) || !isUpTo(v.partSize, APP_FILE_BYTES, 1)) return null;
   return { id: v.id, partSize: v.partSize };
 }
+/** What a computer says of a file it made: weighed as anything it says, for the app's room is taken by it. */
+export function readVisitFile(v: unknown): VisitFile | null {
+  if (!isRecord(v) || !isVisitFileId(v.file) || !isUpTo(v.size, Number.MAX_SAFE_INTEGER)) return null;
+  const name = text(v.name, NAME_CHARS);
+  return name === null ? null : { file: v.file, name, size: v.size };
+}
+/** Longer than any system's names are. */
+const NAME_CHARS = 1000;
 /** A name that is one and leads nowhere, on any computer. */
 const isFileName = (v: unknown): v is string =>
   typeof v === "string" &&
