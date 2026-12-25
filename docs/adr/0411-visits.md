@@ -51,17 +51,17 @@
   server has under way with that worker (`supervisor.ts`). Tests `apps/server/test/runner/visit-files.test.ts`,
   `packages/engine/test/workspace-app-visit-files.test.ts`, `apps/server/test/visit-files.test.ts`.
   What was chosen as files were written: the command that makes a file answers with its name and size and leaves it in
-  the Visit's folder, and the server, once it has made room for it, asks for it by an id of its own. So the computer never
-  names a file or a path of the app's, and what it says of a file is weighed. The next command removes what is still there,
-  and so do the Visit's end and the runner's start: in system mode, where an app's worker removes its own, root starts one
-  for each app that left something, and again after a worker that was killed. A file with no path given goes to `visits/<execution's id>/<name>`, with a number where the name is
-  taken; a path that is given is written over, as `ctx.files.write` does. A download that never begins is
-  `element_not_found` with the `reason` `no_download`; one that the site cuts is `navigation_stalled` with
-  `download_failed`, and one past its time, or a `goto` that turns out to be a file, with `download`. A download nobody
-  asked for is stopped. An upload goes into the field as a copy that Chrome holds, in memory, until the page
-  is done with it: Chrome reads a file given by its path only as the form is sent, which would keep it on the disk past its
-  command. While a picture or a PDF is made, the fields that the platform typed in show dots; what else the page
-  shows is in it.
+  the Visit's folder, and the server, once it has made room for it, asks for it by an id of its own. So the computer
+  never names a file or a path of the app's, and what it says of a file is weighed. The next command removes what is
+  still there, and so do the Visit's end and the runner's start: in system mode, where an app's worker removes its
+  own, root starts one for each app that left something, and again after a worker that was killed. A file with no path
+  given goes to `visits/<execution's id>/<name>`, with a number where the name is taken; a path that is given is
+  written over, as `ctx.files.write` does. A download that never begins is `element_not_found` with the `reason`
+  `no_download`; one that the site cuts is `navigation_stalled` with `download_failed`, and one past its time, or a
+  `goto` that turns out to be a file, with `download`. A download nobody asked for is stopped. An upload goes into the
+  field as a copy that Chrome holds, in memory, until the page is done with it: Chrome reads a file given by its path
+  only as the form is sent, which would keep it on the disk past its command. While a picture or a PDF is made, the
+  fields that the platform typed in show dots; what else the page shows is in it.
   Not written yet: a certificate (§9); handing a Visit over and watching it (§10); and waiting for a computer that is off
   or asleep, which fails today with `no_browser` (§12). A Version that asks for one of those is told so as it is built or
   as it calls. Where the decision already names a place: the hand-off in `packages/engine/src/browser/handoff.ts`.
