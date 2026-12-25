@@ -187,6 +187,13 @@ async function open(path: string, size = { width: 1280, height: 800 }, dark = fa
         await Bun.sleep(50);
       }
     },
+    gone: async (selector: string) => {
+      const last = Date.now() + 10_000;
+      while ((await inside(`!document.querySelector(${JSON.stringify(selector)})`)) !== true) {
+        assert(Date.now() < last, `The page still has ${selector}`);
+        await Bun.sleep(50);
+      }
+    },
     ready: async () => {
       await until("the page", "document.querySelector('.app-page__frame[data-ready] iframe') && true");
       const own = slow.rate > 1 && (await frameSession());
@@ -566,6 +573,8 @@ try {
       await tab.shot("things-picker");
       await tab.press("document.querySelector('[role=option]')");
       await tab.shows(/Who bakes tomorrow\s+(A\s+)?ana/);
+      // While the list goes, a press only closes it.
+      await tab.gone("[role=option]");
       await tab.press(button("A channel"));
       // The person looking sees it, so the product opens it: the page still isn't told what it is called.
       await tab.until("the channel", "location.pathname.includes('/c/')");

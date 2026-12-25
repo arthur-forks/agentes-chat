@@ -813,8 +813,9 @@ button.app-named {
 }
 .app-person .ac-avatar {
   float: inline-start;
-  /* Its initials are small, but its `lh` is the line it stands on. */
+  /* Its initials are small, but its `lh` is the line it stands on. They keep to one line, where the name may break. */
   line-height: inherit;
+  white-space: nowrap;
   margin-block-start: calc((1lh - var(--app-face)) / 2 - var(--cap-mid));
   margin-inline-end: var(--space-2);
 }
