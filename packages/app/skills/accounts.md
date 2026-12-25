@@ -47,8 +47,8 @@ they connect it: on your reply's card, on the app's "Manage" page or in the app 
   minute, it runs before anything is kept, and it runs again each time the account is connected. It must change nothing.
 - An app has at most 50 accounts and an account 30 fields of 16 KB.
 
-`many`, `onChange`, `held()` and `certificate()` pass the type check and this server doesn't serve them yet: a Version that
-declares one is kept and never goes live.
+`certificate()`, and `many` with anything but `held()`, pass the type check and this server doesn't serve them yet: a
+Version that declares one is kept and never goes live.
 
 ## Whose account it is
 
@@ -116,6 +116,178 @@ no place for it in `oauth2()`. When your answer says that the workspace has none
 service: the kind of application (a web one), the scopes, and that the dialog shows the return address to paste there.
 
 Where a service offers a key or a token next to its sign-in, `secrets()` is less for a person to set up.
+
+## An account the app signs in to by itself
+
+Some services have no key to paste and no sign-in to send a person to: a chat network that pairs a phone by a code, for
+instance. There the code itself signs in, on the app's own page, and keeps what the service gave it. Declare it with
+`held()`. **The code can read this sign-in**, and the person reads that on the request, so take it only where nothing above
+works. This is a whole app, which pairs the team's phones and keeps a Listener (`listeners.md`) for each:
+
+```ts index.ts
+import { account, AppError, defineApp, held, listener, mutation, query, z } from "@agenteschat/app";
+
+const API = "https://phones.example.com";
+const Pairing = z.object({ id: z.string(), code: z.string() });
+const Phone = z.object({ id: z.string(), code: z.string().nullable(), phone: z.string().nullable(), paired: z.boolean() });
+const Paired = z.object({ paired: z.boolean(), token: z.string().optional(), phone: z.string().optional() });
+
+const phone = account({
+  scope: "app",
+  many: true,
+  hosts: ["phones.example.com"],
+  auth: held(),
+  // The page a person is sent to, to sign in and to do it again.
+  reconnectAt: "/phones",
+  onChange: async (ctx, { key, state }) => {
+    if (state !== "disconnected" && state !== "removed") return;
+    await ctx.listeners.line.stop(key);
+    const { rows } = await ctx.sql.exec<{ token: string | null }>("select token from phones where id = $1", key);
+    const token = rows[0]?.token;
+    if (token) {
+      const answer = await fetch(`${API}/logout?token=${token}`, { method: "POST" });
+      // 401: it is signed out there already. Anything else is told again, and the row still has the token for it.
+      if (!answer.ok && answer.status !== 401) {
+        throw new AppError("still_signed_in", `The service answered ${answer.status}`);
+      }
+    }
+    await ctx.sql.exec("delete from phones where id = $1", key);
+  },
+});
+
+export default defineApp({
+  name: "Phones",
+  description: "Pairs the team's phones, and keeps each one connected.",
+  language: "en",
+  accounts: { phone },
+  listeners: {
+    // One copy for each phone. `run.key` is the name somebody gave it, and the account's key too.
+    line: listener({ keyed: true }, async (ctx, run) => {
+      const { rows } = await ctx.sql.exec<{ token: string | null }>("select token from phones where id = $1", run.key);
+      let token = rows[0]?.token;
+      while (!token && !run.signal.aborted) {
+        const asked = await fetch(`${API}/pairings`, { method: "POST" });
+        if (!asked.ok) throw new AppError("refused", `The service answered ${asked.status}`);
+        const { id, code } = Pairing.parse(await asked.json());
+        await ctx.sql.exec("update phones set code = $1 where id = $2", code, run.key);
+        run.status("Waiting for the phone");
+        // A code is good for a minute there. Then the page shows another.
+        for (let looks = 0; looks < 60 && !token && !run.signal.aborted; looks++) {
+          const now = Paired.parse(await (await fetch(`${API}/pairings/${id}`)).json());
+          if (now.token) {
+            token = now.token;
+            // Kept first: what isn't kept can't be signed out.
+            const kept = "update phones set token = $1, phone = $2, code = null where id = $3";
+            await ctx.sql.exec(kept, token, now.phone ?? null, run.key);
+            await ctx.accounts.phone.connected(run.key, { as: now.phone ?? run.key });
+          } else await new Promise((done) => setTimeout(done, 1000));
+        }
+      }
+      run.status("Connected");
+      while (!run.signal.aborted) {
+        const answer = await fetch(`${API}/messages?token=${token}`);
+        if (answer.status === 401) {
+          // Somebody took it off the phone. Trying again can't help, a person can.
+          const why = "The phone was removed from the service";
+          await ctx.sql.exec("update phones set token = null where id = $1", run.key);
+          await ctx.accounts.phone.needsReconnect(run.key, why);
+          return run.stop(why);
+        }
+        if (!answer.ok) throw new AppError("refused", `The service answered ${answer.status}`);
+        await answer.json(); // …and keep what came
+        await new Promise((done) => setTimeout(done, 1000));
+      }
+    }),
+  },
+  tools: {
+    // Never the token: an answer goes to the page and to agents.
+    numbers: query(
+      { description: "The team's phones, and whether each is paired", input: z.object({}), output: z.array(Phone) },
+      async (ctx) => {
+        const text = "select id, code, phone, token is not null as paired from phones order by id";
+        return (await ctx.sql.exec<z.infer<typeof Phone>>(text)).rows;
+      },
+    ),
+    pair: mutation({ description: "Pairs a phone", input: z.object({ id: z.string().min(1).max(100) }) }, async (ctx, { id }) => {
+      await ctx.sql.exec("insert into phones (id) values ($1) on conflict (id) do update set code = null", id);
+      await ctx.listeners.line.start(id);
+    }),
+  },
+});
+```
+
+```sql
+-- migrations/0001_phones.sql
+create table phones (id text primary key, code text, token text, phone text);
+```
+
+```tsx page.tsx
+import { Button, Card, Chip, Empty, Field, Form, List, ListRow, Page, TextInput, useCall, useWatch, WatchView } from "@agenteschat/app-kit";
+import { useState } from "react";
+
+export default function PhonesPage() {
+  const [name, setName] = useState("");
+  const phones = useWatch("numbers", {});
+  const pair = useCall("pair");
+  const add = async () => {
+    await pair.run({ id: name.trim() });
+    setName("");
+  };
+  return (
+    <Page title="Phones">
+      <Card title="Pair a phone">
+        <Form submit="Get a code" call={pair} disabled={name.trim() === ""} onSubmit={() => void add().catch(() => {})}>
+          <Field label="What the team calls it" example="Reception">
+            <TextInput value={name} onChange={setName} maxLength={100} />
+          </Field>
+        </Form>
+      </Card>
+      <WatchView watch={phones} empty={<Empty title="No phone is paired yet" />}>
+        {(rows) => (
+          <List label="Phones">
+            {rows.map(({ id, code, phone, paired }) => (
+              <ListRow
+                key={id}
+                title={id}
+                meta={paired ? phone : code ? `Type this code on the phone: ${code}` : "Not paired"}
+                trailing={paired ? <Chip tone="done">Paired</Chip> : <Chip tone="waiting">Not paired</Chip>}
+                actions={!paired && !code && <Button size="sm" call={pair} onPress={() => void pair.run({ id }).catch(() => {})}>Get a code</Button>}
+              />
+            ))}
+          </List>
+        )}
+      </WatchView>
+    </Page>
+  );
+}
+```
+
+- `reconnectAt` is needed: the product's "Connect" opens the app there, and so does the notice once it stopped working. Show
+  on that page what a person has to do, from the first press on.
+- `connected(key, { as })` says that the app is signed in, and `as` is what people know the account by. Say it each time
+  it signs in again: it takes the "needs reconnecting" away. Whoever's call it was, or whoever started the Listener's key,
+  is who gets told when it stops working. `needsReconnect(key, reason)` says that it did.
+- **Keep the sign-in in the app's tables before you say `connected`**, and in nothing else: not in a log, an error, a status,
+  an answer or a notice. The server can't mask what it doesn't know.
+- `many: true` is for more than one, by keys of your own, which people read: a name, never a secret. `list()` gives them
+  with how each stands, `remove(key)` lets one go. An app has at most 2,000 of one account and 5,000 in all. Without
+  `many` there is one, and none of these takes a key. With `scope: "person"` each person has their own, once they said on
+  the card that the app may hold it, and can't have `many`.
+- `get(key)` gives no field, as the code has them. It is refused as in "When there is none", so ask it before you use a
+  sign-in.
+
+**`onChange` is where the app signs out.** It hears `{ key, state }` of any account, whatever its `auth`, with nobody
+there: `connected`, `replaced` (connected again with other fields), `disconnected` (a person did), `removed` (your
+`remove`, or the person left) and `needs_reconnect`. Of each person's own, `key` is their id.
+
+- For one that is `disconnected` or `removed`, do these in this order: stop what uses it, sign out at the service, delete
+  your rows. For people it is gone the moment they pressed, so nothing else will ever do it.
+- It is told at least once, and in order for each key. So make it safe to run twice: signed out already is no failure.
+- Throw when the service didn't do it. It is tried 5 times in all, each a while after the last, and then waits for a person
+  on the app's "Manage" page, who has it told again or lets it go.
+- It has a minute, and reaches the account's hosts also while the account is gone. Once a person took back that the app may
+  hold the account at all, it reaches them no more: the change waits for a person, and the app may stay on the list of
+  devices at the service.
 
 ## What the code gets
 

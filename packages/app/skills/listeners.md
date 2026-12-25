@@ -125,6 +125,17 @@ await new Promise<void>((done) => {
   message you throw is what a person reads there.
 - Five times in a row that the whole process was ended for its memory or for computing, and every key is Halted.
 
+## One that keeps a sign-in
+
+Where the code itself signs in, such as a phone paired by a code, the account is `held()` and its whole example is in
+`accounts.md`. Of the Listener there:
+
+- Give it the account's key, so that one copy, and only one, uses each sign-in.
+- Pair inside the copy. It writes the code to a table, which the page watches, and the sign-in once it has it.
+- Signed out by the service is no failure to try again: clear what you kept, say `needsReconnect(key, reason)` and end with
+  `run.stop(reason)`. The page's button starts the key again.
+- The account's `onChange` stops the key before it signs out, so nothing dials in again behind it.
+
 ## Talking to one that runs
 
 `run.onMessage(handler)` takes what the app's other code sends with `ctx.listeners.depot.send(key, message)`, and what the

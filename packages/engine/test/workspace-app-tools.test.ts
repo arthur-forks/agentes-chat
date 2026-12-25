@@ -861,6 +861,21 @@ test("an account a person signs in to at a service: the agent hears that the wor
   expect(itself.content).toContain("the app asks the service for one");
 });
 
+test("an account the app signs in to by itself: the agent sends the person to the app's page, and to no dialog", async () => {
+  const ctx = await askedBy(f.owner.id);
+  await call(ctx, "create_app", { name: "Lines" });
+  const index = `
+    import { account, defineApp, held } from "@agenteschat/app";
+    export default defineApp({
+      name: "Lines", description: "The team's phones", language: "en",
+      accounts: { phone: account({ scope: "app", many: true, hosts: ["phones.example.com"], auth: held(), reconnectAt: "/pair" }) },
+    });`;
+  const made = await call(ctx, "change_app", first("lines", { "index.ts": index }));
+  expect(made.data?.workspaceApp).toMatchObject({ accounts: ["phone"] });
+  expect(made.content).toContain('signs in to "phone" by itself');
+  expect(made.content).toContain("/pair");
+});
+
 describe("an agent that may not work now", () => {
   const workspace = async (state: "active" | "hold" | "suspended") =>
     setOrgStanding({ db: f.db, pubsub: f.pubsub }, f.org.id, { state, reason: null, notice: "silent" });
