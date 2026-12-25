@@ -84,7 +84,7 @@ test("a collection's accounts come from a file, a line each as they are connecte
       { kind: "connected", row: 2, key: "1", unchecked: false },
       {
         ...{ kind: "failed", row: 3, key: "2", refusal: null },
-        check: { why: "failed", said: "The portal knows no hers" },
+        check: { why: "failed", said: "The portal knows no •••" },
       },
       { kind: "over", stopped: null },
     ]);
