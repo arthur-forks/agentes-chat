@@ -4513,7 +4513,8 @@
       "undeliverable": "Les réponses à cette adresse reviennent toujours",
       "senderLeft": "L'expéditeur a quitté {{org}}",
       "noApproval": "Personne n'a approuvé la réponse à temps",
-      "notSent": "La réponse approuvée n'a pas pu partir"
+      "notSent": "La réponse approuvée n'a pas pu partir",
+      "notNeeded": "Aucune réponse nécessaire"
     },
     "heldBack": "Retenu. {{reason}}. {{name}} ne le lit jamais.",
     "unanswered": "Sans réponse. {{reason}}.",
@@ -4916,6 +4917,7 @@
     "sentTeam": "Demande envoyée à qui s’occupe de {{name}}. {{name}} répondra ici si c’est autorisé.",
     "denied": "{{name}} ne répondra pas à ce message.",
     "composer": "{{name}} ne vous répond pas encore. Après l’envoi, vous pourrez demander à parler.",
+    "nobodyHere": "Aucun agent ici ne vous répond encore. Mentionnez-en un pour voir pourquoi.",
     "requestTitle": "{{person}} veut parler à {{name}}",
     "requestSub": "Pas encore dans « Qui peut parler ».",
     "once": "Répondre cette fois",
@@ -6338,7 +6340,7 @@
       "off": {
         "level": "{{name}} est en mode Toujours demander.",
         "mail": "L'e-mail demande votre accord à chaque fois. Changez-le dans les réglages de la boîte mail, dans Applications.",
-        "outside": "Vient d'un webhook ou d'une app intégrée : cette fois seulement.",
+        "outside": "Vient d'un e-mail, d'un webhook ou d'une app intégrée : cette fois seulement.",
         "asked": "{{name}} a demandé cet accord exprès.",
         "once": "Cette demande vaut pour cette fois seulement.",
         "cover": "En remplaçant quelqu'un, vous approuvez cette fois seulement.",
@@ -6439,6 +6441,7 @@
     "asksYou": "<b>{{name}}</b> demande votre approbation",
     "asksAny": "<b>{{name}}</b> demande une approbation",
     "openIn": "Ouvrir dans {{service}}",
+    "answersTo": "Ce qui sera trouvé peut figurer dans la réponse à {{address}}, envoyée sans redemander.",
     "from": "depuis {{mailbox}}",
     "nextTime": "La prochaine fois",
     "ahead": {
@@ -10194,6 +10197,9 @@
     "activity": "Activité",
     "noActivity": "Rien pour l'instant.",
     "discussion": "Échanges",
+    "unreadElsewhere_one": "{{count}} tâche avec des messages non lus n'apparaît pas ici.",
+    "unreadElsewhere_many": "{{count}} tâches avec des messages non lus n'apparaissent pas ici.",
+    "unreadElsewhere_other": "{{count}} tâches avec des messages non lus n'apparaissent pas ici.",
     "conversation": {
       "button": "Conversation",
       "toggle_one": "Conversation, {{count}} message",
@@ -12181,6 +12187,9 @@
       "yearly_one": "{{count}} fois par an, le {{date}}",
       "yearly_many": "Tous les {{count}} ans, le {{date}}",
       "yearly_other": "Tous les {{count}} ans, le {{date}}",
+      "yearlyIn_one": "{{count}} fois par an en {{months}}",
+      "yearlyIn_many": "Tous les {{count}} ans en {{months}}",
+      "yearlyIn_other": "Tous les {{count}} ans en {{months}}",
       "at": "à {{times}}",
       "from": "à partir de {{time}}",
       "until": "jusqu'au {{date}}",
@@ -23390,6 +23399,7 @@
       "call_meeting": "{{name}} : réunion externe",
       "meeting_invite": "{{name}} : invitation à une réunion",
       "call_voice_capped": "Le temps de voix de ce mois est épuisé. Les agents de cet appel continuent d'écouter, de prendre des notes et de répondre ici dans le chat. La voix revient le {{date}}.",
+      "call_missed": "Appel manqué",
       "routine_declined": "D’accord, je ne la lance pas cette fois. Elle repart {{when}}.",
       "routine_declinedNoNext": "D’accord, je ne la lance pas cette fois.",
       "lodi_slowed": "J’ai remarqué que les résumés quotidiens ne vous aident pas, alors j’écrirai moins souvent. Quand quelque chose a besoin de vous, je vous le dis quand même le jour même.",
@@ -28776,6 +28786,10 @@
       "removed": "Vous ne faites plus partie de l'appel.",
       "again": "Rappeler",
       "joinHere": "Rejoindre ici"
+    },
+    "missed": {
+      "noAnswer": "Pas de réponse",
+      "callBack": "Rappeler"
     },
     "problem": {
       "micBlocked": "Votre micro est bloqué pour ce site. Autorisez-le dans les paramètres du site de votre navigateur, puis réessayez.",

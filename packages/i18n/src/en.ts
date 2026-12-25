@@ -5029,6 +5029,8 @@ export const en = {
       senderLeft: "The sender left {{org}}",
       noApproval: "Nobody approved the answer in time",
       notSent: "The approved answer couldn't be sent",
+      /** The agent read it and ended its turn with no answer. */
+      notNeeded: "No answer needed",
     },
     /** On the email itself, {{reason}} from `reason`. */
     heldBack: "Held back. {{reason}}. {{name}} never reads it.",
@@ -5480,6 +5482,8 @@ export const en = {
     denied: "{{name}} won't answer this message.",
     /** Over the composer, while the draft names an agent that doesn't answer me. */
     composer: "{{name}} doesn't answer you yet. You can ask to talk after sending.",
+    /** Over the composer, the first time I write in a channel whose agents don't answer me. */
+    nobodyHere: "No agent here answers you yet. Mention one to see why.",
     /** Under the person's message, for whoever looks after the agent. */
     requestTitle: "{{person}} wants to talk to {{name}}",
     requestSub: "Not in “Who can talk” yet.",
@@ -7043,7 +7047,7 @@ export const en = {
       off: {
         level: "{{name}} is set to Always ask.",
         mail: "Email asks every time. Change it in the mailbox's settings in Apps.",
-        outside: "This came from a webhook or an integrated app: this time only.",
+        outside: "This came from an email, a webhook or an integrated app: this time only.",
         asked: "{{name}} asked for this on purpose.",
         once: "This request is for this time only.",
         cover: "Covering for someone, you approve this time only.",
@@ -7158,6 +7162,11 @@ export const en = {
     asksYou: "<b>{{name}}</b> asks for your approval",
     asksAny: "<b>{{name}}</b> asks for an approval",
     openIn: "Open in {{service}}",
+    /**
+     * On a request to look something up that an outsider's email led to, before it is decided. {{address}}: who the
+     * agent's answer goes to.
+     */
+    answersTo: "What this finds can go into the answer to {{address}}, which is sent without asking again.",
     /** Where an email goes out from, under its title. */
     from: "from {{mailbox}}",
     nextTime: "Next time",
@@ -11007,6 +11016,9 @@ export const en = {
     activity: "Activity",
     noActivity: "Nothing yet.",
     discussion: "Discussion",
+    /** Over the board: tasks the sidebar's count stands for that the board doesn't show; a button for each follows. */
+    unreadElsewhere_one: "{{count}} task with unread messages isn't shown here.",
+    unreadElsewhere_other: "{{count}} tasks with unread messages aren't shown here.",
     /** A task's conversation (ADR 0145): a chat thread of its own, beside the task's details. */
     conversation: {
       /** The dialog's top bar button and the section's title. */
@@ -12900,6 +12912,9 @@ export const en = {
       lastBusiness: "{{every}} on the last weekday",
       yearly_one: "Every year on {{date}}",
       yearly_other: "Every {{count}} years on {{date}}",
+      /** A yearly rule on a day of the week, the `every` of `nth`, `lastBusiness` and `monthDay`: "Every year in May on the 2nd Tuesday". */
+      yearlyIn_one: "Every year in {{months}}",
+      yearlyIn_other: "Every {{count}} years in {{months}}",
       at: "at {{times}}",
       from: "from {{time}}",
       until: "until {{date}}",
@@ -24620,6 +24635,11 @@ export const en = {
       call_voice_capped:
         "Voice time for this month is used up. Agents in this call still listen, take notes and answer here in the chat. Voice comes back on {{date}}.",
       /**
+       * In a direct conversation between two people: one called and the other didn't pick up, as the one who missed it
+       * reads it. The caller reads `call.missed.noAnswer` in its place.
+       */
+      call_missed: "Missed call",
+      /**
        * The agent, under the card asking to run a routine on someone's plan, once that person said No: only this firing
        * is skipped. {{when}}: when it runs next ("at 15:40", "Friday at 10:00", "on December 1").
        */
@@ -30450,6 +30470,13 @@ export const en = {
       again: "Call again",
       /** After `moved`: takes the call back to this device. */
       joinHere: "Join here",
+    },
+    /** The line a call nobody picked up leaves in a direct conversation, with a link that calls the other person. */
+    missed: {
+      /** As the caller reads it: the other person didn't pick up. */
+      noAnswer: "No answer",
+      /** The link of whoever missed the call: calls who called them. */
+      callBack: "Call back",
     },
     problem: {
       micBlocked: "Your microphone is blocked for this site. Allow it in the browser's site settings, then try again.",

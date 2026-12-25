@@ -4759,6 +4759,7 @@ export const ptBR = {
       senderLeft: "Quem enviou saiu de {{org}}",
       noApproval: "Ninguém aprovou a resposta a tempo",
       notSent: "A resposta aprovada não pôde ser enviada",
+      notNeeded: "Não precisava de resposta",
     },
     /** On the email itself, {{reason}} from `reason`. */
     heldBack: "Retido. {{reason}}. {{name}} nunca lê.",
@@ -5196,6 +5197,8 @@ export const ptBR = {
     denied: "{{name}} não vai responder esta mensagem.",
     /** Over the composer, while the draft names an agent that doesn't answer me. */
     composer: "{{name}} ainda não responde a você. Depois de enviar, você pode pedir para falar.",
+    /** Em cima do campo, na primeira vez que escrevo num canal cujos agentes não me respondem. */
+    nobodyHere: "Nenhum agente daqui responde a você ainda. Mencione um para ver por quê.",
     /** Under the person's message, for whoever looks after the agent. */
     requestTitle: "{{person}} quer falar com {{name}}",
     requestSub: "Ainda não está em Quem pode falar.",
@@ -6703,7 +6706,7 @@ export const ptBR = {
       off: {
         level: "{{name}} está em Sempre perguntar.",
         mail: "E-mail pede o ok toda vez. Mude nas configurações da caixa, em Apps.",
-        outside: "Veio de um webhook ou de um app integrado: vale só desta vez.",
+        outside: "Veio de um e-mail, de um webhook ou de um app integrado: vale só desta vez.",
         asked: "{{name}} pediu este ok de propósito.",
         once: "Este pedido vale só desta vez.",
         cover: "Cobrindo alguém, você aprova só desta vez.",
@@ -6812,6 +6815,7 @@ export const ptBR = {
     asksYou: "<b>{{name}}</b> pede sua aprovação",
     asksAny: "<b>{{name}}</b> pede uma aprovação",
     openIn: "Abrir no {{service}}",
+    answersTo: "O que for encontrado pode entrar na resposta para {{address}}, enviada sem perguntar de novo.",
     /** Where an email goes out from, under its title. */
     from: "de {{mailbox}}",
     nextTime: "Da próxima vez",
@@ -10672,6 +10676,8 @@ export const ptBR = {
     activity: "Atividade",
     noActivity: "Nada ainda.",
     discussion: "Discussão",
+    unreadElsewhere_one: "{{count}} tarefa com mensagens não lidas não aparece aqui.",
+    unreadElsewhere_other: "{{count}} tarefas com mensagens não lidas não aparecem aqui.",
     conversation: {
       button: "Conversa",
       toggle_one: "Conversa, {{count}} mensagem",
@@ -12541,6 +12547,8 @@ export const ptBR = {
       lastBusiness: "{{every}} no último dia útil",
       yearly_one: "Todo ano em {{date}}",
       yearly_other: "A cada {{count}} anos em {{date}}",
+      yearlyIn_one: "Todo ano em {{months}}",
+      yearlyIn_other: "A cada {{count}} anos em {{months}}",
       at: "às {{times}}",
       from: "a partir das {{time}}",
       until: "até {{date}}",
@@ -23876,6 +23884,7 @@ export const ptBR = {
       meeting_invite: "{{name}}: convite para uma reunião",
       call_voice_capped:
         "O tempo de voz deste mês acabou. Os agentes nesta chamada continuam ouvindo, anotando e respondendo aqui no chat. A voz volta em {{date}}.",
+      call_missed: "Chamada perdida",
       routine_declined: "Ok, desta vez não vou rodar. Ela roda de novo {{when}}.",
       routine_declinedNoNext: "Ok, desta vez não vou rodar.",
       lodi_slowed:
@@ -29438,6 +29447,10 @@ export const ptBR = {
       removed: "Tiraram você da chamada.",
       again: "Ligar de novo",
       joinHere: "Entrar aqui",
+    },
+    missed: {
+      noAnswer: "Sem resposta",
+      callBack: "Ligar de volta",
     },
     problem: {
       micBlocked:

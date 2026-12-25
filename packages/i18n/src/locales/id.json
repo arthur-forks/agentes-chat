@@ -4194,7 +4194,8 @@
       "undeliverable": "Balasan ke alamat ini selalu kembali",
       "senderLeft": "Pengirimnya sudah keluar dari {{org}}",
       "noApproval": "Tidak ada yang menyetujui balasannya tepat waktu",
-      "notSent": "Balasan yang disetujui tidak bisa dikirim"
+      "notSent": "Balasan yang disetujui tidak bisa dikirim",
+      "notNeeded": "Tidak perlu dijawab"
     },
     "heldBack": "Ditahan. {{reason}}. {{name}} tidak pernah membacanya.",
     "unanswered": "Belum dijawab. {{reason}}.",
@@ -4580,6 +4581,7 @@
     "sentTeam": "Permintaan dikirim ke yang mengurus {{name}}. {{name}} membalas di sini jika diizinkan.",
     "denied": "{{name}} tidak akan membalas pesan ini.",
     "composer": "{{name}} belum membalas kamu. Setelah mengirim, kamu bisa minta bicara.",
+    "nobodyHere": "Belum ada agen di sini yang membalas kamu. Sebut salah satu untuk tahu alasannya.",
     "requestTitle": "{{person}} ingin bicara dengan {{name}}",
     "requestSub": "Belum ada di “Siapa yang bisa bicara”.",
     "once": "Balas kali ini",
@@ -5936,7 +5938,7 @@
       "off": {
         "level": "{{name}} diatur ke Selalu tanya.",
         "mail": "Email selalu meminta persetujuanmu. Ubah di setelan kotak surat, di Aplikasi.",
-        "outside": "Datang dari webhook atau aplikasi terintegrasi: hanya kali ini.",
+        "outside": "Datang dari email, webhook, atau aplikasi terintegrasi: hanya kali ini.",
         "asked": "{{name}} sengaja meminta persetujuan ini.",
         "once": "Permintaan ini hanya berlaku kali ini.",
         "cover": "Karena menggantikan seseorang, kamu hanya menyetujui kali ini.",
@@ -6036,6 +6038,7 @@
     "asksYou": "<b>{{name}}</b> meminta persetujuanmu",
     "asksAny": "<b>{{name}}</b> meminta persetujuan",
     "openIn": "Buka di {{service}}",
+    "answersTo": "Yang ditemukan bisa masuk ke balasan untuk {{address}}, yang dikirim tanpa bertanya lagi.",
     "from": "dari {{mailbox}}",
     "nextTime": "Lain kali",
     "ahead": {
@@ -9536,6 +9539,7 @@
     "activity": "Aktivitas",
     "noActivity": "Belum ada apa-apa.",
     "discussion": "Diskusi",
+    "unreadElsewhere_other": "{{count}} tugas dengan pesan belum dibaca tidak tampil di sini.",
     "conversation": {
       "button": "Percakapan",
       "toggle_other": "Percakapan, {{count}} pesan",
@@ -11344,6 +11348,7 @@
       "nth": "{{every}} pada {{weekday}} {{nth}}",
       "lastBusiness": "{{every}} pada hari kerja terakhir",
       "yearly_other": "Setiap {{count}} tahun pada {{date}}",
+      "yearlyIn_other": "Setiap {{count}} tahun pada bulan {{months}}",
       "at": "pukul {{times}}",
       "from": "mulai {{time}}",
       "until": "sampai {{date}}",
@@ -22019,6 +22024,7 @@
       "call_meeting": "{{name}}: rapat luar",
       "meeting_invite": "{{name}}: undangan rapat",
       "call_voice_capped": "Waktu suara bulan ini sudah habis. Agen dalam panggilan ini tetap mendengarkan, mencatat, dan menjawab di chat ini. Suara kembali pada {{date}}.",
+      "call_missed": "Panggilan tak terjawab",
       "routine_declined": "Oke, kali ini tidak saya jalankan. Rutinitas ini berjalan lagi {{when}}.",
       "routine_declinedNoNext": "Oke, kali ini tidak saya jalankan.",
       "lodi_slowed": "Saya perhatikan ringkasan harian tidak membantumu, jadi saya akan lebih jarang menulis. Jika ada yang butuh kamu, saya tetap memberi tahu di hari yang sama.",
@@ -27196,6 +27202,10 @@
       "removed": "Kamu dikeluarkan dari panggilan.",
       "again": "Telepon lagi",
       "joinHere": "Gabung di sini"
+    },
+    "missed": {
+      "noAnswer": "Tidak dijawab",
+      "callBack": "Telepon balik"
     },
     "problem": {
       "micBlocked": "Mikrofon kamu diblokir untuk situs ini. Izinkan di pengaturan situs browser, lalu coba lagi.",

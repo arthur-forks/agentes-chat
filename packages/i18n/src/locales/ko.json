@@ -4176,7 +4176,8 @@
       "undeliverable": "이 주소로 보낸 답장이 계속 반송돼요",
       "senderLeft": "보낸 사람이 {{org}}을(를) 떠났어요",
       "noApproval": "제때 답장을 승인한 사람이 없어요",
-      "notSent": "승인된 답장을 보낼 수 없었어요"
+      "notSent": "승인된 답장을 보낼 수 없었어요",
+      "notNeeded": "답장이 필요 없음"
     },
     "heldBack": "보류됨. {{reason}}. {{name}}은(는) 절대 읽지 않아요.",
     "unanswered": "답장 안 함. {{reason}}.",
@@ -4561,6 +4562,7 @@
     "sentTeam": "{{name}}을(를) 맡은 사람에게 요청했어요. 허용되면 {{name}}이(가) 여기서 답해요.",
     "denied": "{{name}}은(는) 이 메시지에 답하지 않아요.",
     "composer": "{{name}}은(는) 아직 회원님에게 답하지 않아요. 보낸 뒤 대화를 요청할 수 있어요.",
+    "nobodyHere": "여기 에이전트는 아직 회원님에게 답하지 않아요. 이유를 보려면 한 명을 멘션하세요.",
     "requestTitle": "{{person}} 님이 {{name}}와(과) 대화하고 싶어 해요",
     "requestSub": "아직 ‘대화할 수 있는 사람’에 없어요.",
     "once": "이번만 답하기",
@@ -5917,7 +5919,7 @@
       "off": {
         "level": "{{name}}은(는) 항상 묻기로 설정돼 있어요.",
         "mail": "이메일은 매번 확인을 받아요. 앱에 있는 메일함 설정에서 바꿀 수 있어요.",
-        "outside": "웹훅이나 연동 앱에서 온 요청이라 이번 한 번만이에요.",
+        "outside": "이메일, 웹훅이나 연동 앱에서 온 요청이라 이번 한 번만이에요.",
         "asked": "{{name}}이(가) 일부러 확인을 요청했어요.",
         "once": "이 요청은 이번 한 번만 유효해요.",
         "cover": "다른 사람을 대신하고 있어서 이번 한 번만 승인해요.",
@@ -6017,6 +6019,7 @@
     "asksYou": "<b>{{name}}</b>이(가) 승인을 요청해요",
     "asksAny": "<b>{{name}}</b>이(가) 승인 요청을 보냈어요",
     "openIn": "{{service}}에서 열기",
+    "answersTo": "찾은 내용이 {{address}}에 보내는 답장에 들어갈 수 있어요. 답장은 다시 묻지 않고 전송돼요.",
     "from": "{{mailbox}}에서 보냄",
     "nextTime": "다음부터",
     "ahead": {
@@ -9493,6 +9496,7 @@
     "activity": "활동",
     "noActivity": "아직 아무것도 없어요.",
     "discussion": "토론",
+    "unreadElsewhere_other": "읽지 않은 메시지가 있는 작업 {{count}}개가 여기에 보이지 않아요.",
     "conversation": {
       "button": "대화",
       "toggle_other": "대화, 메시지 {{count}}개",
@@ -11287,6 +11291,7 @@
       "nth": "{{every}} {{nth}} {{weekday}}",
       "lastBusiness": "{{every}} 마지막 평일",
       "yearly_other": "{{count}}년마다 {{date}}",
+      "yearlyIn_other": "{{count}}년마다 {{months}}",
       "at": "{{times}}에",
       "from": "{{time}}부터",
       "until": "{{date}}까지",
@@ -21956,6 +21961,7 @@
       "call_meeting": "{{name}}: 외부 회의",
       "meeting_invite": "{{name}}: 회의 초대",
       "call_voice_capped": "이번 달 음성 시간을 모두 사용했어요. 이 통화의 에이전트는 계속 듣고, 메모하고, 여기 채팅에서 답해요. 음성은 {{date}}에 돌아와요.",
+      "call_missed": "부재중 전화",
       "routine_declined": "알겠어요, 이번에는 실행하지 않을게요. 다음 실행은 {{when}}이에요.",
       "routine_declinedNoNext": "알겠어요, 이번에는 실행하지 않을게요.",
       "lodi_slowed": "일일 요약이 도움이 되지 않는 것 같아서 덜 자주 보낼게요. 당신이 필요한 일이 생기면 그날 바로 알려 드릴게요.",
@@ -27086,6 +27092,10 @@
       "removed": "통화에서 내보내졌어요.",
       "again": "다시 걸기",
       "joinHere": "여기서 참여"
+    },
+    "missed": {
+      "noAnswer": "응답 없음",
+      "callBack": "전화 걸기"
     },
     "problem": {
       "micBlocked": "이 사이트에서 마이크가 차단되어 있어요. 브라우저의 사이트 설정에서 허용한 뒤 다시 시도해 주세요.",

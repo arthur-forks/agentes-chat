@@ -499,7 +499,13 @@ import { ChannelWelcome, colorOf } from "@/components/Sky";
 import { isStoppable, StopButton, useContinueRun, useStopRun, useWasContinued } from "@/components/StopRun";
 import { SearchResultsPanel } from "@/components/search/SearchResultsPanel";
 import { skillLine, skillTitle } from "@/components/skills/common";
-import { TalkAskLines, TalkComposerHint, useLockedMentions } from "@/components/TalkAsks";
+import {
+  NobodyAnswersHint,
+  nobodyAnswers,
+  TalkAskLines,
+  TalkComposerHint,
+  useLockedMentions,
+} from "@/components/TalkAsks";
 import { TeamChecks } from "@/components/TeamChecks";
 import { ReplyChips } from "@/components/TeamPlan";
 import { TeamStalledBanner } from "@/components/TeamStalled";
@@ -567,6 +573,7 @@ import {
 import { usePageTitle } from "@/lib/page-title";
 import { reportPainted } from "@/lib/perf";
 import { hydrateSavedChat } from "@/lib/snapshot-store";
+import { nobodyAnswersSeen } from "@/lib/storage";
 import { useToast } from "@/lib/toast";
 import { onInView } from "@/lib/unseen";
 import { useValueStore, type ValueStore } from "@/lib/value-store";
@@ -763,8 +770,10 @@ function DraftComposer({
   finishingHint,
   longNotice,
   onTyped,
+  silent,
   header,
   channels,
+  onSend,
   ...props
 }: Omit<ComposerProps, "value" | "onChange" | "sendBlocked" | "notice"> & {
   draft: DraftStore;
@@ -774,19 +783,34 @@ function DraftComposer({
   finishingHint: ReactNode;
   longNotice: (text: string) => ReactNode;
   onTyped: (text: string) => void;
+  /** Where no agent answers me (`nobodyAnswers`): said the first time I write there, by this key. */
+  silent: string | undefined;
 }) {
   const text = useDraftText(draft);
+  const untold = nobodyAnswersSeen.useFresh(silent ?? "") && silent !== undefined;
   const finishing = handed !== undefined && /:\s*$/.test(handed) && text === handed;
   const tooLong = tooLongToSend(text);
   const locked = useLockedMentions(text);
   const sessions = useSessionSearch(text);
+  const saysSilent = !header && !finishing && locked.length === 0 && untold && text.trim() !== "";
   return (
     <Composer
       {...props}
       channels={channels && { ...channels, search: (q) => [...channels.search(q), ...sessions(q)] }}
       header={
-        header || (finishing ? finishingHint : locked.length > 0 ? <TalkComposerHint agents={locked} /> : undefined)
+        header ||
+        (finishing ? (
+          finishingHint
+        ) : locked.length > 0 ? (
+          <TalkComposerHint agents={locked} />
+        ) : saysSilent ? (
+          <NobodyAnswersHint />
+        ) : undefined)
       }
+      onSend={(...sent) => {
+        if (saysSilent) nobodyAnswersSeen.mark(silent);
+        onSend(...sent);
+      }}
       value={text}
       onChange={(v) => {
         draft.set(v);
@@ -1503,6 +1527,7 @@ function ChannelView({
         .filter((a): a is Agent => Boolean(a)),
     [members.data, dir.agentById],
   );
+  const silence = can(org, "talk_to_agents") && nobodyAnswers(channelAgents);
   // What the channel suggests or picks for me goes to an agent that answers me (`canTalk`: who manages agents can't
   // talk to a locked one either), one people can read: a handle that is an id only when every agent's is.
   const queueMachine = useAgentsMachineId(useMemo(() => channelAgents.map((a) => a.id), [channelAgents]));
@@ -3967,6 +3992,7 @@ function ChannelView({
                                   onTyped={(v) => {
                                     if (v.trim()) sendTyping(v);
                                   }}
+                                  silent={!chrome && !thread && silence ? `${me.user.id}.${channel.id}` : undefined}
                                   onFocus={() => sendIntent("focus")}
                                   header={
                                     quote ? (

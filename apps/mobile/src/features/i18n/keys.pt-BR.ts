@@ -1435,6 +1435,7 @@ export const featureKeysPtBR = {
       todo: "A fazer",
       doneToday: "Feitas hoje",
     },
+    unreadElsewhere: "Não lidas, fora da lista abaixo",
     filters: "Filtrar tarefas",
     section: {
       todo: "A fazer",

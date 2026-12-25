@@ -20,8 +20,8 @@ import { type AppLocale, isAppLocale, localeInfo } from "@agenteschat/i18n/local
 import type { ModelMessage, SystemBlock } from "@agenteschat/providers";
 import { codingApps, isCodingApp } from "@agenteschat/providers/coding";
 import { UNDO_WINDOW_MS } from "./agent-actions";
-import { currentAddress } from "./agent-mail/addresses";
-import { type MailMessage, mailNote, mailOf, mailPlace, mailText, ownAddress } from "./agent-mail/prompt";
+import { type MailMessage, mailNote, mailOf, mailPlace, mailText } from "./agent-mail/prompt";
+import { ownAddress } from "./agent-mail/self";
 import { agentStyleLine, isAgentStyle } from "./agent-style";
 import type { Agent } from "./agents";
 import { readerOf, readerOfMessage } from "./agents-dm-reads";
@@ -54,6 +54,7 @@ import {
   type HandOff,
   handedFor,
   handOffsFrom,
+  strangerCardReader,
 } from "./consultations";
 import { teamMemoryForPrompt } from "./context/tools";
 import { sha256 } from "./crypto";
@@ -101,7 +102,7 @@ import {
   wokenToGoOn,
 } from "./reply-policy";
 import { linePrompt } from "./reporting";
-import { wikiPersonOf } from "./requester";
+import { personLocale, wikiPersonOf } from "./requester";
 import { isRightHand, readsAlone, rightHandPerson } from "./right-hand";
 import { autoPostNote } from "./right-hand-proactive";
 import { rightHandPrompt } from "./right-hand-prompt";
@@ -1047,6 +1048,10 @@ const agentText = (agent: Pick<Agent, "name" | "handle" | "role" | "instructions
     .filter(Boolean)
     .join("\n\n");
 
+/** To an agent nobody gave a role or instructions, in a stranger's run: it would take its colleagues' jobs as its own. */
+const NO_ROLE =
+  "You have no set role here: you are the workspace's AI agent. Claim no job of your own and none of a colleague's.";
+
 /**
  * What a run a stranger's email is behind reads (`strangerMail`). Its answer leaves with no card, so whatever is in its
  * prompt can be asked out of it: it is built from this short list, never from `buildRunContext`'s blocks nor the ones
@@ -1069,7 +1074,7 @@ async function strangerContext(
 ): Promise<RunContext> {
   const { org, channel, trigger, personal } = here;
   const inMailRoom = isMailRoomKey(channel.dmKey);
-  const [rows, zone, root, own, held] = await Promise.all([
+  const [rows, zone, root, own, held, cardLocale] = await Promise.all([
     db
       .select()
       .from(messages)
@@ -1085,8 +1090,10 @@ async function strangerContext(
       .limit(options.maxMessages),
     zoneOf(db, run.orgId, null),
     messageRoot(db, run.orgId, trigger.id),
-    currentAddress(db, agent.id),
+    ownAddress(db, agent),
     run.background ? null : heldHere(db, run),
+    // The language alone: who they are stays out of this prompt.
+    strangerCardReader(db, run.orgId, agent).then((reader) => personLocale(db, reader ?? null)),
   ]);
   const thread = root.kind === "app" ? root.conversation : null;
   const its = await Promise.all(
@@ -1109,17 +1116,22 @@ async function strangerContext(
   const settled = [
     rulesText(run, agent, options, {}, personal, level),
     [workspaceLine(org.name, personal), aboutWorkspace(org.context, personal)].filter(Boolean).join("\n\n"),
-    agentText(agent, personal),
-    ...(own ? [ownAddress(own.address)] : []),
+    [agentText(agent, personal), agent.role?.trim() || agent.instructions.trim() ? "" : NO_ROLE]
+      .filter(Boolean)
+      .join("\n\n"),
+    ...(own ? [own] : []),
   ];
   const system: ContextBlock[] = [
     ...settled.map((text, i) => ({ text, ...(i > 0 ? { cache: true } : {}) })),
     { turn: true, text: nowLine(zone, null, previous?.createdAt ?? null, new Date()), now },
     {
       turn: true,
-      text: inMailRoom
-        ? mailPlace(latestMail(history))
-        : `# Where you are\nAnother agent asked this of you while it works on an email from someone outside the workspace. ${isAgentOnlyDm(channel) ? "Your last message is your answer: it goes back to that agent, and no person reads this conversation." : "Your last message is your answer here, where people read it."}`,
+      text: [
+        inMailRoom
+          ? mailPlace(latestMail(history))
+          : `# Where you are\nAnother agent asked this of you while it works on an email from someone outside the workspace. ${isAgentOnlyDm(channel) ? "Your last message is your answer: it goes back to that agent, and no person reads this conversation." : "Your last message is your answer here, where people read it."}`,
+        `What a person here reads on a card (your reason in why, the text of request_approval) is in ${localeInfo(cardLocale).english}, whatever language the email is in.`,
+      ].join("\n"),
     },
     ...(held ? [{ turn: true, found: true, text: held }] : []),
   ];

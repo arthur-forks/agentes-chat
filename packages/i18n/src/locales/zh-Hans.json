@@ -4179,7 +4179,8 @@
       "undeliverable": "发往此地址的回复一直被退回",
       "senderLeft": "发件人已离开 {{org}}",
       "noApproval": "没有人及时批准回复",
-      "notSent": "已批准的回复未能发出"
+      "notSent": "已批准的回复未能发出",
+      "notNeeded": "无需回复"
     },
     "heldBack": "已拦下。{{reason}}。{{name}} 不会读到。",
     "unanswered": "未回复。{{reason}}。",
@@ -4562,6 +4563,7 @@
     "sentTeam": "已发送给负责 {{name}} 的人。获准后 {{name}} 会在这里回复。",
     "denied": "{{name}} 不会回复这条消息。",
     "composer": "{{name}} 还不会回复你。发送后可以请求对话。",
+    "nobodyHere": "这里还没有智能体会回复你。提及其中一个即可查看原因。",
     "requestTitle": "{{person}} 想和 {{name}} 对话",
     "requestSub": "还不在“谁可以对话”中。",
     "once": "这次回复",
@@ -5918,7 +5920,7 @@
       "off": {
         "level": "{{name}} 设为“始终询问”。",
         "mail": "邮件每次都需要你同意。可在“应用”中的邮箱设置里更改。",
-        "outside": "来自 Webhook 或集成应用：仅限这一次。",
+        "outside": "来自邮件、Webhook 或集成应用：仅限这一次。",
         "asked": "{{name}} 特意请求了这次同意。",
         "once": "此请求仅限这一次。",
         "cover": "你在代人审批，仅限这一次。",
@@ -6018,6 +6020,7 @@
     "asksYou": "<b>{{name}}</b> 请求你的审批",
     "asksAny": "<b>{{name}}</b> 请求审批",
     "openIn": "在 {{service}} 中打开",
+    "answersTo": "查到的内容可能会写进给 {{address}} 的回复，回复会直接发送，不再询问。",
     "from": "来自 {{mailbox}}",
     "nextTime": "下次",
     "ahead": {
@@ -9539,6 +9542,7 @@
     "activity": "动态",
     "noActivity": "还没有内容。",
     "discussion": "讨论",
+    "unreadElsewhere_other": "有 {{count}} 个含未读消息的任务未在此处显示。",
     "conversation": {
       "button": "对话",
       "toggle_other": "对话，{{count}} 条消息",
@@ -11334,6 +11338,7 @@
       "nth": "{{every}}的{{nth}}{{weekday}}",
       "lastBusiness": "{{every}}的最后一个工作日",
       "yearly_other": "每 {{count}} 年的 {{date}}",
+      "yearlyIn_other": "每 {{count}} 年，{{months}}",
       "at": "{{times}}",
       "from": "从 {{time}} 开始",
       "until": "直到 {{date}}",
@@ -22040,6 +22045,7 @@
       "call_meeting": "{{name}}：外部会议",
       "meeting_invite": "{{name}}：会议邀请",
       "call_voice_capped": "本月的语音时间已用完。此通话中的智能体会继续倾听、记录，并在这里的聊天中回复。语音将于 {{date}} 恢复。",
+      "call_missed": "未接来电",
       "routine_declined": "好的，这次我不运行。下次运行时间：{{when}}。",
       "routine_declinedNoNext": "好的，这次我不运行。",
       "lodi_slowed": "我注意到每日摘要对你没什么帮助，所以我会少发一些。有需要你处理的事时，我仍会当天告诉你。",
@@ -27277,6 +27283,10 @@
       "removed": "你已被移出通话。",
       "again": "再次呼叫",
       "joinHere": "在此加入"
+    },
+    "missed": {
+      "noAnswer": "无人接听",
+      "callBack": "回拨"
     },
     "problem": {
       "micBlocked": "此网站的麦克风已被阻止。请在浏览器的网站设置中允许，然后重试。",

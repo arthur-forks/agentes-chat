@@ -10614,6 +10614,9 @@
   "agentEmail.reason.notSent": {
     "value": "The approved answer couldn't be sent"
   },
+  "agentEmail.reason.notNeeded": {
+    "value": "No answer needed"
+  },
   "agentEmail.heldBack": {
     "value": "Held back. {{reason}}. {{name}} never reads it."
   },
@@ -11573,6 +11576,9 @@
   },
   "talkAsk.composer": {
     "value": "{{name}} doesn't answer you yet. You can ask to talk after sending."
+  },
+  "talkAsk.nobodyHere": {
+    "value": "No agent here answers you yet. Mention one to see why."
   },
   "talkAsk.requestTitle": {
     "value": "{{person}} wants to talk to {{name}}"
@@ -15054,7 +15060,7 @@
     "value": "Email asks every time. Change it in the mailbox's settings in Apps."
   },
   "approval.always.off.outside": {
-    "value": "This came from a webhook or an integrated app: this time only."
+    "value": "This came from an email, a webhook or an integrated app: this time only."
   },
   "approval.always.off.asked": {
     "value": "{{name}} asked for this on purpose."
@@ -15319,6 +15325,9 @@
   },
   "approval.openIn": {
     "value": "Open in {{service}}"
+  },
+  "approval.answersTo": {
+    "value": "What this finds can go into the answer to {{address}}, which is sent without asking again."
   },
   "approval.from": {
     "value": "from {{mailbox}}"
@@ -23898,6 +23907,12 @@
   "issues.discussion": {
     "value": "Discussion"
   },
+  "issues.unreadElsewhere": {
+    "value": {
+      "one": "{{count}} task with unread messages isn't shown here.",
+      "other": "{{count}} tasks with unread messages aren't shown here."
+    }
+  },
   "issues.conversation.button": {
     "value": "Conversation"
   },
@@ -28517,6 +28532,12 @@
     "value": {
       "one": "Every year on {{date}}",
       "other": "Every {{count}} years on {{date}}"
+    }
+  },
+  "recurrence.s.yearlyIn": {
+    "value": {
+      "one": "Every year in {{months}}",
+      "other": "Every {{count}} years in {{months}}"
     }
   },
   "recurrence.s.at": {
@@ -55555,6 +55576,9 @@
   "chat.body.call_voice_capped": {
     "value": "Voice time for this month is used up. Agents in this call still listen, take notes and answer here in the chat. Voice comes back on {{date}}."
   },
+  "chat.body.call_missed": {
+    "value": "Missed call"
+  },
   "chat.body.routine_declined": {
     "value": "Ok, I won't run it this time. It runs again {{when}}."
   },
@@ -67808,6 +67832,12 @@
   },
   "call.ended.joinHere": {
     "value": "Join here"
+  },
+  "call.missed.noAnswer": {
+    "value": "No answer"
+  },
+  "call.missed.callBack": {
+    "value": "Call back"
   },
   "call.problem.micBlocked": {
     "value": "Your microphone is blocked for this site. Allow it in the browser's site settings, then try again."

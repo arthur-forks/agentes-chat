@@ -4338,7 +4338,8 @@
       "undeliverable": "Bu adrese verilen yanıtlar hep geri dönüyor",
       "senderLeft": "Gönderen {{org}} alanından ayrıldı",
       "noApproval": "Yanıtı zamanında kimse onaylamadı",
-      "notSent": "Onaylanan yanıt gönderilemedi"
+      "notSent": "Onaylanan yanıt gönderilemedi",
+      "notNeeded": "Yanıt gerekmiyordu"
     },
     "heldBack": "Alıkondu. {{reason}}. {{name}} bunu hiç okumaz.",
     "unanswered": "Yanıtlanmadı. {{reason}}.",
@@ -4730,6 +4731,7 @@
     "sentTeam": "İstek {{name}} ile ilgilenenlere gönderildi. İzin verilirse {{name}} burada yanıtlar.",
     "denied": "{{name}} bu mesaja yanıt vermeyecek.",
     "composer": "{{name}} henüz size yanıt vermiyor. Gönderdikten sonra konuşmak için isteyebilirsiniz.",
+    "nobodyHere": "Buradaki hiçbir ajan henüz size yanıt vermiyor. Nedenini görmek için birinden bahsedin.",
     "requestTitle": "{{person}}, {{name}} ile konuşmak istiyor",
     "requestSub": "Henüz “Kimler konuşabilir” listesinde değil.",
     "once": "Bu sefer yanıtla",
@@ -6127,7 +6129,7 @@
       "off": {
         "level": "{{name}} için Her zaman sor seçili.",
         "mail": "E-posta her seferinde onayınızı ister. Bunu Uygulamalar bölümündeki posta kutusu ayarlarından değiştirin.",
-        "outside": "Bir webhook ya da entegre bir uygulamadan geldi: yalnızca bu seferlik.",
+        "outside": "Bir e-postadan, webhooktan ya da entegre bir uygulamadan geldi: yalnızca bu seferlik.",
         "asked": "{{name}} bu onayı bilerek istedi.",
         "once": "Bu istek yalnızca bu seferlik geçerli.",
         "cover": "Birinin yerine baktığınız için yalnızca bu seferlik onaylarsınız.",
@@ -6228,6 +6230,7 @@
     "asksYou": "<b>{{name}}</b> onayınızı istiyor",
     "asksAny": "<b>{{name}}</b> onay istiyor",
     "openIn": "{{service}} içinde aç",
+    "answersTo": "Bulunanlar {{address}} adresine verilen yanıtta yer alabilir. Bu yanıt yeniden sorulmadan gönderilir.",
     "from": "gönderen: {{mailbox}}",
     "nextTime": "Bir dahaki sefere",
     "ahead": {
@@ -9809,6 +9812,8 @@
     "activity": "Etkinlik",
     "noActivity": "Henüz bir şey yok.",
     "discussion": "Tartışma",
+    "unreadElsewhere_one": "Okunmamış mesajı olan {{count}} görev burada görünmüyor.",
+    "unreadElsewhere_other": "Okunmamış mesajı olan {{count}} görev burada görünmüyor.",
     "conversation": {
       "button": "Sohbet",
       "toggle_one": "Sohbet, {{count}} mesaj",
@@ -11699,6 +11704,8 @@
       "lastBusiness": "{{every}}, ayın son iş günü",
       "yearly_one": "Her yıl {{date}} tarihinde",
       "yearly_other": "{{count}} yılda bir {{date}} tarihinde",
+      "yearlyIn_one": "Her yıl {{months}} ayında",
+      "yearlyIn_other": "{{count}} yılda bir {{months}} ayında",
       "at": "saat {{times}}",
       "from": "saat {{time}} itibarıyla",
       "until": "{{date}} tarihine kadar",
@@ -22621,6 +22628,7 @@
       "call_meeting": "{{name}}: dış toplantı",
       "meeting_invite": "{{name}}: toplantı daveti",
       "call_voice_capped": "Bu ayın ses süresi doldu. Bu aramadaki ajanlar dinlemeye, not almaya ve burada sohbette yanıt vermeye devam ediyor. Ses {{date}} tarihinde geri gelir.",
+      "call_missed": "Cevapsız arama",
       "routine_declined": "Tamam, bu sefer çalıştırmıyorum. Bir sonraki çalışma {{when}}.",
       "routine_declinedNoNext": "Tamam, bu sefer çalıştırmıyorum.",
       "lodi_slowed": "Günlük özetlerin sana yardımcı olmadığını fark ettim, bu yüzden daha seyrek yazacağım. Sana ihtiyaç duyan bir şey olursa yine aynı gün söylerim.",
@@ -27829,6 +27837,10 @@
       "removed": "Aramadan çıkarıldınız.",
       "again": "Tekrar ara",
       "joinHere": "Buradan katıl"
+    },
+    "missed": {
+      "noAnswer": "Yanıt yok",
+      "callBack": "Geri ara"
     },
     "problem": {
       "micBlocked": "Mikrofonunuz bu site için engelli. Tarayıcının site ayarlarından izin verin ve tekrar deneyin.",

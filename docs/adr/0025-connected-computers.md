@@ -210,3 +210,20 @@ above lets an app use one.
 4. **Woken by a Visit.** A managed computer that sleeps (ADR 0161) is woken when a Visit wants it.
 5. **Offline.** A Visit whose computer is offline waits. It does not fail.
 6. **The protocol** gains what this takes at a later number. It is 118 as this is written.
+
+## Addendum (2026-12-24): agents' work goes behind the person's own programs
+
+Several agents building, testing and browsing on somebody's laptop left its owner nothing to work with. Where agents
+work as the person who brought the computer (every runner outside system mode), the runner now starts their processes
+below normal priority (`behindPerson`, `runner/exec.ts`), so the person's programs come first when the processor is
+short. Nothing queues and nothing is capped: with the processor free, agents run as fast as before.
+
+- **What goes behind**: the AI programs, the agents' commands, background tasks, terminals, MCP servers with Vault keys,
+  git clones and the agents' Chrome. Whatever they start is as low: macOS and Linux hand the value down, Windows its
+  below-normal class.
+- **What stays at normal**: the runner itself (its link to the server), an answer spoken in a live call, the agents'
+  screens and phones, sign-ins and installs.
+- **Never worse than before**: a priority is only ever lowered, which needs no administrator, and one that can't be set
+  is left as it is.
+- **System mode is out**: a server's agents already share the processor by slice (`agentLimits`), and nobody sits at it.
+- **No setting**: on for every such computer.

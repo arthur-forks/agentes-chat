@@ -1519,6 +1519,8 @@ export const featureKeysEn = {
       todo: "To do",
       doneToday: "Done today",
     },
+    /** A section over the list and the board: tasks with unread messages that neither shows below. */
+    unreadElsewhere: "Unread, not shown below",
     filters: "Filter tasks",
     section: {
       todo: "To do",

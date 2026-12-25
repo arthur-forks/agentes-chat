@@ -4522,7 +4522,8 @@
       "undeliverable": "Le risposte a questo indirizzo tornano sempre indietro",
       "senderLeft": "Chi l'ha inviata ha lasciato {{org}}",
       "noApproval": "Nessuno ha approvato la risposta in tempo",
-      "notSent": "La risposta approvata non è potuta partire"
+      "notSent": "La risposta approvata non è potuta partire",
+      "notNeeded": "Non serviva una risposta"
     },
     "heldBack": "Trattenuta. {{reason}}. {{name}} non la legge mai.",
     "unanswered": "Senza risposta. {{reason}}.",
@@ -4924,6 +4925,7 @@
     "sentTeam": "Richiesta inviata a chi si occupa di {{name}}. {{name}} risponde qui se viene permesso.",
     "denied": "{{name}} non risponderà a questo messaggio.",
     "composer": "{{name}} non ti risponde ancora. Dopo l’invio puoi chiedere di parlare.",
+    "nobodyHere": "Nessun agente qui ti risponde ancora. Menzionane uno per vedere perché.",
     "requestTitle": "{{person}} vuole parlare con {{name}}",
     "requestSub": "Non è ancora in “Chi può parlare”.",
     "once": "Rispondi questa volta",
@@ -6345,7 +6347,7 @@
       "off": {
         "level": "{{name}} ha l'impostazione Chiedere sempre.",
         "mail": "Le e-mail chiedono il tuo OK ogni volta. Puoi cambiarlo nelle impostazioni della casella, in App.",
-        "outside": "Arriva da un webhook o da un'app integrata: vale solo questa volta.",
+        "outside": "Arriva da un'email, da un webhook o da un'app integrata: vale solo questa volta.",
         "asked": "{{name}} ha chiesto questo OK di proposito.",
         "once": "Questa richiesta vale solo questa volta.",
         "cover": "Sostituendo qualcuno, approvi solo questa volta.",
@@ -6446,6 +6448,7 @@
     "asksYou": "<b>{{name}}</b> chiede la tua approvazione",
     "asksAny": "<b>{{name}}</b> chiede un'approvazione",
     "openIn": "Apri in {{service}}",
+    "answersTo": "Quello che viene trovato può finire nella risposta a {{address}}, inviata senza chiedere di nuovo.",
     "from": "da {{mailbox}}",
     "nextTime": "La prossima volta",
     "ahead": {
@@ -10212,6 +10215,9 @@
     "activity": "Attività recenti",
     "noActivity": "Ancora niente.",
     "discussion": "Discussione",
+    "unreadElsewhere_one": "{{count}} attività con messaggi non letti non compare qui.",
+    "unreadElsewhere_many": "{{count}} attività con messaggi non letti non compaiono qui.",
+    "unreadElsewhere_other": "{{count}} attività con messaggi non letti non compaiono qui.",
     "conversation": {
       "button": "Conversazione",
       "toggle_one": "Conversazione, {{count}} messaggio",
@@ -12208,6 +12214,9 @@
       "yearly_one": "Ogni anno il {{date}}",
       "yearly_many": "Ogni {{count}} anni il {{date}}",
       "yearly_other": "Ogni {{count}} anni il {{date}}",
+      "yearlyIn_one": "Ogni anno a {{months}}",
+      "yearlyIn_many": "Ogni {{count}} anni a {{months}}",
+      "yearlyIn_other": "Ogni {{count}} anni a {{months}}",
       "at": "alle {{times}}",
       "from": "dalle {{time}}",
       "until": "fino al {{date}}",
@@ -23407,6 +23416,7 @@
       "call_meeting": "{{name}}: riunione esterna",
       "meeting_invite": "{{name}}: invito a una riunione",
       "call_voice_capped": "Il tempo voce di questo mese è finito. Gli agenti in questa chiamata continuano ad ascoltare, prendere appunti e rispondere qui in chat. La voce torna il {{date}}.",
+      "call_missed": "Chiamata persa",
       "routine_declined": "Ok, questa volta non la eseguo. Ripartirà {{when}}.",
       "routine_declinedNoNext": "Ok, questa volta non la eseguo.",
       "lodi_slowed": "Ho notato che i riepiloghi giornalieri non ti stanno aiutando, quindi scriverò meno spesso. Quando qualcosa ha bisogno di te, te lo dico comunque lo stesso giorno.",
@@ -28795,6 +28805,10 @@
       "removed": "Qualcuno ti ha tolto dalla chiamata.",
       "again": "Richiama",
       "joinHere": "Partecipa da qui"
+    },
+    "missed": {
+      "noAnswer": "Nessuna risposta",
+      "callBack": "Richiama"
     },
     "problem": {
       "micBlocked": "Il microfono è bloccato per questo sito. Consentilo nelle impostazioni del sito del browser, poi riprova.",

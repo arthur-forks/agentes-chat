@@ -3470,15 +3470,22 @@
     {
       "idx": 536,
       "version": "7",
-      "when": 1798153313514,
-      "tag": "0536_workspace_apps",
+      "when": 1798144875450,
+      "tag": "0536_agent_mail_flags",
       "breakpoints": true
     },
     {
       "idx": 537,
       "version": "7",
-      "when": 1798153326131,
-      "tag": "0537_workspace_app_put_away_index",
+      "when": 1798155905020,
+      "tag": "0537_workspace_apps",
+      "breakpoints": true
+    },
+    {
+      "idx": 538,
+      "version": "7",
+      "when": 1798155925135,
+      "tag": "0538_workspace_app_put_away_index",
       "breakpoints": true
     }
   ]
