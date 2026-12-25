@@ -13,7 +13,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { ACT_LINE, Button, EmptyState, type HeaderAction, Icon, Notice, SCREEN_X, Text } from "@/ui";
+import { ACT_LINE, Button, EmptyState, type HeaderAction, Notice, SCREEN_X, Text } from "@/ui";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { PageBones } from "../files/PageBones";
@@ -28,7 +28,7 @@ import {
 } from "../links/logic";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useConnection } from "../shared/hooks";
-import { AppFrame, AppPageScreen, type Held, useBackOnTop } from "./AppFrame";
+import { AppFrame, AppPageScreen, type Held, Strip, useBackOnTop } from "./AppFrame";
 import { useAppActs } from "./AppState";
 import { Lending } from "./Lending";
 
@@ -140,30 +140,27 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
           ) : null}
           {/* One line at a time: a page out of date first, then a Version to make live, then what the app asks. */}
           {!opened || closed || hasNew ? null : opened.ready && takesVersions(opened.standing) ? (
-            <Ready app={opened.app.handle} version={opened.ready} manages={opened.manages} />
+            <Ready
+              app={opened.app.handle}
+              version={opened.ready}
+              manages={opened.manages}
+              tries={opened.viewer.level === "edit"}
+            />
           ) : opened.manages ? (
             <Asks opened={opened} />
           ) : null}
           {paused ? (
-            <View style={[styles.hold, { backgroundColor: c.plate }]} accessibilityRole="alert">
-              <Icon name="pause" size={16} color={c.ink2} />
-              <View style={[ACT_LINE.row, styles.said]}>
-                <View style={ACT_LINE.text}>
-                  <Text variant="footnote" tone="ink2">
-                    {paused}
-                  </Text>
-                </View>
-                {does === "resume" ? (
-                  <Button
-                    variant="text"
-                    size="sm"
-                    loading={isPending}
-                    label={t("workspaceApps.act.resume")}
-                    onPress={() => run("resume")}
-                  />
-                ) : null}
-              </View>
-            </View>
+            <Strip icon="pause" line={paused}>
+              {does === "resume" ? (
+                <Button
+                  variant="text"
+                  size="sm"
+                  loading={isPending}
+                  label={t("workspaceApps.act.resume")}
+                  onPress={() => run("resume")}
+                />
+              ) : null}
+            </Strip>
           ) : null}
           {hasNew ? (
             <Notice
@@ -219,7 +216,7 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
 }
 
 /** Over the page, for whoever may read the app's source: a newer Version waits to be tried, and made live by whoever may. */
-function Ready({ app, version, manages }: { app: string; version: number; manages: boolean }) {
+function Ready({ app, version, manages, tries }: { app: string; version: number; manages: boolean; tries: boolean }) {
   const { t } = useTranslation();
   const c = useColors();
   return (
@@ -229,12 +226,14 @@ function Ready({ app, version, manages }: { app: string; version: number; manage
           {t("workspaceApps.versions.ready", { version })}
         </Text>
       </View>
-      <Button
-        variant="text"
-        size="sm"
-        label={t("workspaceApps.test.open")}
-        onPress={() => router.push(appTestHref(app, version))}
-      />
+      {tries ? (
+        <Button
+          variant="text"
+          size="sm"
+          label={t("workspaceApps.test.open")}
+          onPress={() => router.push(appTestHref(app, version))}
+        />
+      ) : null}
       <Button
         variant="text"
         size="sm"
@@ -272,8 +271,6 @@ function Asks({ opened: { app, asks } }: { opened: Pick<AppWithPage, "app" | "as
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  hold: { flexDirection: "row", gap: SPACE[2], paddingHorizontal: SCREEN_X, paddingVertical: SPACE[2] },
-  said: { flex: 1, columnGap: SPACE[2] },
   asks: { flexDirection: "row", alignItems: "center", gap: SPACE[2], paddingLeft: SCREEN_X, paddingRight: SPACE[2] },
   ready: { flexWrap: "wrap", rowGap: 0 },
   words: { paddingVertical: SPACE[2] },

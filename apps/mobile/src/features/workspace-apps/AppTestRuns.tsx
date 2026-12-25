@@ -4,6 +4,7 @@ import {
   useWorkspaceAppTestRuns,
   type WorkspaceAppNotReached,
   type WorkspaceAppTestRun,
+  type WorkspaceAppTestRunLine,
 } from "@agenteschat/client";
 import { isGone } from "@agenteschat/client/lib/errors";
 import { failureSaid, logText } from "@agenteschat/client/lib/workspace-app-activity";
@@ -57,16 +58,17 @@ export function TestRunsScreen({ app, version }: { app: string; version: number 
       onRefresh={list.refetch}
     >
       <Gap />
-      <TestRuns app={app} version={version} />
+      <TestActivity app={app} version={version} />
     </SettingsPage>
   );
 }
 
-/** The newest first, each with a screen of its own. No `version`: every one's. */
+/** The newest first, each with a screen of its own, then what keeps running of them. No `version`: every one's. */
 function TestRuns({ app, version }: { app: string; version?: number }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const list = useWorkspaceAppTestRuns(useOrgId(), app, version);
   const runs = list.data?.pages.flatMap((page) => page.runs);
+  const listeners = list.data?.pages[0]?.listeners ?? [];
   if (!runs)
     return !list.error ? (
       <SkeletonList rows={6} />
@@ -89,29 +91,40 @@ function TestRuns({ app, version }: { app: string; version?: number }) {
     );
   return (
     <>
-      <GroupedList>
-        {runs.map((run) => {
-          const { id, title, why, counts, facts } = testRunRow(t, i18n.language, run, {
-            withVersion: version === undefined,
-          });
-          const said = [why, counts.join(" · ")].filter(Boolean).join("\n");
-          return (
-            <GroupedRow
-              key={id}
-              label={title}
-              labelLines={0}
-              {...(why ? { value: t("workspaceApps.test.runs.failed"), valueTone: "amber" as const } : {})}
-              wholeValue
-              subLines={0}
-              {...(said ? { sub: said, belowText: facts } : { sub: facts })}
-              chevron
-              onPress={() => router.push(appTestRunHref(app, id))}
-            />
-          );
-        })}
-      </GroupedList>
+      <Rows app={app} runs={runs} withVersion={version === undefined} />
       <Older list={list} label={t("workspaceApps.test.runs.older")} />
+      {listeners.length > 0 ? (
+        <>
+          <GroupedHeader>{t("workspaceApps.listeners.title")}</GroupedHeader>
+          <Rows app={app} runs={listeners} withVersion={version === undefined} />
+        </>
+      ) : null}
     </>
+  );
+}
+
+function Rows({ app, runs, withVersion }: { app: string; runs: WorkspaceAppTestRunLine[]; withVersion: boolean }) {
+  const { t, i18n } = useTranslation();
+  return (
+    <GroupedList>
+      {runs.map((run) => {
+        const { id, title, why, counts, facts } = testRunRow(t, i18n.language, run, { withVersion });
+        const said = [why, counts.join(" · ")].filter(Boolean).join("\n");
+        return (
+          <GroupedRow
+            key={id}
+            label={title}
+            labelLines={0}
+            {...(why ? { value: t("workspaceApps.test.runs.failed"), valueTone: "amber" as const } : {})}
+            wholeValue
+            subLines={0}
+            {...(said ? { sub: said, belowText: facts } : { sub: facts })}
+            chevron
+            onPress={() => router.push(appTestRunHref(app, id))}
+          />
+        );
+      })}
+    </GroupedList>
   );
 }
 
@@ -137,14 +150,25 @@ function Older({
   ) : null;
 }
 
-/** What the tests of an app's Versions did: each run, and the executions that those started. */
-export function TestActivity({ app }: { app: string }) {
+/**
+ * What the tests of an app's Versions did, or of one: each run, and what went on by itself after it, the Listeners and the
+ * executions that it started.
+ */
+export function TestActivity({ app, version }: { app: string; version?: number }) {
   const { t } = useTranslation();
-  const list = useWorkspaceAppExecutions(useOrgId(), { app, tests: "all" });
+  const list = useWorkspaceAppExecutions(useOrgId(), { app, tests: version ?? "all" });
   const executions = list.data?.pages.flatMap((page) => page.executions) ?? [];
+  // Whoever may read none of it is told so where the runs are.
+  const failed = !list.data && list.error && !isGone(list.error);
   return (
     <>
-      <TestRuns app={app} />
+      <TestRuns app={app} version={version} />
+      {failed ? (
+        <>
+          <GroupedHeader>{t("workspaceApps.activity.executions")}</GroupedHeader>
+          <LoadFailed onRetry={() => void list.refetch()} />
+        </>
+      ) : null}
       {executions.length > 0 ? (
         <>
           <GroupedHeader>{t("workspaceApps.activity.executions")}</GroupedHeader>

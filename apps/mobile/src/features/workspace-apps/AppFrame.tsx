@@ -17,8 +17,21 @@ import { useScreenReaderOn } from "@/lib/screen-reader";
 import { serverUrl } from "@/lib/server";
 import { INACTIVE_GRACE_MS, useAppActive } from "@/lib/useAppActive";
 import { useOrg } from "@/providers/org";
-import { Button, EmptyState, type HeaderAction, TO_END, useTheme, useToast } from "@/ui";
+import {
+  ACT_LINE,
+  Button,
+  EmptyState,
+  type HeaderAction,
+  Icon,
+  type IconName,
+  SCREEN_X,
+  Text,
+  TO_END,
+  useTheme,
+  useToast,
+} from "@/ui";
 import { barTitleStyle, router } from "@/ui/navigation";
+import { SPACE } from "@/ui/rhythm";
 import { ISOLATED_WEB_VIEW } from "../blocks/logic";
 import { mixHex } from "../dashboards/logic";
 import { PageBones } from "../files/PageBones";
@@ -374,7 +387,37 @@ function BarScrim({ onPress, label }: { onPress: () => void; label: string }) {
   );
 }
 
+/** A line of the product's over the page, its press beside it where both fit. */
+export function Strip({ icon, line, children }: { icon: IconName; line: string; children?: ReactNode }) {
+  const c = useColors();
+  return (
+    <View style={[styles.line, { backgroundColor: c.plate }]} accessibilityRole="alert">
+      <View style={styles.sign}>
+        <Icon name={icon} size={16} color={c.ink2} />
+      </View>
+      <View style={[ACT_LINE.row, styles.said]}>
+        <View style={[ACT_LINE.text, styles.words]}>
+          <Text variant="footnote" tone="ink2">
+            {line}
+          </Text>
+        </View>
+        {children}
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  line: {
+    flexDirection: "row",
+    gap: SPACE[2],
+    paddingLeft: SCREEN_X,
+    paddingRight: SPACE[2],
+    paddingVertical: SPACE[1],
+  },
+  sign: { paddingTop: SPACE[2] },
+  said: { flex: 1, alignItems: "center", columnGap: SPACE[2] },
+  words: { paddingVertical: SPACE[2] },
   fill: { flex: 1 },
   overBar: { position: "absolute", top: 0, left: 0, right: 0 },
   strip: { position: "absolute", top: 0, bottom: 0, start: 0, width: STRIP },

@@ -194,8 +194,18 @@ const RUNS_AT = `/org/${ORG_ID}/app-test-runs/orders`;
 const looked = (path: string, more: Partial<FakeState>, play: StoryObj["play"]): StoryObj =>
   screen(path, { state: (s: FakeState): FakeState => ({ ...s, appTools: [fakeAppTools()], ...more }), play });
 
+const LISTENS = fakeTestRun("phone-1", {
+  ...{ at: ago(2), does: "listener", name: "phone", ms: null },
+  notReached: [kept("post", { place: "Sales", said: { text: "o-7 is paid", link: null, files: [] } })],
+});
+const TRIED = fakeExecution("48213", { isTest: true, version: 8, startedAt: ago(1), endedAt: ago(0.9) });
+/** Each run, and what went on by itself after them. */
 export const Runs: StoryObj = {
-  ...looked(`${RUNS_AT}?version=8`, { appActivity: { testRuns: RUNS } }, shows(".app-ver__row")),
+  ...looked(
+    `${RUNS_AT}?version=8`,
+    { appActivity: { testRuns: RUNS, testListeners: [LISTENS], executions: [TRIED] } },
+    shows(".app-ver__row"),
+  ),
   parameters: {
     covers: { route: "/org/$orgId/app-test-runs/$app/", files: ["components/workspace-app/tests/TestRuns.tsx"] },
   },
@@ -236,10 +246,14 @@ export const OneRunThatReachedNobody: StoryObj = looked(
 export const OnTheActivityTab: StoryObj = looked(
   `/org/${ORG_ID}/app-manage/orders?tab=activity&of=tests`,
   {
-    appActivity: {
-      testRuns: RUNS,
-      executions: [fakeExecution("48213", { isTest: true, version: 8, startedAt: ago(1), endedAt: ago(0.9) })],
-    },
+    appActivity: { testRuns: RUNS, testListeners: [LISTENS], executions: [TRIED] },
   },
   shows(".app-ver__row"),
+);
+
+/** One that a test started: it says that it is one, has nothing to decide, and leads back to its Version's runs. */
+export const AnExecutionOfATest: StoryObj = looked(
+  `/org/${ORG_ID}/app-manage/orders/executions/48213`,
+  { appActivity: { executions: [TRIED] } },
+  shows(".ac-back"),
 );

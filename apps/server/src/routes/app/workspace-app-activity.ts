@@ -37,8 +37,8 @@ export const AppFailure = z
   })
   .openapi("WorkspaceAppFailure");
 
-const App = z.object({ id: z.uuid(), handle: z.string(), name: z.string() });
-const ReadsAll = z.boolean().openapi({
+export const App = z.object({ id: z.uuid(), handle: z.string(), name: z.string() });
+export const ReadsAll = z.boolean().openapi({
   description:
     "`false`: I manage the workspace's apps and am not in the app's audience, so whatever its code wrote is left out: titles, inputs, results, log lines and errors.",
 });

@@ -519,7 +519,7 @@ export class AppBridge {
     await Promise.all([...this.watches.values()].filter(which).map((watch) => this.fresh(watch, first)));
   }
   /** All that the page keeps fresh is asked again, by whoever answers it now. */
-  again(): void {
+  refreshAll(): void {
     void this.refresh(() => true, true);
   }
   /** What waited runs, unless nobody would see it. */

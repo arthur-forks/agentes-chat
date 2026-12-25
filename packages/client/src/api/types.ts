@@ -1229,6 +1229,8 @@ export interface WorkspaceAppTestRuns {
   app: { id: string; handle: string; name: string };
   readsAll: boolean;
   runs: WorkspaceAppTestRunLine[];
+  /** What keeps running of these tests, each read as a run by its id. With the first of the runs alone. */
+  listeners: WorkspaceAppTestRunLine[];
   next: string | null;
 }
 export interface WorkspaceAppTestRun extends WorkspaceAppTestRunLine {

@@ -28796,7 +28796,7 @@
         "start_other": "Mulai selama {{count}} menit"
       },
       "askBuilder": "Minta {{name}} memperbaikinya",
-      "askDraft": "Halaman Versi {{version}} dari {{app}} gagal sebelum menampilkan apa pun. Ini kesalahannya:\n\n{{error}}",
+      "askDraft": "Halaman Versi {{version}} dari {{app}} gagal sebelum menampilkan apa pun. Baca kesalahan yang ditinggalkan halaman itu, lalu perbaiki.",
       "runs": {
         "live": "Aktif",
         "title": "Uji coba",

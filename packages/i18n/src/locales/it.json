@@ -30574,7 +30574,7 @@
         "start_other": "Avvia per {{count}} minuti"
       },
       "askBuilder": "Chiedi a {{name}} di correggerlo",
-      "askDraft": "La pagina della Versione {{version}} di {{app}} si blocca prima di mostrare qualcosa. Questo è l'errore:\n\n{{error}}",
+      "askDraft": "La pagina della Versione {{version}} di {{app}} si blocca prima di mostrare qualcosa. Leggi gli errori che la pagina ha lasciato e correggila.",
       "runs": {
         "live": "In uso",
         "title": "Prove",

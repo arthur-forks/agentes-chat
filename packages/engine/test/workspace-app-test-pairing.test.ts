@@ -11,11 +11,13 @@ import {
   callFromPage,
   connectAppAccount,
   openTestPage,
+  removeMember,
   runTestPairing,
   submitAppVersion,
   takeBackOwnAccount,
 } from "../src/index";
 import { executionsSandbox, MINUTE } from "./executions-app";
+import { addMember } from "./fixtures";
 import { type HeldApp, heldApp, type PhoneService, phoneService } from "./held-app";
 import { PHONES, PHONES_PAGE } from "./phones-app";
 
@@ -120,4 +122,19 @@ test("a person's own is paired in a test once they lent it to the app, which has
   // Taken back from the app, it is taken back from its test.
   await takeBackOwnAccount(h.deps, h.asking, "mine");
   expect(await refused(call(page, "numbers"))).toMatchObject({ code: "not_lent" });
+});
+
+test("as its person leaves, the audit says once that the app lost it, and nothing of the test", async () => {
+  await h.close();
+  h = await heldApp(sandbox, { index: OWN }, service);
+  const bia = (await addMember(h.f.db, h.f.org.id, "member", "bia")).id;
+  const { workspaceAppAudience: audience, auditLog } = schema;
+  await h.f.db.insert(audience).values({ orgId: h.f.org.id, appId: h.app.id, userId: bia, level: "edit" });
+  const { page } = await opened(bia, { "index.ts": `${OWN}\n// Another`, "page.tsx": PLAIN });
+  const lends = { away: false, hosts: ["phones.example.com"] };
+  await connectAppAccount(h.deps, { ...h.asking, userId: bia }, "mine", { over: null, fields: {}, lends });
+  await call(page, "pair", { id: "Bia's" });
+  await removeMember(h.f.db, bia, h.f.org.id, bia);
+  const said = await h.f.db.select().from(auditLog).where(eq(auditLog.action, "workspace_app.own_account_taken_back"));
+  expect(said.map(({ appId }) => appId)).toEqual([h.app.id]);
 });

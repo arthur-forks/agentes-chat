@@ -62,6 +62,24 @@ describe("the runs of tests, on the phone", () => {
     expect(words()).not.toContain("Called orders.old");
   });
 
+  test("with what went on by itself after them", async () => {
+    const listens = fakeTestRun("l-1", { does: "listener", name: "phone", ms: null, notReached: [kept("post")] });
+    const state = stateOf(
+      {
+        ...{ testRuns: [fakeTestRun("run-1")], testListeners: [listens] },
+        executions: [
+          fakeExecution("e-8", { isTest: true, version: 8 }),
+          fakeExecution("e-7", { isTest: true, version: 7 }),
+        ],
+      },
+      { appTools: [], openedApps: [fakeWorkspaceApp()] },
+    );
+    await show(<TestRunsScreen app="orders" version={8} />, { state });
+    expect(named("Used the Listener phone")[0]).toContain("1 not delivered");
+    expect(words()).toContain("Order e-8");
+    expect(words()).not.toContain("Order e-7");
+  });
+
   test("one run says first what nobody got, as it would have looked, and then what really happened", async () => {
     const notReached = [
       kept("post", { place: "Vendas", said: { text: "Order **o-7** is in", link: "/orders/o-7" } }),

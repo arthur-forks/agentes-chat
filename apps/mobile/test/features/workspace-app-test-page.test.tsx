@@ -121,7 +121,9 @@ describe("a Version's page opened as a test on the phone", () => {
     await press("Ask Atlas to fix it");
     const asks = currentComposerRequest();
     expect(phone.opened.at(-1)).toBe(`/chat/${asks?.channelId}`);
-    expect(asks?.text).toContain("rows is undefined");
+    expect(asks?.text).toContain("The page of Version 8 of Orders fails");
+    // The person sends it as their own, so the agent would take what the page wrote for their word.
+    expect(asks?.text).not.toContain("rows is undefined");
   });
 
   test("a test that ended says so, and another is a press away", async () => {
@@ -165,4 +167,10 @@ test("the way in is on the app's own screen, while a Version waits, beside the o
   expect(controls()).toContain("Make it live");
   await press("Open as a test");
   expect(phone.opened.at(-1)).toBe("/app-tests/orders/8");
+  // Whoever manages the workspace's apps makes it live, and tests it only where they may change the app.
+  const { viewer } = fakeWorkspaceApp();
+  const uses = fakeWorkspaceApp({ ready: 8, manages: true, viewer: { ...viewer, level: "use" } });
+  await show(<AppScreen app="orders" />, { state: seedState({ openedApps: [uses] }) });
+  expect(controls()).toContain("Make it live");
+  expect(controls()).not.toContain("Open as a test");
 });

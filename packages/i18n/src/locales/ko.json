@@ -28686,7 +28686,7 @@
         "start_other": "{{count}}분 동안 시작"
       },
       "askBuilder": "{{name}}에게 수정 요청",
-      "askDraft": "{{app}} 버전 {{version}}의 페이지가 아무것도 보여 주기 전에 실패해요. 오류는 다음과 같아요.\n\n{{error}}",
+      "askDraft": "{{app}} 버전 {{version}}의 페이지가 아무것도 보여 주기 전에 실패해요. 페이지가 남긴 오류를 읽고 고쳐 줘요.",
       "runs": {
         "live": "실행 중",
         "title": "테스트",

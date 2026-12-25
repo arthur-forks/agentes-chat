@@ -34,7 +34,7 @@ import { handing, type ToldCall } from "../webhooks/receive";
 import type { Signed } from "../webhooks/signature";
 import { whileAllowed } from "../while-allowed";
 import { isTestGoing, requireApproved, testOver } from "./reach";
-import { recordRow } from "./records";
+import { type RunSaid, recordRow } from "./records";
 
 const { organizations, workspaceApps } = schema;
 
@@ -362,7 +362,7 @@ async function writeDown(
   const asked = accountsAsked(version.declaration, { via: "page", person: { ...person, level: "edit" } });
   const words = [short(its), answer?.ok ? short(answer.value) : null];
   const [did, value] = await fitWords(deps, app, asked, words);
-  const said = {
+  const said: RunSaid = {
     ...{ does: its.does, name: nameOfDrive(its), did, by: { userId: person.id, agentId: agent.id }, note, ms },
     ...(answer && { ...(answer.ok ? { value } : { error: answer.error }), logs: short(answer.logs) }),
   };

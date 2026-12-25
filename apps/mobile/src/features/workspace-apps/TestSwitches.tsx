@@ -21,7 +21,7 @@ export function Switches({
   open: boolean;
   onClose: () => void;
   play: TestPlay;
-  onPlay: (play: TestPlay) => void;
+  onPlay: (some: Partial<TestPlay>) => void;
   test: WorkspaceAppPageTest | null | undefined;
   /** Empties the test and opens it again. */
   onAnew: () => void;
@@ -29,7 +29,6 @@ export function Switches({
   const { t, i18n } = useTranslation();
   const { scheme } = useTheme();
   const own = scheme === "dark" ? "dark" : "light";
-  const set = (some: Partial<TestPlay>) => onPlay({ ...play, ...some });
   const languages = readyLocales();
   const language = play.language ?? i18n.language;
   const states = testStatesOf(test).map((key) => ({ key, label: t(`workspaceApps.test.states.${key}`) }));
@@ -40,7 +39,7 @@ export function Switches({
       value: language,
       options: languages.map(({ code, native }) => ({ key: code, label: native })),
     });
-    if (picked) set({ language: picked === i18n.language ? null : picked });
+    if (picked) onPlay({ language: picked === i18n.language ? null : picked });
   };
   const pickState = async () => {
     const picked = await pickOne({
@@ -49,7 +48,7 @@ export function Switches({
       value: play.state,
       options: states,
     });
-    if (picked) set({ state: picked as TestState });
+    if (picked) onPlay({ state: picked as TestState });
   };
   return (
     <Sheet open={open} onClose={onClose} header={<SheetBar title={t("workspaceApps.test.shown")} />}>
@@ -58,7 +57,7 @@ export function Switches({
         wide="fit"
         items={(["use", "edit"] as const).map((key) => ({ key, label: t(`workspaceApps.share.level.${key}`) }))}
         value={play.level}
-        onChange={(level) => set({ level: level as TestPlay["level"] })}
+        onChange={(level) => onPlay({ level: level as TestPlay["level"] })}
       />
       <GroupedHeader>{t("shell.theme")}</GroupedHeader>
       <Segmented
@@ -68,7 +67,7 @@ export function Switches({
           { key: "dark", label: t("shell.themeDark") },
         ]}
         value={play.theme ?? own}
-        onChange={(theme) => set({ theme: theme === own ? null : (theme as "light" | "dark") })}
+        onChange={(theme) => onPlay({ theme: theme === own ? null : (theme as "light" | "dark") })}
       />
       <Gap />
       <GroupedList>

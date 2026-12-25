@@ -6,8 +6,9 @@ setupDom();
 import { ApiError } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ATLAS_ID, createFakeApi, type FakeState, ORG_ID, seedState } from "./fake-api";
+import { appSocket } from "./fakes/app-socket";
 import { fakeAppVersions, fakeVersion } from "./fakes/workspace-app-versions";
-import { type FakeTest, type FakeWorkspaceApp, fakeWorkspaceApp, READY } from "./fakes/workspace-apps";
+import { type FakeTest, type FakeWorkspaceApp, fakePause, fakeWorkspaceApp, READY } from "./fakes/workspace-apps";
 import { renderApp, screen, settle } from "./render";
 
 afterEach(() => {
@@ -44,7 +45,7 @@ async function open(
 ) {
   const orders = fakeWorkspaceApp({ manages: true, ...app, tests: { 8: its } });
   const state = seedState({ openedApps: [orders], appVersions: [fakeAppVersions()], ...more });
-  const { router } = await renderApp(`${BASE}${path}`, { api: createFakeApi(state) });
+  const { router, sockets } = await renderApp(`${BASE}${path}`, { api: createFakeApi(state) });
   await settle(8);
   const heard: Record<string, unknown>[] = [];
   const page = { postMessage: (said: unknown) => typeof said === "string" && heard.push(JSON.parse(said)) };
@@ -63,7 +64,17 @@ async function open(
     await act(async () => void fireEvent.click(screen().getByRole(role, { name })));
     await settle(6);
   };
-  return { state, router, heard, post, say, calls, press, at: () => router.history.location.href };
+  return {
+    state,
+    router,
+    heard,
+    post,
+    say,
+    calls,
+    press,
+    at: () => router.history.location.href,
+    ...appSocket(sockets),
+  };
 }
 
 describe("a Version's page opened as a test", () => {
@@ -127,9 +138,7 @@ describe("the switches", () => {
     wide(1280);
     const { press, heard } = await open();
     await press("390", "radio");
-    expect(document.querySelector<HTMLElement>(".app-test__room")?.style.getPropertyValue("--app-test-w")).toBe(
-      "390px",
-    );
+    expect(frame()?.closest("[style*='390px']")).toBeTruthy();
     await press("Escuro", "radio");
     expect(heard.at(-1)).toMatchObject({ theme: "dark" });
   });
@@ -186,7 +195,7 @@ describe("what a test's page comes to", () => {
     expect(main().queryByText(/vale só para este teste/)).toBeNull();
   });
 
-  test("code that breaks before it draws: its first lines, and a message to the agent that builds it", async () => {
+  test("code that breaks before it draws: its first lines, and a message to the agent that builds it, with no word of the page's", async () => {
     const by = { user: { id: "u-walter", name: "Walter Neto" }, agent: { id: ATLAS_ID, name: "Atlas" } };
     const appVersions = [fakeAppVersions({ versions: [fakeVersion(8, { state: "ready", by })] })];
     const { say, press, at } = await open({}, { state: { appVersions } });
@@ -196,7 +205,10 @@ describe("what a test's page comes to", () => {
     await press("Pedir a Atlas para corrigir");
     expect(at()).toContain(`/org/${ORG_ID}/dm/agent/`);
     const composer = document.querySelector("textarea, [contenteditable='true']");
-    expect(composer?.textContent || (composer as HTMLTextAreaElement)?.value).toContain("rows is undefined");
+    const draft = composer?.textContent || (composer as HTMLTextAreaElement)?.value;
+    expect(draft).toContain("A página da Versão 8 do app Orders falha");
+    // The person sends it as their own, so the agent would take what the page wrote for their word.
+    expect(draft).not.toContain("rows is undefined");
   });
 
   test("a test that ended says so in its line and in its tag, and another is a press away", async () => {
@@ -211,6 +223,28 @@ describe("what a test's page comes to", () => {
     await press("Abrir um teste novo");
     expect(calls("openTest")).toHaveLength(2);
     expect(main().getByText(/com dados de teste/)).toBeTruthy();
+    expect(frame()).not.toBeNull();
+  });
+
+  test("so does one whose data went while nobody looked, by when nothing has its id", async () => {
+    const { state, say } = await open();
+    const its = state.openedApps?.[0]?.tests?.[8] as FakeTest;
+    its.over = "gone";
+    await say({ type: "call", id: 1, tool: "orders.add", input: {} });
+    expect(main().getByText("O teste da Versão 8 acabou.")).toBeTruthy();
+    expect(main().getByRole("button", { name: "Abrir um teste novo" })).toBeTruthy();
+  });
+
+  test("the page comes back once agentes.chat lets the app go on", async () => {
+    const { state, connect, stale } = await open();
+    await connect();
+    const its = state.openedApps?.[0] as FakeWorkspaceApp;
+    const { standing } = its;
+    Object.assign(its, { standing: fakePause(["app_hold"]), seen: "v1.held" });
+    await stale("page");
+    expect(frame()).toBeNull();
+    Object.assign(its, { standing, seen: "v1.again" });
+    await stale("page");
     expect(frame()).not.toBeNull();
   });
 

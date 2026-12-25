@@ -13,7 +13,7 @@ import { noVersion } from "../publish";
 import { type AppVersion, refOf } from "../versions";
 import { isGoing, listenersOfTest, type PairingOfTest, pairingOf } from "./pairing";
 import { requireApproved } from "./reach";
-import { recordRow } from "./records";
+import { type RunSaid, recordRow } from "./records";
 import { consumeTestRun, openTest } from "./state";
 
 const { workspaceApps } = schema;
@@ -89,6 +89,6 @@ const writeDown = ({ db }: TestPageDeps, version: AppVersion, id: string, userId
     const app = refOf(version);
     const its = eq(workspaceApps.id, app.id);
     const [row] = await tx.select({ id: workspaceApps.id }).from(workspaceApps).where(its).for("key share");
-    const said = { does: "page", by: { userId, agentId: null } };
+    const said: RunSaid = { does: "page", by: { userId, agentId: null } };
     if (row) await recordRow(tx, app, { id, what: "run", said, at: new Date() });
   });

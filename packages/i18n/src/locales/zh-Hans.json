@@ -28877,7 +28877,7 @@
         "start_other": "启动 {{count}} 分钟"
       },
       "askBuilder": "请 {{name}} 修复",
-      "askDraft": "{{app}} 的版本 {{version}} 的页面在显示任何内容之前就失败了。错误如下：\n\n{{error}}",
+      "askDraft": "{{app}} 的版本 {{version}} 的页面在显示任何内容之前就失败了。请查看页面留下的错误并修复。",
       "runs": {
         "live": "线上",
         "title": "测试",

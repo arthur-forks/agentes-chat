@@ -41,6 +41,8 @@ type Opened = WorkspaceAppPage & {
   live?: number | null;
   /** Of a test: why nothing of it answers any more. */
   over?: ApiError;
+  /** Of a test: its page, while the app is one whose page nobody sees. */
+  closed?: WorkspaceAppPage["page"];
 };
 interface HowOpened {
   queryKey: readonly unknown[];
@@ -145,11 +147,15 @@ function useOpened(orgId: string, app: string, pages: AppPages | null | undefine
       // Nobody sees the page of an Archived app or of one agentes.chat holds: asked for again, it says so in its place.
       if (closesPage(news.standing)) {
         if (stays)
-          cache.setQueryData<Opened>(queryKey, { ...old, ...news, page: null, without: closedAs(news.standing) });
+          cache.setQueryData<Opened>(queryKey, {
+            ...{ ...old, ...news, page: null, without: closedAs(news.standing) },
+            closed: old.page ?? old.closed,
+          });
         else await cache.resetQueries({ queryKey, exact: true });
         return true;
       }
-      cache.setQueryData<Opened>(queryKey, (now) => now && { ...now, ...news, live: version });
+      const back = old.closed ? { page: old.closed, without: null, closed: null } : {};
+      cache.setQueryData<Opened>(queryKey, (now) => now && { ...now, ...news, ...back, live: version });
       return true;
     } catch (error) {
       if (!isRefusal(error)) return false;
@@ -428,7 +434,7 @@ export function useAppFrame(opened: AppWithPage, kit: KitTexts | null, place: Ap
   useEffect(() => bridge.current?.show(visible), [visible]);
   const played = place.playing?.key;
   // biome-ignore lint/correctness/useExhaustiveDependencies: once for each thing that is played
-  useEffect(() => bridge.current?.again(), [played]);
+  useEffect(() => bridge.current?.refreshAll(), [played]);
 
   return {
     document,

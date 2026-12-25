@@ -36,6 +36,8 @@ export interface FakeAppActivity {
   changes?: Omit<Extract<WorkspaceAppNeed, { kind: "account" }>, "kind"> | undefined;
   /** The Test runs of the apps' Versions, the newest first. */
   testRuns?: WorkspaceAppTestRun[];
+  /** What keeps running of tests, each read as a run. */
+  testListeners?: WorkspaceAppTestRun[];
   /** The apps' own entries of the audit log, the newest first: those about `orders`. */
   audit?: AuditRow[];
 }
@@ -290,9 +292,9 @@ export function createFakeExecutions(
     const refused = refusal();
     if (refused) throw refused;
   };
-  const runsOf = (which: string) => {
+  const runsOf = (which: string, from: "testRuns" | "testListeners" = "testRuns") => {
     const app = appOf(which);
-    const some = (activity().testRuns ?? []).filter((run) => run.app.id === app.id);
+    const some = (activity()[from] ?? []).filter((run) => run.app.id === app.id);
     return isOutside(app) ? some.map(factsOfRun) : some;
   };
   return {
@@ -301,15 +303,17 @@ export function createFakeExecutions(
       const refused = refusal();
       if (refused) throw refused;
       const app = appOf(which);
-      const all = runsOf(which).filter((run) => version === undefined || run.version === version);
+      const ofIt = (run: WorkspaceAppTestRun) => version === undefined || run.version === version;
+      const all = runsOf(which).filter(ofIt);
+      const listeners = before ? [] : runsOf(which, "testListeners").filter(ofIt);
       const from = before ? all.findIndex(({ id }) => id === before) + 1 : 0;
       const runs = all.slice(from, from + PAGE);
       const next = all.length > from + PAGE ? (runs.at(-1)?.id ?? null) : null;
-      return structuredClone({ app, readsAll: !isOutside(app), runs, next });
+      return structuredClone({ app, readsAll: !isOutside(app), runs, listeners, next });
     },
     testRun: async (orgId, which, id) => {
       log("workspaceApps.testRun", orgId, which, id);
-      const found = runsOf(which).find((run) => run.id === id);
+      const found = [...runsOf(which), ...runsOf(which, "testListeners")].find((run) => run.id === id);
       if (!found) throw new ApiError(404, "workspace_app.no_test_run", "No such Test run");
       return structuredClone(found);
     },
@@ -368,7 +372,9 @@ export function createFakeExecutions(
       log("workspaceApps.executions", orgId, asked, before);
       const { app, state, title, on, tests } = asked;
       const every = app === undefined ? seen() : of(appOf(app));
-      const all = every.filter(({ execution: one }) => Boolean(one.isTest) === (tests !== undefined));
+      const all = every.filter(({ execution: one }) =>
+        tests === undefined ? !one.isTest : one.isTest && (tests === "all" || one.version === tests),
+      );
       const found = all.filter(
         ({ execution: one }) =>
           (!state || one.state === state) &&

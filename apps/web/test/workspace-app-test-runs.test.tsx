@@ -70,6 +70,27 @@ describe("the runs of one Version's test", () => {
     expect(main().getByRole("link", { name: "Chamou orders.add" })).toBeTruthy();
     expect(main().queryByText("Chamou orders.old")).toBeNull();
   });
+
+  test("lead to what went on by itself after them, and back", async () => {
+    const listens = fakeTestRun("l-1", { does: "listener", name: "phone", ms: null, notReached: [kept("post")] });
+    const { at } = await open(
+      `${ORG}/app-test-runs/orders?version=8`,
+      {
+        ...{ testRuns: [fakeTestRun("run-1")], testListeners: [listens] },
+        executions: [
+          fakeExecution("e-8", { isTest: true, version: 8 }),
+          fakeExecution("e-7", { isTest: true, version: 7 }),
+        ],
+      },
+      { appTools: [], openedApps: [fakeWorkspaceApp()] },
+    );
+    const listener = region("Listeners").getByRole("listitem");
+    expect(listener.textContent).toContain("1 não entregue");
+    expect(main().queryByRole("link", { name: "Order e-7" })).toBeNull();
+    await press("Order e-8", "link");
+    await press("Testes da Versão 8", "link");
+    expect(at()).toBe(`${ORG}/app-test-runs/orders?version=8`);
+  });
 });
 
 describe("one Test run", () => {

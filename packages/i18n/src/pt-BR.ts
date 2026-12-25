@@ -31145,7 +31145,7 @@ export const ptBR = {
       },
       askBuilder: "Pedir a {{name}} para corrigir",
       askDraft:
-        "A página da Versão {{version}} do app {{app}} falha antes de mostrar qualquer coisa. O erro é este:\n\n{{error}}",
+        "A página da Versão {{version}} do app {{app}} falha antes de mostrar qualquer coisa. Leia os erros que a página deixou e corrija.",
       runs: {
         live: "No ar",
         title: "Testes",

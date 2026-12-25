@@ -126,6 +126,8 @@ const whole = fakeVersion(8, {
 });
 const others = fakeAppVersions().versions.slice(1);
 export const Ready: StoryObj = at("/8", { versions: [whole, ...others] });
+/** Whoever may change the app opens it as a test, and reads what its tests did. */
+export const ReadyToTest: StoryObj = at("/8", { versions: [{ ...whole, tries: true }, ...others] });
 export const GoingLive: StoryObj = at("/8", { versions: [whole, ...others] }, asked);
 export const GoingBack: StoryObj = at("/6", {}, asked);
 

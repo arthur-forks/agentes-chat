@@ -30405,7 +30405,7 @@
         "start_other": "Iniciar por {{count}} minutos"
       },
       "askBuilder": "Pedirle a {{name}} que lo arregle",
-      "askDraft": "La página de la Versión {{version}} de {{app}} falla antes de mostrar nada. Este es el error:\n\n{{error}}",
+      "askDraft": "La página de la Versión {{version}} de {{app}} falla antes de mostrar nada. Lee los errores que dejó la página y corrígelo.",
       "runs": {
         "live": "En uso",
         "title": "Pruebas",

@@ -2,28 +2,21 @@ import { ApiError, useWorkspaceAppVersion } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { useWorkspaceAppTest } from "@agenteschat/client/lib/workspace-app-host";
 import { appWithoutPage } from "@agenteschat/client/lib/workspace-app-page";
-import {
-  asPlayed,
-  NOTHING_PLAYED,
-  pairingStrip,
-  type TestPlay,
-  testOver,
-  testPlaying,
-} from "@agenteschat/client/lib/workspace-app-test";
-import { type ReactNode, useMemo, useState } from "react";
+import { pairingStrip, useTestPlay } from "@agenteschat/client/lib/workspace-app-test";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { ACT_LINE, Button, EmptyState, type HeaderAction, Icon, type IconName, SCREEN_X, Text } from "@/ui";
+import { Button, EmptyState, type HeaderAction, SCREEN_X } from "@/ui";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { PageBones } from "../files/PageBones";
 import { appPageHref, appTestRunsHref, appVersionHref } from "../links/logic";
 import { useOpenDm } from "../new/useOpenDm";
 import { LoadFailed } from "../shared/FirstUse";
-import { useColors, useConnection, useDirectory, useNow } from "../shared/hooks";
+import { useConnection, useDirectory, useNow } from "../shared/hooks";
 import { AppText } from "./ActivityParts";
-import { AppFrame, AppPageScreen, type Held, useBackOnTop } from "./AppFrame";
+import { AppFrame, AppPageScreen, type Held, Strip, useBackOnTop } from "./AppFrame";
 import { Switches } from "./TestSwitches";
 
 /**
@@ -37,25 +30,13 @@ export function AppTestScreen({ app, version, at }: { app: string; version: numb
   const test = useWorkspaceAppTest(orgId, app, version, pages);
   const { data: opened, error, changed } = test;
   useBackOnTop(changed);
-  const [play, setPlay] = useState<TestPlay>(NOTHING_PLAYED);
+  const { play, onPlay, over, page, playing, shown } = useTestPlay(t, opened);
   const [switching, setSwitching] = useState(false);
   const [held, setHeld] = useState<Held | null>(null);
   /** Where the page is: another language draws it again there. */
   const [route, setRoute] = useState(at ?? "/");
 
-  const over = testOver(t, opened?.over);
-  const page = opened && !over ? opened.page : null;
   const its = opened?.test;
-  // What is played is answered by one object while the switches stand as they are.
-  const { level, state } = play;
-  const playing = useMemo(
-    () => (page ? testPlaying({ level, state }, { test: its, page }) : undefined),
-    [level, state, its, page],
-  );
-  const shown = useMemo(
-    () => opened && page && asPlayed({ ...opened, page }, { level, state }),
-    [opened, page, level, state],
-  );
   const title = t("workspaceApps.test.title", { version });
   const refused = !opened && error ? error : null;
   const without =
@@ -151,31 +132,11 @@ export function AppTestScreen({ app, version, at }: { app: string; version: numb
         open={switching && page !== null}
         onClose={() => setSwitching(false)}
         play={play}
-        onPlay={setPlay}
+        onPlay={onPlay}
         test={its}
         onAnew={() => void test.again({ anew: true })}
       />
     </AppPageScreen>
-  );
-}
-
-/** A line of the product's over the page, its press beside it where both fit. */
-function Strip({ icon, line, children }: { icon: IconName; line: string; children?: ReactNode }) {
-  const c = useColors();
-  return (
-    <View style={[styles.strip, { backgroundColor: c.plate }]} accessibilityRole="alert">
-      <View style={styles.sign}>
-        <Icon name={icon} size={16} color={c.ink2} />
-      </View>
-      <View style={[ACT_LINE.row, styles.said]}>
-        <View style={[ACT_LINE.text, styles.words]}>
-          <Text variant="footnote" tone="ink2">
-            {line}
-          </Text>
-        </View>
-        {children}
-      </View>
-    </View>
   );
 }
 
@@ -281,7 +242,7 @@ function Broken({
                     {
                       push: true,
                       compose: true,
-                      text: t("workspaceApps.test.askDraft", { version, app: name, error: why ?? "" }).trim(),
+                      text: t("workspaceApps.test.askDraft", { version, app: name }),
                     },
                   )
                 }
@@ -297,16 +258,6 @@ function Broken({
 }
 
 const styles = StyleSheet.create({
-  strip: {
-    flexDirection: "row",
-    gap: SPACE[2],
-    paddingLeft: SCREEN_X,
-    paddingRight: SPACE[2],
-    paddingVertical: SPACE[1],
-  },
-  sign: { paddingTop: SPACE[2] },
-  said: { flex: 1, alignItems: "center", columnGap: SPACE[2] },
-  words: { paddingVertical: SPACE[2] },
   broken: { paddingHorizontal: SCREEN_X, paddingBottom: SPACE[6] },
   acts: { gap: SPACE[2], alignItems: "center" },
 });

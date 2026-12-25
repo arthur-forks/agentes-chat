@@ -72100,7 +72100,7 @@
     "value": "Ask {{name}} to fix it"
   },
   "workspaceApps.test.askDraft": {
-    "value": "The page of Version {{version}} of {{app}} fails before it shows anything. This is the error:\n\n{{error}}"
+    "value": "The page of Version {{version}} of {{app}} fails before it shows anything. Read the errors its page left, and fix it."
   },
   "workspaceApps.test.runs.live": {
     "value": "Live"

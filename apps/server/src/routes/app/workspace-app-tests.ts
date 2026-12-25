@@ -2,15 +2,10 @@ import { appTestRun, appTestRuns, openTestPage, runTestPairing, TEST_RUN_DOES } 
 import { createRoute, z } from "@hono/zod-openapi";
 import type { AppKit } from "../../app-kit";
 import { type AppDeps, body, createAppRouter, errors, json, requireSession, security } from "./context";
-import { AppFailure, AppNotReached } from "./workspace-app-activity";
+import { App, AppFailure, AppNotReached, ReadsAll } from "./workspace-app-activity";
 import { AppPage, AppParams, AppTestPairing, pageDeps, withKit } from "./workspace-apps";
 
 const VersionNumber = z.coerce.number().pipe(z.number().int().min(1).max(2_147_483_647));
-const App = z.object({ id: z.uuid(), handle: z.string(), name: z.string() });
-const ReadsAll = z.boolean().openapi({
-  description:
-    "`false`: I manage the workspace's apps and am not in the app's audience, so whatever its code wrote is left out.",
-});
 const Line = {
   id: z.uuid(),
   version: z.number().int(),
@@ -29,6 +24,10 @@ const Runs = z
     app: App,
     readsAll: ReadsAll,
     runs: z.array(z.object(Line)),
+    listeners: z.array(z.object(Line)).openapi({
+      description:
+        "What keeps running of these tests, each read as a run by its `id`: what it did after whatever started it. Empty with `before`.",
+    }),
     next: z.uuid().nullable().openapi({ description: "The `before` of the page after this one" }),
   })
   .openapi("WorkspaceAppTestRuns");

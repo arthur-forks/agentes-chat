@@ -30555,7 +30555,7 @@
         "start_other": "Démarrer pour {{count}} minutes"
       },
       "askBuilder": "Demander à {{name}} de corriger",
-      "askDraft": "La page de la Version {{version}} de {{app}} échoue avant d'afficher quoi que ce soit. Voici l'erreur :\n\n{{error}}",
+      "askDraft": "La page de la Version {{version}} de {{app}} échoue avant d'afficher quoi que ce soit. Lis les erreurs que la page a laissées et corrige-la.",
       "runs": {
         "live": "En ligne",
         "title": "Tests",

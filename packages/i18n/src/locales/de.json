@@ -29603,7 +29603,7 @@
         "start_other": "Für {{count}} Minuten starten"
       },
       "askBuilder": "{{name}} um eine Korrektur bitten",
-      "askDraft": "Die Seite von Version {{version}} von {{app}} schlägt fehl, bevor sie etwas anzeigt. Das ist der Fehler:\n\n{{error}}",
+      "askDraft": "Die Seite von Version {{version}} von {{app}} schlägt fehl, bevor sie etwas anzeigt. Lies die Fehler, die die Seite hinterlassen hat, und behebe das.",
       "runs": {
         "live": "Live",
         "title": "Testläufe",

@@ -31418,7 +31418,7 @@
         "start_other": "Uruchom na {{count}} minuty"
       },
       "askBuilder": "Poproś o naprawę: {{name}}",
-      "askDraft": "Strona Wersji {{version}} aplikacji {{app}} przestaje działać, zanim cokolwiek pokaże. Oto błąd:\n\n{{error}}",
+      "askDraft": "Strona Wersji {{version}} aplikacji {{app}} przestaje działać, zanim cokolwiek pokaże. Przeczytaj błędy, które zostawiła strona, i napraw to.",
       "runs": {
         "live": "Na żywo",
         "title": "Testy",

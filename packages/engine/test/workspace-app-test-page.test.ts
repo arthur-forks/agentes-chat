@@ -22,11 +22,12 @@ import {
   openTestPage,
   pageNames,
   reportPageError,
+  setAppHold,
 } from "../src/index";
 import { APP_CHANGED_JOB } from "../src/workspace-apps/database/changes";
 import { executionsSandbox } from "./executions-app";
 import { addMember } from "./fixtures";
-import { answered, code, outsideService, type TestedApp, testedApp } from "./tested-app";
+import { answered, code, everything, outsideService, type TestedApp, testedApp } from "./tested-app";
 
 setDefaultTimeout(60_000);
 const PAYS = code(`const { key } = await ctx.accounts.shop.get();
@@ -291,5 +292,42 @@ describe("what a test did is read apart from the app's activity", () => {
       notReached: [{ what: "post", said: { text: "From a Step" } }],
     });
     expect((await appExecution(t.deps, asking(), live)).isTest).toBe(false);
+  });
+
+  test("its Listener, which goes on after the run that started it, with what it posted and called", async () => {
+    const SAYS = `console.log("up");
+  await ctx.needs.desk.post({ text: "It is up" });
+  await fetch("https://api.example.com/hello");`;
+    const { number } = await t.next(everything().replace('console.log("up");', SAYS));
+    expect((await appTestRuns(t.f.db, asking(), { version: number })).listeners).toEqual([]);
+    await t.test({ run: "listener", name: "line", act: "start" });
+    await t.l.tick();
+    const line = async () => (await appTestRuns(t.f.db, asking(), { version: number })).listeners[0];
+    await t.l.until(async () => (await line())?.realCalls === 1);
+    expect(await line()).toMatchObject({ does: "listener", name: "line", version: number, notDelivered: 1, ms: null });
+    expect(await appTestRun(t.f.db, asking(), (await line())?.id ?? "")).toMatchObject({
+      notReached: [{ what: "post", place: "The desk", said: { text: "It is up" } }],
+      calls: [{ host: "api.example.com", method: "GET", status: 200 }],
+    });
+    // The app's own is no test's.
+    const live = (await t.l.rows()).find(({ appId }) => appId === t.l.app.id);
+    await expect(appTestRun(t.f.db, asking(), live?.id ?? "")).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  test("while agentes.chat holds the app, by whoever looks after it alone", async () => {
+    const { number } = await nextWithPage();
+    const { opened, on } = await open(number);
+    await act(on(), TELLS);
+    const edits = await addMember(t.f.db, t.f.org.id, "member", "bia");
+    const { workspaceAppAudience: audience } = schema;
+    await t.f.db.insert(audience).values({ orgId: t.f.org.id, appId: t.l.app.id, userId: edits.id, level: "edit" });
+    await setAppHold(t.f, t.f.org.id, t.l.app.id, { held: true, reason: "It asks for passwords", notice: "silent" });
+    for (const ask of [
+      () => appTestRuns(t.f.db, asking(edits.id), { version: number }),
+      () => appTestRun(t.f.db, asking(edits.id), opened.test?.run ?? ""),
+      () => appExecutions(t.deps, asking(edits.id), { tests: number }),
+    ])
+      await expect(ask()).rejects.toMatchObject({ code: "workspace_app.held" });
+    expect((await appTestRuns(t.f.db, asking(), { version: number })).runs).toHaveLength(1);
   });
 });

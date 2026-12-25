@@ -5,8 +5,9 @@
  */
 import { APP_TEST_LISTENER_MS } from "@agenteschat/adapters/app-guards";
 import type { TFunction } from "i18next";
+import { useCallback, useMemo, useState } from "react";
 import { ApiError } from "../api/http";
-import type { AppPageAnswer, WorkspaceAppLevel, WorkspaceAppPageTest } from "../api/types";
+import type { AppPageAnswer, WorkspaceAppLevel, WorkspaceAppPage, WorkspaceAppPageTest } from "../api/types";
 import { errorText } from "./errors";
 import { appAddress } from "./workspace-app-address";
 import type { AppPlaying } from "./workspace-app-host";
@@ -42,6 +43,8 @@ export const asPlayed = <T extends Pick<AppWithPage, "viewer" | "standing">>(
   standing: state === "paused" ? { ...opened.standing, state: "paused", reason: "person" } : opened.standing,
 });
 
+/** What a test that ended answers: at first that it did, and once its data went, that there is none. */
+const OVER = ["workspace_app.test_over", "workspace_app.not_found"];
 /** Long enough to see what a page shows meanwhile. */
 const SLOW_MS = 5_000;
 const refused = (error: Omit<AppFailure, "retryable">): AppPageAnswer => ({
@@ -76,11 +79,14 @@ export function testPlaying(
   };
 }
 
-/** Why nothing of the test answers any more. `again`: another can be begun on this Version. */
+/**
+ * Why nothing of the test answers any more. `again`: another can be begun on this Version. One whose data went a while ago
+ * isn't found by its own id, and it was open here, so it ended; if the app went with it, opening another says so.
+ */
 export function testOver(t: TFunction, error: unknown): { line: string; again: boolean } | null {
   if (!error) return null;
-  const isOver = error instanceof ApiError && error.code === "workspace_app.test_over";
-  return { line: errorText(t, error), again: isOver };
+  const isOver = error instanceof ApiError && OVER.includes(error.code);
+  return { line: isOver ? t("workspaceApps.test.over.line") : errorText(t, error), again: isOver };
 }
 
 /** What the strip over the page says where its accounts are paired. Null: this route is none of theirs. */
@@ -106,6 +112,27 @@ export function pairingStrip(
       label: t("workspaceApps.test.pairing.start", { count: APP_TEST_LISTENER_MS / 60_000 }),
     };
   return { line: t("workspaceApps.test.pairing.only"), act: null, label: "" };
+}
+
+/** What a test's screen is drawn from, on the web and on the phone: what is played, and the page as it has it. */
+export function useTestPlay(t: TFunction, opened: (WorkspaceAppPage & { over?: unknown }) | undefined) {
+  const [play, setPlay] = useState<TestPlay>(NOTHING_PLAYED);
+  const over = testOver(t, opened?.over);
+  const page = opened && !over ? opened.page : null;
+  const its = opened?.test;
+  // What is played is answered by one object while the switches stand as they are.
+  const { level, state } = play;
+  const playing = useMemo(
+    () => (page ? testPlaying({ level, state }, { test: its, page }) : undefined),
+    [level, state, its, page],
+  );
+  const shown = useMemo(
+    () => opened && page && asPlayed({ ...opened, page }, { level, state }),
+    [opened, page, level, state],
+  );
+  /** Over whatever was changed meanwhile: a language takes a moment to come. */
+  const onPlay = useCallback((some: Partial<TestPlay>) => setPlay((now) => ({ ...now, ...some })), []);
+  return { play, onPlay, over, page, playing, shown };
 }
 
 const enc = encodeURIComponent;

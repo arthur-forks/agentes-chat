@@ -25,7 +25,8 @@ import { ExecutionSteps } from "./ExecutionSteps";
 import "../app-tools.css";
 
 /**
- * One execution of an app (ADR 0405 §11), for the app's owner and whoever manages the workspace's apps: how it stands and
+ * One execution of an app (ADR 0405 §11), for the app's owner and whoever manages the workspace's apps, and one of a test
+ * for whoever may change the app too: how it stands and
  * what may be decided on it, why it Halted, what started it, and its Steps. `app`: the app's handle or its id. `step`: the
  * Step that is picked.
  */
@@ -39,15 +40,28 @@ export function ExecutionPage({ app, id, step }: { app: string; id: string; step
   ]);
   return (
     <div className="page page--list">
-      <Link
-        to="/org/$orgId/app-manage/$app"
-        params={{ orgId: org.id, app: execution?.app.handle ?? app }}
-        search={{ tab: "activity", ...(execution?.isTest ? { of: "tests" } : {}) }}
-        className="ac-back"
-      >
-        <Icon name="chevronLeft" />
-        {execution?.app.name ?? t("workspaceApps.manage.tabs.activity")}
-      </Link>
+      {execution?.isTest ? (
+        // Whoever may only change the app reads a test's too, and has no page to look after it on.
+        <Link
+          to="/org/$orgId/app-test-runs/$app"
+          params={{ orgId: org.id, app: execution.app.handle }}
+          search={{ version: execution.version }}
+          className="ac-back"
+        >
+          <Icon name="chevronLeft" />
+          {t("workspaceApps.test.runs.ofVersion", { version: execution.version })}
+        </Link>
+      ) : (
+        <Link
+          to="/org/$orgId/app-manage/$app"
+          params={{ orgId: org.id, app: execution?.app.handle ?? app }}
+          search={{ tab: "activity" }}
+          className="ac-back"
+        >
+          <Icon name="chevronLeft" />
+          {execution?.app.name ?? t("workspaceApps.manage.tabs.activity")}
+        </Link>
+      )}
       {execution ? (
         <Execution execution={execution} step={step} />
       ) : (

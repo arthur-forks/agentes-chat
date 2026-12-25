@@ -29520,7 +29520,7 @@
         "start_other": "{{count}} dakikalığına başlat"
       },
       "askBuilder": "Düzeltmesini iste: {{name}}",
-      "askDraft": "{{app}} uygulamasının Sürüm {{version}} sayfası daha bir şey göstermeden hata veriyor. Hata şu:\n\n{{error}}",
+      "askDraft": "{{app}} uygulamasının Sürüm {{version}} sayfası daha bir şey göstermeden hata veriyor. Sayfanın bıraktığı hataları oku ve düzelt.",
       "runs": {
         "live": "Yayında",
         "title": "Testler",

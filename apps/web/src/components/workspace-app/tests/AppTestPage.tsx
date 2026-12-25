@@ -4,18 +4,10 @@ import { appPath } from "@agenteschat/client/lib/workspace-app-address";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { useWorkspaceAppTest } from "@agenteschat/client/lib/workspace-app-host";
 import { appOpenPath, appWithoutPage } from "@agenteschat/client/lib/workspace-app-page";
-import {
-  appTestPath,
-  asPlayed,
-  NOTHING_PLAYED,
-  pairingStrip,
-  type TestPlay,
-  testOver,
-  testPlaying,
-} from "@agenteschat/client/lib/workspace-app-test";
+import { appTestPath, pairingStrip, useTestPlay } from "@agenteschat/client/lib/workspace-app-test";
 import { AppMark, Button, Chip, EmptyState, Icon } from "@agenteschat/ui";
 import { Link, useRouter } from "@tanstack/react-router";
-import { type CSSProperties, useCallback, useMemo, useState } from "react";
+import { type CSSProperties, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AppLink } from "@/chat/AppLink";
 import { AskAgentButton } from "@/components/AskAgentButton";
@@ -50,7 +42,7 @@ export function AppTestPage({ app, version }: { app: string; version: number }) 
   const pathOf = useCallback((route?: string) => appTestPath(org.id, app, version, route), [org.id, app, version]);
   const { route, go, back } = useAppRoute(pathOf);
 
-  const [play, setPlay] = useState<TestPlay>(NOTHING_PLAYED);
+  const { play, onPlay, over, page, playing, shown } = useTestPlay(t, opened);
   const desktop = useMediaQuery(DESKTOP_QUERY);
   const compact = useMediaQuery(COMPACT_QUERY);
   /** The person's own say on whether the switches show. Null: beside the page where there is room for both. */
@@ -61,19 +53,7 @@ export function AppTestPage({ app, version }: { app: string; version: number }) 
 
   const title = t("workspaceApps.test.title", { version });
   usePageTitle([title, opened?.app.name]);
-  const over = testOver(t, opened?.over);
-  const page = opened && !over ? opened.page : null;
   const its = opened?.test;
-  // What is played is answered by one object while the switches stand as they are.
-  const { level, state } = play;
-  const playing = useMemo(
-    () => (page ? testPlaying({ level, state }, { test: its, page }) : undefined),
-    [level, state, its, page],
-  );
-  const shown = useMemo(
-    () => opened && page && asPlayed({ ...opened, page }, { level, state }),
-    [opened, page, level, state],
-  );
   // What a page asks of the app's accounts is about the app itself: a test has none of its own.
   const itself = opened && { id: its?.of ?? opened.app.id, name: opened.app.name };
   const done = () => {
@@ -83,7 +63,7 @@ export function AppTestPage({ app, version }: { app: string; version: number }) 
   };
   const panel = {
     play,
-    onPlay: setPlay,
+    onPlay,
     test: its,
     onAnew: () => void test.again({ anew: true }),
   };
@@ -295,7 +275,7 @@ function Broken({
                   agent={builder}
                   variant="primary"
                   label={t("workspaceApps.test.askBuilder", { name: builder.name })}
-                  draft={t("workspaceApps.test.askDraft", { version, app: name, error: why ?? "" }).trim()}
+                  draft={t("workspaceApps.test.askDraft", { version, app: name })}
                 />
               )}
               <Button onClick={onRetry}>{t("common.retry")}</Button>

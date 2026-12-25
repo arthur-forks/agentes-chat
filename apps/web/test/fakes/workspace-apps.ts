@@ -86,10 +86,10 @@ export interface FakeWorkspaceApp extends WorkspaceAppPage {
   /** Its Versions that open as a test, by number: what a test's page has otherwise than the app's own. */
   tests?: Record<number, FakeTest>;
 }
-/** `refused`: it doesn't open, and why. `over`: it ended while its page is open. */
+/** `refused`: it doesn't open, and why. `over`: it ended while its page is open, `gone` by when its data went too. */
 export interface FakeTest extends Partial<Omit<FakeWorkspaceApp, "tests" | "test">> {
   refused?: ApiError;
-  over?: boolean;
+  over?: boolean | "gone";
   test?: Partial<WorkspaceAppPageTest>;
 }
 
@@ -841,8 +841,9 @@ export function createFakeWorkspaceApps(
     );
   const find = (app: string) => {
     const test = tests().find(({ page }) => page?.app.id === app);
-    if (test?.its.over) throw new ApiError(404, "workspace_app.test_over", "This test is over");
-    const found = test?.page ?? apps().find((one) => one.app.id === app || one.app.handle === app);
+    if (test?.its.over === true) throw new ApiError(404, "workspace_app.test_over", "This test is over");
+    const found =
+      (test?.its.over ? null : test?.page) ?? apps().find((one) => one.app.id === app || one.app.handle === app);
     if (!found) throw new ApiError(404, "workspace_app.not_found", "No such app");
     return found;
   };

@@ -32681,9 +32681,9 @@ export const en = {
       },
       /** The page's code failed before it drew anything. `name`: the agent that builds the app. */
       askBuilder: "Ask {{name}} to fix it",
-      /** Written to that agent, for the person to send. `error`: what the page's code said, on lines of its own. */
+      /** Written to that agent, for the person to send as their own words: so none of them is the page's. */
       askDraft:
-        "The page of Version {{version}} of {{app}} fails before it shows anything. This is the error:\n\n{{error}}",
+        "The page of Version {{version}} of {{app}} fails before it shows anything. Read the errors its page left, and fix it.",
       runs: {
         /** The two sides of an app's activity, to switch between: what the app itself does, and the tests of its Versions. */
         live: "Live",

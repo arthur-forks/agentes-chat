@@ -11,7 +11,7 @@ import { TakeBack } from "../manage/TakeBack";
 
 interface Panel {
   play: TestPlay;
-  onPlay: (play: TestPlay) => void;
+  onPlay: (some: Partial<TestPlay>) => void;
   test: WorkspaceAppPageTest | null | undefined;
   /** Empties the test and opens it again. */
   onAnew: () => void;
@@ -27,12 +27,11 @@ export function Switches({ play, onPlay, test, onAnew, narrow = false }: Panel &
   const toast = useToast();
   const [asking, setAsking] = useState(false);
   const [loading, setLoading] = useState(false);
-  const set = (some: Partial<TestPlay>) => onPlay({ ...play, ...some });
   const speak = async (language: LocaleCode) => {
     setLoading(true);
     // Its strings first: the page is drawn again in them.
     await loadLocale(language, i18n)
-      .then(() => set({ language: language === i18n.language ? null : language }))
+      .then(() => onPlay({ language: language === i18n.language ? null : language }))
       .catch((error) => toast.show(errorText(t, error), "error"));
     setLoading(false);
   };
@@ -50,7 +49,7 @@ export function Switches({ play, onPlay, test, onAnew, narrow = false }: Panel &
         <Segmented
           label={words.who}
           value={play.level}
-          onValueChange={(level) => set({ level })}
+          onValueChange={(level) => onPlay({ level })}
           options={(["use", "edit"] as const).map((level) => ({
             value: level,
             label: t(`workspaceApps.share.level.${level}`),
@@ -62,7 +61,7 @@ export function Switches({ play, onPlay, test, onAnew, narrow = false }: Panel &
           <Segmented
             label={words.width}
             value={String(play.width)}
-            onValueChange={(width) => set({ width: TEST_WIDTHS.find((one) => String(one) === width) ?? null })}
+            onValueChange={(width) => onPlay({ width: TEST_WIDTHS.find((one) => String(one) === width) ?? null })}
             options={TEST_WIDTHS.map((one) => ({
               value: String(one),
               label: one === null ? t("workspaceApps.test.fits") : String(one),
@@ -74,7 +73,7 @@ export function Switches({ play, onPlay, test, onAnew, narrow = false }: Panel &
         <Segmented
           label={words.theme}
           value={play.theme ?? resolved}
-          onValueChange={(theme) => set({ theme: theme === resolved ? null : theme })}
+          onValueChange={(theme) => onPlay({ theme: theme === resolved ? null : theme })}
           options={[
             { value: "light", label: t("shell.themeLight") },
             { value: "dark", label: t("shell.themeDark") },
@@ -92,7 +91,7 @@ export function Switches({ play, onPlay, test, onAnew, narrow = false }: Panel &
       <Field label={words.state} hint={{ name: about(words.state), text: t("workspaceApps.test.stateHint") }}>
         <Select
           value={play.state}
-          onValueChange={(state) => set({ state: state as TestState })}
+          onValueChange={(state) => onPlay({ state: state as TestState })}
           options={testStatesOf(test).map((one) => ({ value: one, label: t(`workspaceApps.test.states.${one}`) }))}
         />
       </Field>

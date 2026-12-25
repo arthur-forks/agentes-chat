@@ -29781,7 +29781,7 @@
         "start_other": "{{count}} minuten starten"
       },
       "askBuilder": "Vraag {{name}} om het op te lossen",
-      "askDraft": "De pagina van Versie {{version}} van {{app}} mislukt voordat er iets te zien is. Dit is de fout:\n\n{{error}}",
+      "askDraft": "De pagina van Versie {{version}} van {{app}} mislukt voordat er iets te zien is. Lees de fouten die de pagina heeft achtergelaten en los het op.",
       "runs": {
         "live": "Live",
         "title": "Tests",

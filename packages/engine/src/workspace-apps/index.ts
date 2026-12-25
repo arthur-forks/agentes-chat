@@ -134,6 +134,7 @@ export { lookAtTest, type TestExecutionDetail, type TestLook, testExecution } fr
 export { openTestPage, runTestPairing, type TestPageDeps } from "./tests/page";
 export type { PairingOfTest, TestOfPage } from "./tests/pairing";
 export * from "./tests/ran";
+export { TEST_RUN_DOES } from "./tests/records";
 export { openTest, sweepTests, testOf } from "./tests/state";
 export { createAppToolSource } from "./tools";
 export * from "./usage";
