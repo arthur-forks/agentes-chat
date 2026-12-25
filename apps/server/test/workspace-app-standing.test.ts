@@ -449,7 +449,7 @@ async function handOver(ownerUserId: string) {
           stepId: at.step as string,
           claim: crypto.randomUUID(),
           need: "bank",
-          machineId: at.machineId,
+          machineId: at.machineId as string,
           sites: ["bank.example.com"],
         },
         ...{ openedAt: now, usedAt: now, held: held ? "person" : "waiting", heldAt: now, isThere: true },

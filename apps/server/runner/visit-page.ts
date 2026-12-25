@@ -162,6 +162,8 @@ const urlOf = (raw: string): URL | null => {
 };
 /** What a command is for: the app's own words for it, or the number an agent saw on it. */
 type Target = VisitTarget | VisitSpot;
+/** The same command, whichever of the two its element goes by. */
+type Meant<C> = C extends { target: VisitTarget } ? Omit<C, "target"> & { target: Target } : C;
 const said = (target: Target) =>
   (typeof target === "string" ? target : "seen" in target ? target.seen : `${target.role} "${target.name}"`).slice(
     0,
@@ -305,7 +307,7 @@ export class VisitPage {
     }
   }
 
-  private async does(command: PlainCommand): Promise<VisitValue> {
+  private async does(command: Meant<PlainCommand>): Promise<VisitValue> {
     if (command.verb === "goto") return this.goTo(command.url);
     await this.stands();
     if (command.verb === "press") {
