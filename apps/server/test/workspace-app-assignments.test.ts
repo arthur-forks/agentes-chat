@@ -2,7 +2,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { singleStoreResolver } from "@agenteschat/adapters";
 import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
-import { eq, schema } from "@agenteschat/db";
+import { and, eq, isNull, schema } from "@agenteschat/db";
 import { submitAppVersion } from "@agenteschat/engine";
 import { source } from "../../../packages/adapters/test/app-build-contract";
 import { fakeAppDatabases } from "./fake-app-databases";
@@ -36,7 +36,11 @@ test("which agent, how far, and how much of its month", async () => {
   };
   const [ownerUserId, bia] = [await person("owner@example.com"), await person("bia@example.com")];
   await db.insert(schema.organizationMembers).values({ orgId, userId: bia, role: "member", handle: "bia" });
-  const [agent] = await db.select().from(schema.agents).where(eq(schema.agents.orgId, orgId));
+  // Beside the workspace's right hand, which no app gives work to.
+  const [agent] = await db
+    .select()
+    .from(schema.agents)
+    .where(and(eq(schema.agents.orgId, orgId), isNull(schema.agents.builtin)));
   const agentId = agent?.id as string;
   await db.update(schema.agents).set({ ownerUserId }).where(eq(schema.agents.id, agentId));
   const [app] = await db

@@ -144,7 +144,9 @@ test("the audit says who let which app give which agent work, and names no agent
       target: { type: "agent", id: null },
       details: { app: "Leads", ...details },
     } as unknown as AuditRow);
-  expect(said("reach_approved", { kind: "agent", agentName: "Ada" })).toBe("Let the Workspace app Leads give work to Ada");
+  expect(said("reach_approved", { kind: "agent", agentName: "Ada" })).toBe(
+    "Let the Workspace app Leads give work to Ada",
+  );
   expect(said("reach_requested", { kind: "agent", label: "Read" })).toBe(
     "Asked to let the Workspace app Leads give work to an agent",
   );

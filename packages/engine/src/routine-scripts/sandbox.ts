@@ -457,7 +457,7 @@ export async function checkScript(code: string): Promise<void> {
 
 /**
  * Which texts match their pattern, for patterns somebody else wrote: one that takes for ever would hold the thread that
- * serves everybody, so they run in here, for a slice at most. Null: they took longer, or one is no pattern.
+ * serves everybody, so they run in here, for a slice's computing at most. Null: they took more, or one is no pattern.
  */
 export async function matchPatterns(asked: readonly { pattern: string; text: string }[]): Promise<boolean[] | null> {
   if (asked.length === 0) return [];
@@ -465,8 +465,12 @@ export async function matchPatterns(asked: readonly { pattern: string; text: str
   try {
     rt.setMaxStackSize(SCRIPT_LIMITS.stackBytes);
     rt.setMemoryLimit(SCRIPT_LIMITS.memoryBytes);
-    const deadline = performance.now() + sliceMs;
-    rt.setInterruptHandler(() => performance.now() > deadline);
+    // What this thread computed, not what the clock says: a busy computer must not make a good text out to be a bad one.
+    const before = process.threadCpuUsage();
+    rt.setInterruptHandler(() => {
+      const { user, system } = process.threadCpuUsage(before);
+      return (user + system) / 1000 > sliceMs;
+    });
     const ctx = rt.newContext();
     try {
       const code = `const made = (pattern) => { try { return new RegExp(pattern, "u"); } catch { return new RegExp(pattern); } };
