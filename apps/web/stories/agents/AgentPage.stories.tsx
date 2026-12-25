@@ -1,9 +1,10 @@
 import type { AgentSignedOut, ApiClient } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { type FakeState, fakeAgentEmailOf, LODI_ID, seedDm, withRightHand } from "../../test/fake-api";
 import { EMAIL_HEALTH, type FakeAgentEmail } from "../../test/fakes/agent-email";
 import { sampleAgentEmail } from "../../test/fakes/agent-email-sample";
+import { fakeAppOfAgent, fakeAppWork } from "../../test/fakes/workspace-app-agents";
 import { ADA_ID, ORG_ID, screen } from "../app";
 import { onPage } from "../plays";
 
@@ -27,6 +28,7 @@ const meta = {
         "pages/agent/UsageTab.tsx",
         "pages/agent/ActivityTab.tsx",
         "pages/agent/SettingsTab.tsx",
+        "pages/agent/AppWorkCard.tsx",
         "pages/agent/CodingSettings.tsx",
         "pages/agent/PublicCard.tsx",
         "pages/agent/brain/BrainDialog.tsx",
@@ -166,6 +168,34 @@ export const SettingsAudience: StoryObj = screen(page("?tab=settings&sec=audienc
 export const SettingsEditors: StoryObj = screen(page("?tab=settings&sec=editors"));
 /** What it may start by itself: a section of its own. */
 export const SettingsBrakes: StoryObj = screen(page("?tab=settings&sec=brakes"));
+/** The Workspace apps that may give it work: one waits for its manager, one is on and may act, one is off. */
+const LONG_APP = "Orders and invoices of the shops of the whole south region";
+const APPS_AT_WORK = [
+  fakeAppOfAgent(),
+  fakeAppOfAgent({
+    app: { id: "app-returns", handle: "returns", name: LONG_APP },
+    ...{ isOn: true, share: 25, level: "act", approved: "act", used: 84 },
+    cost: { spentNanoUsd: 8_400_000_000, limitNanoUsd: 10_000_000_000 },
+  }),
+  fakeAppOfAgent({ app: { id: "app-stock", handle: "stock", name: "Stock" }, isOn: false }),
+];
+const givenWork = (work = fakeAppWork(APPS_AT_WORK)) => ({
+  ...screen(page("?tab=settings&sec=brakes"), {
+    state: (state) => ({ ...state, agentAppWork: { [ADA_ID]: work } }),
+    play: async () => {
+      const card = await waitFor(() => {
+        const one = document.getElementById("agp-app-work");
+        if (!one) throw new Error("No card of the apps");
+        return one;
+      });
+      card.scrollIntoView();
+    },
+  }),
+  tags: ["long-text", "narrow"],
+});
+export const SettingsAppWork: StoryObj = givenWork();
+export const SettingsAppWorkOnPlan: StoryObj = givenWork(fakeAppWork(APPS_AT_WORK, { manages: false, onPlan: true }));
+
 /** A section far along the strip, slid to the middle of it. */
 export const SettingsChannels: StoryObj = {
   ...screen(page("?tab=settings&sec=channels")),

@@ -636,6 +636,39 @@ describe("the task manager page", () => {
     expect(within(panel()).queryByRole("textbox")).toBeNull();
   });
 
+  test("work a Workspace app gave: named by the app, its request opens in my conversation with the agent, and it is stopped", async () => {
+    const view = busy();
+    view.tasks.push(
+      task({
+        runId: "r-app",
+        agentId: ADA_ID,
+        channelId: "ch-hidden",
+        channelName: null,
+        background: true,
+        app: { id: "app-orders", name: "Orders" },
+        requester: null,
+        status: "waiting_approval",
+        work: { ...(view.tasks[1]?.work as NonNullable<ManagedTask["work"]>), state: "approval", card: "m-ask" },
+      }),
+    );
+    const state = seedState({ taskManager: view });
+    await open(state, "task-manager");
+    const title = "App do workspace Orders";
+    const background = screen().getByRole("region", { name: "Em segundo plano" });
+    expect(within(background).getByRole("button", { name: title })).toBeTruthy();
+    expect(await menuItems(rowOf(title))).not.toContain("Abrir na conversa");
+    await pressIn(rowOf(title), "Parar tarefa");
+    const ask = screen().getByRole("dialog", { name: `Parar “${title}”?` });
+    await click(within(ask).getByRole("button", { name: /^Parar/ }));
+    expect(stopCalls(state)).toEqual([["r-app"]]);
+    cleanup();
+    const again = await open(seedState({ taskManager: view }), "task-manager");
+    await click(rowOf(title).querySelector(".tm-lead") as HTMLElement);
+    await settle(4);
+    expect(again.router.state.location.pathname).toBe(`/org/${ORG_ID}/dm/agent/${ADA_ID}`);
+    expect(again.router.state.location.search).toEqual({ m: "m-ask" });
+  });
+
   test("a routine's run asks first, from its row and from its panel: it can't be continued", async () => {
     const state = seedState({ taskManager: busy() });
     await open(state, "task-manager");

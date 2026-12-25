@@ -9,6 +9,7 @@ import {
 } from "@agenteschat/client";
 import { isGone } from "@agenteschat/client/lib/errors";
 import {
+  agentWorkRows,
   executionActs,
   executionFacts,
   executionStateText,
@@ -48,6 +49,7 @@ import { appExecutionHref, appPageHref } from "../links/logic";
 import { Gap, SettingsPage } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
+import { taskScreenHref } from "../task-manager/rows";
 import { AppText, DecisionButtons, Failure, Outsider, stateTone } from "./ActivityParts";
 import { useAppActs } from "./AppState";
 import { Connections } from "./Connections";
@@ -291,6 +293,7 @@ function StepDetail({ app, step }: { app: string; step: WorkspaceAppStep }) {
   const row = stepRow(t, i18n.language, step);
   const limits = stepLimits(t, step);
   const calls = outsideRows(t, i18n.language, step);
+  const work = agentWorkRows(t, step);
   const { result, waitsFor, outside, readsAll } = step;
   const answered = t("workspaceApps.activity.execution.result");
   return (
@@ -322,6 +325,23 @@ function StepDetail({ app, step }: { app: string; step: WorkspaceAppStep }) {
         <>
           <GroupedHeader>{answered}</GroupedHeader>
           <AppText {...result} json />
+        </>
+      ) : null}
+      {work.length > 0 ? (
+        <>
+          <GroupedHeader>{t("workspaceApps.reach.groups.tool")}</GroupedHeader>
+          <GroupedList>
+            {work.map(({ id, title, state, task }) => (
+              <GroupedRow
+                key={id}
+                label={title}
+                labelLines={0}
+                sub={state}
+                subLines={0}
+                {...(task ? { chevron: true, onPress: () => router.push(taskScreenHref(task)) } : {})}
+              />
+            ))}
+          </GroupedList>
         </>
       ) : null}
       {tryRows(t, i18n.language, step).map((one) => (

@@ -145,6 +145,23 @@ export const StepsOpen: StoryObj = screen(`${path}?task=r-link`, {
   state: { taskManager: busy(), taskSteps: { "r-link": linkSteps() } },
 });
 
+/** Work a Workspace app gave an agent runs beside the routines, and its steps open as any other's. */
+export const WorkOfAnApp: StoryObj = screen(`${path}?task=r-app`, {
+  state: {
+    taskManager: {
+      ...busy(),
+      tasks: [
+        ...busy().tasks,
+        task({
+          ...{ runId: "r-app", agentId: ADA_ID, background: true, app: { id: "app-orders", name: "Orders" } },
+          ...{ channelName: null, requester: null, now: using("list_issues", "returns") },
+        }),
+      ],
+    },
+    taskSteps: { "r-app": linkSteps() },
+  },
+});
+
 export const NothingRunning: StoryObj = screen(path, {
   state: { taskManager: { tasks: [], ended: [], activity: {} } },
 });
