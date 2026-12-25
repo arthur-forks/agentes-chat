@@ -237,7 +237,7 @@ export function SearchSelect<V extends string = string, O extends SelectOption<V
               />
             </div>
             <div className="ac-tz__list ac-search__list" role="listbox" id={listId} aria-label={labels.list}>
-              {flat.length === 0 && (none ?? <NoMatch query={query} empty={labels.empty} />)}
+              {flat.length === 0 && (none ? <div>{none}</div> : <NoMatch query={query} empty={labels.empty} />)}
               {groups.map(([group, list], g) => {
                 const rows = list.map((o) => {
                   index += 1;

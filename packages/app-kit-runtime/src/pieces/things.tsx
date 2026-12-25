@@ -31,6 +31,7 @@ function Named({
   id,
   opens,
   className,
+  line,
   mark,
   name,
 }: {
@@ -38,23 +39,25 @@ function Named({
   id: string;
   opens: boolean;
   className: string;
+  /** What lays its mark out beside its name. */
+  line?: string;
   mark: ReactNode;
   /** Undefined until the host said. */
   name: string | undefined;
 }) {
   const { host } = usePage();
   const say = useSay();
-  const waits = name === undefined;
   const its = {
-    className: cx("ac-iconline app-named", className),
-    // Its place is kept while its name is on its way.
-    "aria-busy": waits || undefined,
-    "aria-label": waits && opens ? say("loading") : undefined,
+    className: cx("app-named", className),
+    "aria-busy": name === undefined || undefined,
     children: (
-      <>
+      <span className={cx("app-named__line", line)}>
         {mark}
-        <span className="app-named__name">{name ?? <span className="app-named__bone ac-skeleton" />}</span>
-      </>
+        {/* Its place is kept while its name is on its way, in a word that is read and not seen. */}
+        <span className="app-named__name">
+          {name ?? <span className="app-named__bone ac-skeleton">{say("loading")}</span>}
+        </span>
+      </span>
     ),
   };
   return opens ? <button type="button" {...its} onClick={() => host.open(kind, id)} /> : <span {...its} />;
@@ -92,6 +95,7 @@ export const Thing: typeof Kit.Thing = ({ kind, id, opens = true, className }) =
       id={id}
       opens={opens}
       className={cx("app-thing", className)}
+      line="ac-iconline"
       mark={<Icon name={icon} size={16} />}
       name={thing === undefined ? undefined : (thing?.name ?? say(unnamed))}
     />
@@ -152,10 +156,11 @@ export const PersonPicker: typeof Kit.PersonPicker = ({
   for (const { name } of people) names.set(name, (names.get(name) ?? 0) + 1);
   const option = (id: string, person: (NamedAs & { handle?: string }) | null | undefined) => ({
     value: id,
-    label: person?.name ?? say("someone"),
+    // Two of the same name are told apart, in the list and once picked.
+    label: person
+      ? person.name + (person.handle && (names.get(person.name) ?? 0) > 1 ? ` @${person.handle}` : "")
+      : say("someone"),
     handle: person?.handle ?? "",
-    // Two of the same name are told apart.
-    description: person?.handle && (names.get(person.name) ?? 0) > 1 ? `@${person.handle}` : undefined,
     leading: <Face person={person ?? null} size="sm" />,
   });
   const picked = people.find(({ id }) => id === value);

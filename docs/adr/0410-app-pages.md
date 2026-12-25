@@ -467,12 +467,12 @@ What the kit weighs as built (2026-12-25), with every part of §6 and the Bridge
 
 | Piece | Script | Styles |
 | --- | ---: | ---: |
-| The core | 499,524 | 118,353 |
-| `/table` | 8,671 | 7,005 |
-| `/chart` | 59,764 | 16,147 |
-| `/date` | 7,493 | 2,210 |
-| `/files` | 9,388 | 3,724 |
-| `/things` | 7,276 | 5,364 |
+| The core | 499,550 | 118,353 |
+| `/table` | 8,702 | 7,005 |
+| `/chart` | 59,795 | 16,147 |
+| `/date` | 7,524 | 2,210 |
+| `/files` | 9,419 | 3,724 |
+| `/things` | 7,293 | 6,070 |
 
 The font is 38,496. So the core's script has under 1 KB left: what comes next has to cut something first. The heaviest are `react-dom` (207 KB), the icons (over 22 KB) and Radix's select (18 KB).
 

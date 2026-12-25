@@ -87,8 +87,12 @@ describe("Thing", () => {
   test("nothing is said of one until the host answered", async () => {
     let answer = (_: unknown) => {};
     await show(() => <Thing kind="channel" id="c_1" />, { lookup: () => new Promise((done) => (answer = done)) });
-    expect(body().getByRole("button").textContent).toBe("");
-    expect(body().getByRole("button", { name: /Loading/ }).getAttribute("aria-busy")).toBe("true");
+    expect(body().getByRole("button").textContent).toMatch(/^Loading/);
+    expect(
+      body()
+        .getByRole("button", { name: /Loading/ })
+        .getAttribute("aria-busy"),
+    ).toBe("true");
     await act(async () => answer([{ name: "orders" }]));
     expect(body().getByRole("button", { name: "orders" })).toBeTruthy();
   });
@@ -333,6 +337,6 @@ describe("PersonPicker", () => {
     });
     await open();
     await settle(5);
-    expect(listed()).toEqual(["ARAna Reis@ana", "ARAna Reis@ana.r"]);
+    expect(listed()).toEqual(["ARAna Reis @ana", "ARAna Reis @ana.r"]);
   });
 });

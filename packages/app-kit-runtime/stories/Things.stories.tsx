@@ -5,7 +5,7 @@ import { Field, List, ListRow, Page, Row, Section } from "../src";
 import { Table } from "../src/pieces/table";
 import { Person, PersonPicker, Thing } from "../src/pieces/things";
 import type { FakeStart } from "../testing";
-import { ACCENT, inApp, rightToLeft, wholePage } from "./page";
+import { inApp, rightToLeft, wholePage } from "./page";
 import { ARABIC, ENGLISH, WORST, type Words } from "./words";
 
 /** A photo as the product makes one: small, WebP, in base64. */
@@ -113,11 +113,6 @@ const scene = (w: Words, more?: ReactNode) => (
 );
 
 export const Together: Story = { render: () => scene(ENGLISH) };
-export const WithAccent: Story = {
-  name: "With a workspace's accent",
-  render: () => scene(ENGLISH),
-  parameters: { app: { accent: ACCENT, names: ENGLISH_NAMES } },
-};
 export const RightToLeft: Story = {
   name: "Right to left",
   render: () => scene(ARABIC),

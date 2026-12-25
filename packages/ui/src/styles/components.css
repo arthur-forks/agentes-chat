@@ -3457,6 +3457,14 @@ html:not([data-pointer]) .ac-menu__item:focus-visible,
 :is(.ac-menu, .ac-palette__list):has(.ac-menu__leading > .ac-avatar) .ac-menu__label > :first-child {
   flex: none;
 }
+/* A name alone that is longer than its row wraps: cut, two people could read the same. */
+:is(.ac-menu, .ac-palette__list):has(.ac-menu__leading > .ac-avatar) .ac-menu__label > :only-child {
+  flex-shrink: 1;
+  min-width: 0;
+  /* With the row's own room, a one-line name is still the face's height, and more lines keep the room around them. */
+  padding-block: 2px;
+  overflow-wrap: anywhere;
+}
 :is(.ac-menu, .ac-palette__list):has(.ac-menu__leading > .ac-avatar) .ac-menu__desc {
   flex-shrink: 1;
   min-width: 0;

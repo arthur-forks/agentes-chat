@@ -69,7 +69,7 @@ test("no stylesheet asks for anything outside itself", () => {
 
 /** A side named by the screen and not by the line: it stays where it is on a page read right to left. */
 const SIDED =
-  /(?:^|;)\s*(?:(?:margin|padding|border)-(?:left|right)[\w-]*|left|right|text-align:\s*(?:left|right)|float)\s*:?/;
+  /(?:^|;)\s*(?:(?:margin|padding|border)-(?:left|right)[\w-]*|left|right|(?:text-align|float):\s*(?:left|right))\s*:?/;
 const sidedIn = (rules: readonly Rule[]): string[] =>
   rules.flatMap((r) =>
     r.body === null

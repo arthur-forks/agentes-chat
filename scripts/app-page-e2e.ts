@@ -208,6 +208,8 @@ async function open(path: string, size = { width: 1280, height: 800 }, dark = fa
           await Bun.sleep(100);
           // One made just as the frame is shown can fall beside it.
           if (await inside("navigator.userActivation.isActive")) return;
+          // What it opened stands in the page's place already.
+          if (!(await at())) return;
         }
         assert(Date.now() < last, `Nothing in the page is ${find}`);
         await Bun.sleep(50);
@@ -554,11 +556,12 @@ try {
     "/bakers",
     async (tab) => {
       await tab.ready();
-      await tab.shows(/Ana[\s\S]*Someone[\s\S]*A channel/);
+      await tab.shows(/ana\s+Someone\s+A channel/);
       await tab.press("document.querySelector('[role=combobox]')");
-      await tab.shows(/Ana/);
+      await tab.shows(/Choose[\s\S]*ana/);
       await tab.shot("things-picker");
       await tab.press("document.querySelector('[role=option]')");
+      await tab.shows(/Who bakes tomorrow\s+(A\s+)?ana/);
       await tab.press(button("A channel"));
       // The person looking sees it, so the product opens it: the page still isn't told what it is called.
       await tab.until("the channel", "location.pathname.includes('/c/')");

@@ -769,6 +769,7 @@ html:not([data-pointer]) .app-sound__line:focus-visible {
 }
 /* A person or a thing of the workspace by its id: in a sentence it stands on the sentence's line. */
 .app-named {
+  /* Its first line stands on the line of the words around it. */
   display: inline-flex;
   max-width: 100%;
   padding: 0;
@@ -778,46 +779,84 @@ html:not([data-pointer]) .app-sound__line:focus-visible {
   font: inherit;
   text-align: start;
 }
-.app-named__name {
-  align-self: baseline;
+.app-named__line {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+/* What the word takes, so that a longer one is never cut. */
 .app-named__bone {
   display: inline-block;
-  width: 6em;
+  min-width: 6em;
+  line-height: 12px;
+  color: transparent;
+  user-select: none;
 }
 button.app-named {
   cursor: pointer;
-}
-button.app-person:hover .app-named__name {
-  text-decoration: underline;
-  text-decoration-color: var(--line2);
-  text-underline-offset: 3px;
 }
 /* In a row that is pressed whole it stands over the row's press, as the row's own buttons do. */
 .app-item button.app-named {
   position: relative;
   z-index: var(--z-raised);
 }
+/* The face stands on the middle of the name's first line, and a long name goes on under it: a face never owns a column
+   while the words beside it are squeezed. */
+.app-person {
+  --app-face: 24px;
+  --app-rise: max(0px, (var(--app-face) - 1lh) / 2);
+}
 .app-person--md {
-  align-items: center;
+  --app-face: 36px;
 }
-.app-person--md > .ac-avatar:first-child {
-  translate: none;
+.app-person > .app-named__line {
+  padding-top: var(--app-rise);
 }
-.app-person--md > .app-named__name {
-  align-self: center;
+.app-person .ac-avatar {
+  float: inline-start;
+  /* Its initials are small, but its `lh` is the line it stands on. */
+  line-height: inherit;
+  margin-block-start: calc((1lh - var(--app-face)) / 2 - var(--cap-mid));
+  margin-inline-end: var(--space-2);
+}
+button.app-person:hover .app-named__name {
+  text-decoration: underline;
+  text-decoration-color: var(--line2);
+  text-underline-offset: 3px;
+}
+/* One's name stands nearer its own face than the next one's. */
+.app-row > .app-person:not(:last-child) {
+  margin-inline-end: var(--space-2);
+}
+/* Its name on the line of the other cells' words. */
+.ac-table__cell .app-person {
+  margin-block: calc(-1 * var(--app-rise));
+}
+/* Its face keeps off the title over it. */
+:not(:empty) + .app-item__meta > .app-person {
+  margin-block-start: var(--space-1);
 }
 .app-thing {
-  gap: var(--space-1);
   padding-inline: var(--space-2);
   border-radius: var(--radius-sm);
   background: var(--plate);
   /* Less than the text around it: on two lines in a row, one doesn't touch the other. */
   line-height: 1.35;
 }
-.app-thing > .ac-icon {
+/* An even line: its icon and its capitals stand on whole pixels. */
+@supports (line-height: round(1em, 2px)) {
+  .app-thing {
+    line-height: round(1.35em, 2px);
+  }
+}
+.app-thing > .app-named__line {
+  gap: var(--space-1);
+}
+.app-thing .app-named__name {
+  /* The chip stands on the line by its words, not by its icon. */
+  align-self: baseline;
+  min-width: 0;
+}
+.app-thing .ac-icon {
   color: var(--muted);
 }
 button.app-thing:hover {
