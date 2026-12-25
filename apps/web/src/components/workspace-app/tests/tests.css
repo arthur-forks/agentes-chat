@@ -35,7 +35,7 @@
 }
 /* A post as its channel would have drawn it, whose face stands on the row's own edge. */
 .app-test__post {
-  margin-inline: calc(var(--space-4) * -1);
+  margin-inline: calc(var(--space-3) * -1);
 }
 /* What came with it, and the way to where it led. */
 .app-test__more {

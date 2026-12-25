@@ -90,14 +90,23 @@ function Asks({ app }: { app: ManagedWorkspaceApp }) {
 }
 
 /** One side of it (`/app-manage/<app>/<tab>`). Its Versions have a screen of their own (`AppVersions.tsx`). */
-export function AppManageTabScreen({ app, tab }: { app: string; tab: Exclude<AppTab, "versions"> }) {
+export function AppManageTabScreen({
+  app,
+  tab,
+  tests = false,
+}: {
+  app: string;
+  tab: Exclude<AppTab, "versions">;
+  /** Its activity opens on what tests did. */
+  tests?: boolean;
+}) {
   const { t } = useTranslation();
   return (
     <Looked app={app} title={() => appTabLabel(t, tab)} named>
       {(made) => {
         const archived = made.standing.state === "archived";
         if (tab === "tools") return <AppTools app={made.id} archived={archived} />;
-        if (tab === "activity") return <AppActivity app={made.handle} />;
+        if (tab === "activity") return <AppActivity app={made.handle} tests={tests} />;
         if (tab === "usage") return <AppUsage app={made.id} />;
         return tab === "data" ? <AppData app={made.id} /> : <AppReach app={made} archived={archived} />;
       }}

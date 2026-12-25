@@ -11,6 +11,7 @@ import {
   executionRow,
   type failureSaid,
   jsonText,
+  type outsideRows,
   textHead,
 } from "@agenteschat/client/lib/workspace-app-activity";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
@@ -136,6 +137,24 @@ export function Failure({ failure: { cause, said } }: { failure: ReturnType<type
         </>
       ) : null}
     </>
+  );
+}
+
+/** The calls that went out of an app: where, what was answered, and which failed. */
+export function OutsideCalls({ calls }: { calls: ReturnType<typeof outsideRows> }) {
+  return (
+    <GroupedList>
+      {calls.map(({ key, host, line, failed }) => (
+        <GroupedRow
+          key={key}
+          label={host}
+          labelLines={0}
+          sub={line}
+          subLines={0}
+          subTone={failed ? "amber" : "faint"}
+        />
+      ))}
+    </GroupedList>
   );
 }
 

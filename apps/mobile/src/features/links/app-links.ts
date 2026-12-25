@@ -15,6 +15,9 @@ import {
   appManageHref,
   appPageHref,
   appScheduleHref,
+  appTestHref,
+  appTestRunHref,
+  appTestRunsHref,
   appVersionHref,
   appWebhookHref,
   chatHref,
@@ -180,7 +183,7 @@ function workspaceScreen(
         if (last) return isSafeId(last) ? appExecutionHref(id, last, isSafeId(q.step) ? q.step : undefined) : null;
         return appExecutionsHref(id, { state: executionStateOf(q.state), on: haltedOnOf(q) ?? undefined });
       }
-      return appManageHref(id, q.tab === undefined ? undefined : appTabOf(q.tab));
+      return appManageHref(id, q.tab === undefined ? undefined : appTabOf(q.tab), q.of === "tests");
     case "app-executions": {
       const state = executionStateOf(q.state);
       return state ? `/app-executions?state=${state}` : "/app-executions";
@@ -191,6 +194,19 @@ function workspaceScreen(
       if (sub === undefined) return appVersionHref(id);
       const against = /^\d{1,9}$/.test(q.against ?? "") ? Number(q.against) : undefined;
       return /^\d{1,9}$/.test(sub) ? appVersionHref(id, Number(sub), { file: q.file, against }) : null;
+    }
+    // A Version's page opened as a test, on the route after its number (ADR 0412 §9).
+    case "app-tests": {
+      if (!id || id.length > 200 || !/^\d{1,9}$/.test(sub ?? "")) return null;
+      return appTestHref(id, Number(sub), appRoute(/^\/org\/[^/]+\/app-tests\/[^/]+\/\d+(\/.*)$/.exec(raw)?.[1]));
+    }
+    // What the tests of one Version did, or one of the runs. Without a Version it is a side of the app's activity.
+    case "app-test-runs": {
+      if (!id || id.length > 200) return null;
+      if (sub !== undefined) return isSafeId(sub) ? appTestRunHref(id, sub) : null;
+      return /^\d{1,9}$/.test(q.version ?? "")
+        ? appTestRunsHref(id, Number(q.version))
+        : appManageHref(id, "activity", true);
     }
     case "drive":
       // A file's link (`filePath`): the file itself, at its version when named.
