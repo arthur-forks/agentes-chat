@@ -15,8 +15,8 @@ import { canShowCertificates, html, serveCertificateSites, serveSites } from "./
  */
 setDefaultTimeout(60_000);
 
-const TAX = "https://tax.example.gov";
-const HOSTS = ["tax.example.gov"];
+const TAX = "https://tax.example.org";
+const HOSTS = ["tax.example.org"];
 const client = (n: number) => new Bun.CryptoHasher("sha256").update(String(n)).digest("hex");
 const signed = canShowCertificates ? serveCertificateSites() : undefined;
 const sites = canShowCertificates ? serveSites({ "/": () => html("<h1>Shop</h1>") }, undefined, signed) : null;
@@ -29,7 +29,7 @@ beforeAll(() => {
   if (!canShowCertificates) return;
   authority = makeCertificate({ name: "/CN=Example Authority", isAuthority: true });
   // As Brazil's name a company, and with all that a name may hold.
-  for (const name of ["EXAMPLE LTDA:00000000000191", 'JOÃO & FILHOS, "SÃO" <JOSÉ>; #1:00000000000272'])
+  for (const name of ["EXAMPLE LTDA:11222333000181", 'JOÃO & FILHOS, "SÃO" <JOSÉ>; #1:44555666000172'])
     made[name] = {
       ...{ made: makeCertificate({ name: `/C=BR/O=Example/CN=${name}`, kind: "rsa", by: authority }), name },
       ...{ hosts: HOSTS, chain: [authority.certificate] },
@@ -38,8 +38,8 @@ beforeAll(() => {
 afterEach(() => void signed?.came.splice(0));
 afterAll(() => Promise.all([sites?.stop(), signed?.stop()]));
 
-const ONE = "EXAMPLE LTDA:00000000000191";
-const TWO = 'JOÃO & FILHOS, "SÃO" <JOSÉ>; #1:00000000000272';
+const ONE = "EXAMPLE LTDA:11222333000181";
+const TWO = 'JOÃO & FILHOS, "SÃO" <JOSÉ>; #1:44555666000172';
 const isAlive = (pid: number) => {
   try {
     process.kill(pid, 0);
@@ -62,7 +62,7 @@ describe.skipIf(!canShowCertificates)("a certificate on a page", () => {
   test("is shown at the account's own address and port, and an address outside them never loads", async () => {
     const { open, stores, keys } = own({ navigationMs: 4000 });
     const { run, close } = await open(
-      ["*.example.gov", "tax.example.gov:8443", "shop.example.com"],
+      ["*.example.org", "tax.example.org:8443", "shop.example.com"],
       APP,
       undefined,
       shown(ONE),
@@ -70,21 +70,21 @@ describe.skipIf(!canShowCertificates)("a certificate on a page", () => {
     expect(keys()).toHaveLength(1);
     expect(await run({ verb: "goto", url: `${TAX}/` })).toEqual({ value: null });
     expect(await run({ verb: "text", target: "h1" })).toEqual({ value: ONE });
-    for (const url of [`${TAX}:8443/`, "https://other.example.gov/"])
+    for (const url of [`${TAX}:8443/`, "https://other.example.org/"])
       expect(await run({ verb: "goto", url })).toEqual({
         refused: { code: "navigation_stalled", what: url, reason: "certificate" },
       });
     // A page that asks for none goes on as ever, and so does the account's own.
     expect(await run({ verb: "goto", url: "https://shop.example.com/" })).toEqual({ value: null });
     expect(await run({ verb: "goto", url: `${TAX}/` })).toEqual({ value: null });
-    expect(new Set(signed?.came)).toEqual(new Set([`tax.example.gov ${ONE}`]));
+    expect(new Set(signed?.came)).toEqual(new Set([`tax.example.org ${ONE}`]));
     await close();
     expect(stores()).toEqual([]);
   });
 
   test("two at once each show their own, and one in a store on the disk does it as well", async () => {
     const { open } = own({ memory: null });
-    const both = await Promise.all([ONE, TWO].map((name) => open(["*.example.gov"], APP, undefined, shown(name))));
+    const both = await Promise.all([ONE, TWO].map((name) => open(["*.example.org"], APP, undefined, shown(name))));
     for (const { run } of both) await run({ verb: "goto", url: `${TAX}/` });
     const said = await Promise.all(both.map(({ run }) => run({ verb: "text", target: "h1" })));
     expect(said).toEqual([{ value: ONE }, { value: TWO }]);
@@ -97,36 +97,36 @@ describe.skipIf(!canShowCertificates)("a certificate on a page", () => {
       const [profile = ""] = readdirSync(all).filter((one) => one !== "profiles.json");
       return readFileSync(path.join(all, profile, "profile", "Default", "Preferences"), "utf8");
     };
-    const first = await open(["*.example.gov"], APP, client(1), shown(ONE));
+    const first = await open(["*.example.org"], APP, client(1), shown(ONE));
     await first.run({ verb: "goto", url: `${TAX}/` });
     expect(settings()).toContain("auto_select_certificate");
     await first.close();
     expect(settings()).not.toContain("EXAMPLE LTDA");
-    const next = await open(["*.example.gov"], APP, client(1));
+    const next = await open(["*.example.org"], APP, client(1));
     // With none in any store of its own, Chrome goes on as nobody.
     await next.run({ verb: "goto", url: `${TAX}/` });
     expect(await next.run({ verb: "text", target: "h1" })).toEqual({ value: "nobody" });
     await next.close();
-    const other = await open(["*.example.gov"], APP, client(1), shown(TWO));
+    const other = await open(["*.example.org"], APP, client(1), shown(TWO));
     await other.run({ verb: "goto", url: `${TAX}/` });
     expect(await other.run({ verb: "text", target: "h1" })).toEqual({ value: TWO });
   });
 
   test("its key goes with a Chrome that dies, and with one that never came up", async () => {
     const { open, chromes, stores, keys, visits, browser } = own();
-    await open(["*.example.gov"], APP, undefined, shown(ONE));
+    await open(["*.example.org"], APP, undefined, shown(ONE));
     expect(keys()).toHaveLength(1);
     process.kill(chromes[0]?.pid ?? 0, "SIGKILL");
     await waitFor(() => visits.count() === 0 && stores().length === 0);
     browser.fail = true;
-    expect(await errorCode(() => open(["*.example.gov"], APP, undefined, shown(ONE)))).toBe("browser_unavailable");
+    expect(await errorCode(() => open(["*.example.org"], APP, undefined, shown(ONE)))).toBe("browser_unavailable");
     expect(stores()).toEqual([]);
   });
 
   test("one that a runner left as it was killed goes as the next one starts, once its browser is gone", async () => {
     const home = tempDir("runner-home-");
     const before = own({ home });
-    await before.open(["*.example.gov"], APP, client(1), shown(ONE));
+    await before.open(["*.example.org"], APP, client(1), shown(ONE));
     const pid = before.chromes[0]?.pid ?? 0;
     // Another runner of the same home: this one was killed as it stood.
     expect([isAlive(pid), before.keys().length]).toEqual([true, 1]);
@@ -138,7 +138,7 @@ describe.skipIf(!canShowCertificates)("a certificate on a page", () => {
     for (const by of ["code", "person", "agent"] as const) {
       let clock = 1_000_000;
       const { open, ask, stores } = own({ now: () => clock });
-      const { visit, run } = await open(["*.example.gov"], APP, undefined, shown(ONE));
+      const { visit, run } = await open(["*.example.org"], APP, undefined, shown(ONE));
       const hold = (by: VisitHolder) => ask({ op: "visit.hold", visit, by });
       const input = () =>
         by === "code"
@@ -162,7 +162,7 @@ describe.skipIf(!canShowCertificates)("a certificate on a page", () => {
   test("waits ten minutes for somebody to come, each time it waits", async () => {
     let clock = 1_000_000;
     const { open, ask } = own({ now: () => clock });
-    const { visit } = await open(["*.example.gov"], APP, undefined, shown(ONE));
+    const { visit } = await open(["*.example.org"], APP, undefined, shown(ONE));
     const hold = (by: VisitHolder) => ask({ op: "visit.hold", visit, by });
     for (const by of ["nobody", "person", "nobody"] as const) {
       expect(await hold(by)).toEqual({ held: true });
@@ -178,10 +178,10 @@ describe.skipIf(!canShowCertificates)("a certificate on a page", () => {
     const [visit, other] = [visitId(), visitId()];
     const certificate = await sealShown(ask, { visit, app: APP }, shown(ONE));
     const open = (more: object, id = visit) =>
-      errorCode(() => ask({ op: "visit.open", visit: id, app: APP, sites: ["*.example.gov"], certificate, ...more }));
+      errorCode(() => ask({ op: "visit.open", visit: id, app: APP, sites: ["*.example.org"], certificate, ...more }));
     expect(await open({}, other)).toBe("bad_request");
-    expect(await open({ certificate: { ...certificate, hosts: ["*.example.gov"] } })).toBe("bad_request");
-    expect(await open({ certificate: { ...certificate, hosts: ["other.example.gov"] } })).toBe("bad_request");
+    expect(await open({ certificate: { ...certificate, hosts: ["*.example.org"] } })).toBe("bad_request");
+    expect(await open({ certificate: { ...certificate, hosts: ["other.example.org"] } })).toBe("bad_request");
     // That try took the key.
     expect(await open({})).toBe("bad_request");
     expect(stores()).toEqual([]);

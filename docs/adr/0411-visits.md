@@ -96,17 +96,17 @@
   (`certificateTools` of `system-visits.ts`). On the server `visits/certificates.ts` (which browsers show one and to which
   addresses, the file packed for one Visit, whether that is still so), `toShow` of `accounts/service.ts`, and
   `no_certificates` of `whyNoApps` in `bind.ts`. Tests `apps/server/test/runner/visit-certificates.test.ts` and
-  `packages/engine/test/workspace-app-visit-certificates.test.ts`. The first runs in CI on the oldest version supported and
-  on two later ones, and each day on Chrome's stable, beta and dev channels as they are then
+  `packages/engine/test/workspace-app-visit-certificates.test.ts`. The runner sets no oldest version of Chrome. The first runs in CI on 156, the
+  oldest the rule was measured on, and on two later ones, and each day on Chrome's stable, beta and dev channels as they are then
   (`.github/workflows/chrome-certificates.yml`, `scripts/visit-certificates-test.sh`).
   What was chosen as it was written. A Visit shows a certificate once it is opened with an account that declares one and
   shares an exact address with the browser's sites, and there alone: with several fields of the kind, the first. The
   person who approves the browser reads it as part of that piece, a later Version's too where the addresses are the same,
   and an approval given without it lets none. Which of a collection a Visit signs in as is `key` beside `account`, for a
   password as for a certificate. The account's connection changed for another ends no Visit that is open, which lasts 15
-  minutes at most; one disconnected, broken or taken back closes it at once. Handed over, the 10 minutes are the time it
-  waits for somebody: whoever has control keeps it for as long as they do something there every 2 minutes, and looking on
-  is not enough. Nothing of the file, its password or the key is in an argument, the environment or a log.
+  minutes at most; one disconnected, broken or taken back closes it at once. Handed over, the 10 minutes count
+  from when the person was asked: whoever took control within them keeps it past them, for as long as they do something
+  there every 2 minutes (looking on is not enough), and once nobody has it after them it closes. Nothing of the file, its password or the key is in an argument, the environment or a log.
   What a Visit's Chrome asks by itself: nothing, of anybody but the app's sites. It sent Google a description of each form
   and asked it for its AI search and for dictionaries; `visit-chrome.ts` turns those off. In Chrome 156 two have no switch,
   who is signed in to Google and one look for updates of its components, and go where plain HTTP does, nowhere.

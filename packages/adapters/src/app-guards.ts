@@ -935,7 +935,7 @@ export const APP_HAND_OFF_CHARS = 500;
  */
 export const APP_VISIT_CERTIFICATE_IDLE_MS = 2 * MINUTE;
 export const APP_HAND_OFF_CERTIFICATE_MS = 10 * MINUTE;
-/** A certificate as it goes to the computer, packed with whoever signed it: a file of `APP_CERTIFICATE_BYTES` came to less. */
+/** A certificate as it goes to the computer, packed with whoever signed it. Measured: the largest `APP_CERTIFICATE_BYTES` takes fits. */
 export const APP_VISIT_CERTIFICATE_BYTES = 192 * KiB;
 /** Without the picture this long, whoever has control lost it: another may come. Chosen, not yet measured. */
 export const APP_HAND_OFF_AWAY_MS = 2 * MINUTE;

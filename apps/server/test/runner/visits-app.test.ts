@@ -327,8 +327,8 @@ const signs = durable({ input: ${input} }, (step, { client }) =>
   }));
 export default defineApp({
   name: "Notices", description: "Reads each client's notices.", language: "en",
-  needs: { city: need.browser({ label: "Reads each client's notices", sites: ["tax.example.gov", "shop.example.com"] }) },
-  accounts: { city: account({ scope: "app", many: true, hosts: ["*.example.gov", "shop.example.com"], auth: secrets({
+  needs: { city: need.browser({ label: "Reads each client's notices", sites: ["tax.example.org", "shop.example.com"] }) },
+  accounts: { city: account({ scope: "app", many: true, hosts: ["*.example.org", "shop.example.com"], auth: secrets({
     user: plain({ label: "User" }), password: secret({ label: "Password" }), company: certificate({ label: "Certificate" }) }) }) },
   durable: { notices, signs },
   tools: {

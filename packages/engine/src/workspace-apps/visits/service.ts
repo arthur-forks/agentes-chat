@@ -63,7 +63,7 @@ import { addUse, dayOf } from "../usage/store";
 import { approvedBrowsers, type BrowserNeed, sitesOf } from "./approved";
 import { switchedOffSql, whyNoApps } from "./bind";
 import { type AgentPages, createAgentPages } from "./by-agent";
-import { mayShowSql, packedFor, shownTo, showsCertificate } from "./certificates";
+import { packedFor, shownTo, showsCertificate } from "./certificates";
 import { type NoBrowserWhy, whyNothing } from "./computer";
 import { lendFile, mostFor, takeFile, type VisitMake } from "./files";
 import { createProfileRemovals, oweRemoval, profileDigest } from "./profiles";
@@ -582,17 +582,16 @@ export function createAppVisits({
           sites,
           ...(profile ? { key: profile } : {}),
         };
-        const answer = await (isClear
-          ? shown
-            ? sealedFor(app, { visit: id, machineId, ...shown }).then((certificate) =>
-                hub.call(machineId, { ...asked, certificate }),
-              )
-            : hub.call(machineId, asked)
-          : // Asked all the same whether it is there: one that is away isn't waited for.
-            hub
-              .call(machineId, { op: "visit.profiles", app: app.id })
-              .then(() => ({ busy: true as const, why: undefined }))
-        ).catch(async (error: unknown) => {
+        const ask = async () => {
+          if (!isClear) {
+            // Asked all the same whether it is there: one that is away isn't waited for.
+            await hub.call(machineId, { op: "visit.profiles", app: app.id });
+            return { busy: true as const, why: undefined };
+          }
+          const certificate = shown && (await sealedFor(app, { visit: id, machineId, ...shown }));
+          return hub.call(machineId, { ...asked, ...(certificate ? { certificate } : {}) });
+        };
+        const answer = await ask().catch(async (error: unknown) => {
           const isRefused = shown && error instanceof MachineRequestError && error.code === "unsupported";
           const why = isRefused ? "no_certificates" : whyNothing(error);
           if (why) await drop();
@@ -797,11 +796,10 @@ export function createAppVisits({
 
     async tick() {
       const at = now();
-      await removals.work();
       const switchedOff = sql`exists (select 1 from machines m where m.id = ${visits.machineId} and ${switchedOffSql})`;
       const [some] = await db.select({ id: visits.id }).from(visits).where(eq(visits.isThere, true)).limit(1);
       if (!some) return;
-      await end(and(isOpen, sql`not (${isApprovedSql} and ${mayShowSql})`), "taken_back");
+      await end(and(isOpen, sql`not ${isApprovedSql}`), "taken_back");
       await end(and(isOpen, switchedOff), "switched_off");
       // While a Step holds it a command may be in flight: that one is let end, and the next is refused.
       await end(and(isOpen, isRestingSql, sql`not ${itsApp}`), "stopped");

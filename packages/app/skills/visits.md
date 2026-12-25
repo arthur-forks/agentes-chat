@@ -135,7 +135,7 @@ with that account and go to the page: there is nothing to press, and your code n
 const notices = durable({ input: z.object({ client: z.string() }) }, (step, { client }) =>
   step.do("read the notices", async (ctx) => {
     const visit = await ctx.needs.city.open({ account: "city", key: client });
-    await visit.goto("https://tax.example.gov/notices");
+    await visit.goto("https://tax.example.org/notices");
     return visit.text("#notices");
   }),
 );
@@ -147,7 +147,7 @@ const notices = durable({ input: z.object({ client: z.string() }) }, (step, { cl
 - It is shown to the addresses that are in both the account's `hosts` and the browser's `sites`, and to no other. A page
   elsewhere that asks for one doesn't load: `navigation_stalled`, with the reason `certificate`. Portals often ask at a second
   address, for the sign-in alone: `what` is that address, to add to both.
-- A pattern in one list and the whole name in the other is enough. With `*.example.gov` in both it is shown to none of them,
+- A pattern in one list and the whole name in the other is enough. With `*.example.org` in both it is shown to none of them,
   so write out the address that asks.
 - Its key is on that computer only while the browser is open. So **a kept one closes after 2 minutes without a command**, and
   a page left to a person waits 10 minutes for them to come, whatever `timeout` you give. Do the work in one Step.

@@ -111,10 +111,10 @@ describe.skipIf(!hasOpenssl)("a certificate that a browser shows", () => {
   });
 
   test("its browser is told exact names alone, whichever side said them", async () => {
-    await open({ shape: { hosts: ["*.example.com", "tax.example.gov"] }, sites: [SHOP, "*.example.gov"] });
+    await open({ shape: { hosts: ["*.example.com", "tax.example.org"] }, sites: [SHOP, "*.example.org"] });
     await connect();
     await app.visit({ do: [AS_PORTAL] });
-    expect(shown().hosts.sort()).toEqual([SHOP, "tax.example.gov"]);
+    expect(shown().hosts.sort()).toEqual([SHOP, "tax.example.org"]);
   });
 
   test("the largest file that an account takes gets there whole", async () => {
@@ -137,6 +137,9 @@ describe.skipIf(!hasOpenssl)("a certificate that a browser shows", () => {
     computer.atOnce = 0;
     const opening = app.visit({ do: [AS_PORTAL] });
     while (computer.asked < 3) await Bun.sleep(5);
+    // For as long as any other: what it would show isn't there meanwhile.
+    app.later(APP_VISIT_CERTIFICATE_IDLE_MS + 1000);
+    await app.tick();
     computer.atOnce = 1;
     expect(await opening).toEqual([[null]]);
     expect(computer.shown).toHaveLength(1);
@@ -237,11 +240,18 @@ describe.skipIf(!hasOpenssl)("who lets a browser show one", () => {
   test("disconnected while it is open, its browser closes at once", async () => {
     await open();
     await connect();
-    await app.start("work", { steps: [{ do: [AS_PORTAL, ["keep"]] }, "5 minutes"] });
+    const id = await app.start("work", {
+      steps: [{ do: [AS_PORTAL, ["keep"]] }, "1 minute", { do: [["resume"], ["goto", HOME]] }],
+    });
     await app.settle();
     await app.tick();
     expect(computer.open.size).toBe(1);
     await disconnectAppAccount(app.deps, app.asking, "portal");
+    // Its code has it no more, whenever the tick that closes it comes.
+    app.later(MINUTE + 1000);
+    await app.settle();
+    expect(((await app.row(id)).result as unknown[][])[1]?.[0]).toMatchObject({ code: "visit_expired" });
+    expect(computer.commands).toEqual([]);
     await app.tick();
     expect(computer.open.size).toBe(0);
     expect(await endings()).toEqual(["taken_back"]);

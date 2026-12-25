@@ -660,5 +660,7 @@ export class Visits {
     this.isClosed = true;
     clearInterval(this.timer);
     await this.closeAll();
+    // One that was opening too: a certificate may still have been on its way into a folder.
+    await Promise.all([...this.holding].map((visit) => visit.released.promise));
   }
 }

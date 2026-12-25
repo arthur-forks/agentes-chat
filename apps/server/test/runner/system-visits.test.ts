@@ -55,11 +55,11 @@ const sites = canVisit
     )
   : null;
 const server = serveFiles();
-const NAME = "EXAMPLE LTDA:00000000000191";
+const NAME = "EXAMPLE LTDA:11222333000181";
 let shown: Shown;
 beforeAll(() => {
   if (canShowCertificates)
-    shown = { made: makeCertificate({ name: `/CN=${NAME}` }), name: NAME, hosts: ["tax.example.gov"] };
+    shown = { made: makeCertificate({ name: `/CN=${NAME}` }), name: NAME, hosts: ["tax.example.org"] };
 });
 const dirs: string[] = [];
 const ends: (() => Promise<unknown>)[] = [];
@@ -214,7 +214,7 @@ function computer({
     const visit = crypto.randomUUID();
     const certificate = shown && (await sealShown(ask, { visit, app }, shown));
     const asked = {
-      ...{ op: "visit.open", visit, app, sites: ["shop.example.com", "*.example.gov"], ...(key ? { key } : {}) },
+      ...{ op: "visit.open", visit, app, sites: ["shop.example.com", "*.example.org"], ...(key ? { key } : {}) },
       ...(certificate ? { certificate } : {}),
     };
     const opened = (await ask(asked)) as { opened?: true; busy?: true; why?: string };
@@ -509,10 +509,10 @@ describe.skipIf(!canShowCertificates)("a certificate's key on a computer in syst
     workersOf(APP)[0]?.stdin.on?.("data", (piece: Buffer) => heard.push(piece.toString()));
     await visit.close();
     const { run, close } = await open(APP, client(1), shown);
-    await run({ verb: "goto", url: "https://tax.example.gov/" });
+    await run({ verb: "goto", url: "https://tax.example.org/" });
     expect(await run({ verb: "text", target: "h1" })).toEqual({ value: NAME });
     expect(keysIn(home)).toEqual([expect.stringContaining("key4.db")]);
-    expect(heard.join("")).toContain("tax.example.gov");
+    expect(heard.join("")).toContain("tax.example.org");
     expect(heard.join("")).not.toContain(NAME);
     await close();
     expect(keysIn(home)).toEqual([]);

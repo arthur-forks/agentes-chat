@@ -4,11 +4,8 @@
  */
 import { randomBytes, X509Certificate } from "node:crypto";
 import { hostTakesIn, type VisitCertificateFile } from "@agenteschat/adapters";
-import { sql } from "@agenteschat/db";
 import type { DeclaredAccount } from "../accounts/approved";
 import { type KeptCertificate, packCertificate } from "../accounts/certificates";
-import { isLentNowSql } from "../accounts/own";
-import { browsers, visits } from "./state";
 
 const isIn = (hosts: readonly string[], host: string) => hosts.some((one) => hostTakesIn(one, host));
 const isExact = (host: string) => !host.includes("*");
@@ -41,16 +38,3 @@ export async function packedFor(orgId: string, kept: KeptCertificate): Promise<V
   const file = await packCertificate(kept, password, { orgId });
   return file && { file: file.toString("base64"), password, name: commonName(kept.certificate) };
 }
-
-/**
- * Of an open Visit: what its browser shows is still the app's to show there. The account is connected, lent where it is a
- * person's own, and approved both by itself and for this browser.
- */
-export const mayShowSql = sql`(${visits.certificateAccountId} is null or exists (
-  select 1 from workspace_app_accounts
-  join workspace_app_account_reach r on r.app_id = workspace_app_accounts.app_id
-    and r.account = workspace_app_accounts.account and r.own = (workspace_app_accounts.person_user_id is not null)
-  join ${browsers} b on b.app_id = workspace_app_accounts.app_id and b.need = ${visits.need}
-    and b.certificates ? workspace_app_accounts.account
-  where workspace_app_accounts.id = ${visits.certificateAccountId} and workspace_app_accounts.broken is null
-    and (workspace_app_accounts.person_user_id is null or ${isLentNowSql})))`;

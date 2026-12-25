@@ -99,7 +99,7 @@ export const chromeTo =
     const rules = [
       ...own,
       ...to("big.example.com:443", big),
-      ...[443, 8443].flatMap((port) => to(`*.example.gov:${port}`, signed)),
+      ...[443, 8443].flatMap((port) => to(`*.example.org:${port}`, signed)),
       ...[...to("*:443", secure), ...to("*:80", open)],
     ];
     const sandbox = process.env.CI ? ["--no-sandbox"] : [];
@@ -114,11 +114,11 @@ export const chromeTo =
 export type Page = (request: Request) => Response | Promise<Response>;
 
 /**
- * Services at `*.example.gov` that ask whoever calls for a certificate, and show nothing to one that has none. Each page says
+ * Services at `*.example.org` that ask whoever calls for a certificate, and show nothing to one that has none. Each page says
  * whose it was, and of `/orders` the names of what was sent there. `port` 443 and 8443 lead to the same one.
  */
-export function serveCertificateSites({ tls12 = false } = {}) {
-  const { key, certificate } = makeCertificate({ name: "/CN=example.gov" });
+export function serveCertificateSites() {
+  const { key, certificate } = makeCertificate({ name: "/CN=example.org" });
   /** Who came, as `host subject`, with the port where the address has one. */
   const came: string[] = [];
   const server = createTlsServer(
@@ -127,7 +127,6 @@ export function serveCertificateSites({ tls12 = false } = {}) {
       cert: certificate,
       requestCert: true,
       rejectUnauthorized: false,
-      ...(tls12 ? { maxVersion: "TLSv1.2" } : {}),
     },
     (socket) => {
       socket.on("error", () => {});

@@ -195,6 +195,18 @@ describe("Workspace apps on a computer's page", () => {
     expect(state.calls.some(({ method }) => method === "machines.allowTool")).toBe(false);
   });
 
+  test("a certificate is there only while its browser is open where each app has a user of its own, else never", async () => {
+    const about = async (mode: Machine["mode"]) => {
+      await page({ apps: true }, { mode });
+      await press("Sobre Apps do workspace");
+      await settle(3);
+      return document.body.textContent ?? "";
+    };
+    expect(await about("single")).toContain("nenhum certificado é instalado aqui");
+    cleanup();
+    expect(await about("system")).toContain("só fica aqui enquanto o navegador dele está aberto");
+  });
+
   test("on, it lists the apps and is turned off after a warning", async () => {
     const state = await page({ apps: true });
     const on = within(card() as HTMLElement);
