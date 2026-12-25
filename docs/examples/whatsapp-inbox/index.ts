@@ -1,10 +1,11 @@
 import { account, defineApp, hmac, plain, secret, secrets, webhook } from "@agenteschat/app";
+import { neverSent } from "./lib/added";
 import { duty } from "./lib/duty";
 import { bring } from "./lib/fetching";
 import { inbox } from "./lib/inbox";
 import { receive } from "./lib/incoming";
 import { forPerson, readNumber } from "./lib/meta";
-import { leftBehind, neverSent, send } from "./lib/outgoing";
+import { leftBehind, send } from "./lib/outgoing";
 import { setup } from "./lib/setup";
 
 export default defineApp({

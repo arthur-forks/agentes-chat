@@ -25,9 +25,11 @@ create table duty (
   name text not null,
   since timestamptz not null default now()
 );
--- Which notifications stand: each of a conversation, for a person on duty.
+-- Which notifications may stand: each of a conversation, for a person on duty.
 create table told (
   conversation bigint not null references conversations,
   person text not null,
+  -- When it was last raised. Null: it is about to be.
+  at timestamptz,
   primary key (conversation, person)
 );

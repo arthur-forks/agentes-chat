@@ -29,6 +29,7 @@ Whoever has an earlier Version of it gives the agent these files again. The new 
 | `lib/incoming.ts` | What Meta's calls bring: messages, and how the answers stand |
 | `lib/fetching.ts` | What people send, brought from Meta's store to the app's own files |
 | `lib/outgoing.ts` | An answer on its way, sent once though Meta can't be asked whether it has it |
+| `lib/added.ts` | The files somebody adds to an answer, and what becomes of those never sent |
 | `lib/voice.ts` | A browser's recording as the one kind WhatsApp plays as a voice message |
 | `lib/media.ts` | What WhatsApp takes as a picture, a video, a sound or a file |
 | `lib/duty.ts` | Who is on duty, and what they are notified of |
@@ -56,6 +57,9 @@ December 2026 for v27.0:
 | MP4 or 3GPP of up to 16 MB | A video, with the words beside it |
 | Ogg, MP3, M4A, AAC or AMR of up to 16 MB | A sound |
 | Anything else, or larger, up to 100 MB | A file, with the words beside it |
+
+A WebP longer than 4,096 pixels on a side goes as a file. One that moves is refused by Meta, and the answer then says so, with
+Meta's reason.
 
 WhatsApp has one file in a message. Several go one after another, and what was written goes with the first. It goes in a
 message before it where that is a sound, or where it is longer than 1,024 characters.

@@ -14,10 +14,15 @@ const TAKES: { kind: Kind; types: RegExp; most: number }[] = [
   { kind: "audio", types: /^audio\/(aac|amr|mpeg|mp4|ogg|webm)$/, most: 16 * MB },
 ];
 export const MOST_MB = 100;
+/** A WebP longer than this on a side is refused as a picture. */
+const WEBP_EDGE = 4_096;
 
 /** What a file goes out as. Whatever is no picture, video or sound to WhatsApp goes as a file. Null: it is too large. */
-export function goesAs({ type, size }: { type: string; size: number }): Kind | null {
+export function goesAs(file: { type: string; size: number; width?: number; height?: number }): Kind | null {
+  const { size, width = 0, height = 0 } = file;
+  const type = file.type.split(";")[0] ?? "";
   if (size > MOST_MB * MB) return null;
+  if (type === "image/webp" && Math.max(width, height) > WEBP_EDGE) return "document";
   return TAKES.find(({ types, most }) => types.test(type) && size <= most)?.kind ?? "document";
 }
 

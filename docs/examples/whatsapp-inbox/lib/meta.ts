@@ -36,20 +36,27 @@ export class MetaError extends Error {
   }
 }
 
+/** Refusals of the platform's that trying again doesn't mend, in words for the team. */
+export const WONT: Record<string, string> = {
+  not_bound: "No WhatsApp number is connected",
+  needs_reconnect: "The WhatsApp number needs reconnecting",
+  host_not_approved: "This app may no longer call Meta",
+  store_full: "The workspace has no room left for files",
+};
+
+const headers = async (ctx: Ctx) => ({ authorization: `Bearer ${(await ctx.accounts.number.get()).token}` });
+
 /** One call. `post`: what it sends, without which it only reads. */
 export async function askMeta(ctx: Ctx, path: string, post?: object): Promise<unknown> {
-  const { token } = await ctx.accounts.number.get();
   const answer = await fetch(`${API}/${path}`, {
     method: post ? "POST" : "GET",
-    headers: { authorization: `Bearer ${token}`, ...(post && { "content-type": "application/json" }) },
+    headers: { ...(await headers(ctx)), ...(post && { "content-type": "application/json" }) },
     body: post && JSON.stringify(post),
     signal: AbortSignal.any([ctx.signal, AbortSignal.timeout(META_MS)]),
   });
   if (answer.ok) return answer.json();
   throw new MetaError(answer.status, await answer.json().catch(() => null));
 }
-
-const headers = async (ctx: Ctx) => ({ authorization: `Bearer ${(await ctx.accounts.number.get()).token}` });
 
 /** One of the app's files, given to Meta to send. Its id is good for 30 days. */
 export async function giveFile(ctx: Ctx, file: { file: string; name: string; type: string }): Promise<string> {

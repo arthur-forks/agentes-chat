@@ -1,15 +1,12 @@
 /** What people send, brought from Meta to the app's own files: Meta keeps it for seven days. */
 import { type Ctx, durable, PlatformError, z } from "@agenteschat/app";
-import { MetaError, openFile, tokenIsOver } from "./meta";
+import { MetaError, openFile, tokenIsOver, WONT } from "./meta";
 
-/** Refusals of the platform's that trying again doesn't mend, in words for the team. */
-const WONT: Record<string, string> = {
-  not_bound: "No WhatsApp number is connected.",
-  needs_reconnect: "The WhatsApp number needs reconnecting.",
-  host_not_approved: "This app may no longer call Meta.",
-  message_too_large: "It is larger than this server keeps for an app.",
-  store_full: "The workspace has no room left for files.",
-  uploads_a_day: "The workspace has taken in all the files it may today.",
+/** Those of keeping a file, by the platform's code or by the limit it names. */
+const WONT_KEEP: Record<string, string> = {
+  ...WONT,
+  message_too_large: "It is larger than this server keeps for an app",
+  uploads_a_day: "The workspace has taken in all the files it may today",
 };
 
 /** Null: it is here. Else why it won't come by itself. */
@@ -26,12 +23,12 @@ async function fetchOne(ctx: Ctx, message: string): Promise<string | null> {
     await ctx.files.write(path, await openFile(ctx, one.id));
   } catch (error) {
     const why =
-      error instanceof PlatformError && WONT[error.code === "limit_reached" ? (error.what ?? "") : error.code];
+      error instanceof PlatformError && WONT_KEEP[error.code === "limit_reached" ? (error.what ?? "") : error.code];
     if (why) return why;
     if (!(error instanceof MetaError)) throw error;
     if (error.isToken) {
       await tokenIsOver(ctx);
-      return "The WhatsApp number needs reconnecting.";
+      return WONT.needs_reconnect as string;
     }
     // An address that ended meanwhile is a 404 too: the next try asks for another.
     if (error.isTooMuch || error.status >= 500 || error.status === 404) throw error;
@@ -48,7 +45,7 @@ export const bring = durable(
   {
     input: z.object({ message: z.string() }),
     atOnce: { total: 4 },
-    cleanup: async (ctx, { message }) => void (await sayWhy(ctx, message, "Somebody stopped it.")),
+    cleanup: async (ctx, { message }) => void (await sayWhy(ctx, message, "Somebody stopped it")),
   },
   async (step, { message }) => {
     let why: string | null;
@@ -58,7 +55,7 @@ export const bring = durable(
       why = await step.do("fetch it from WhatsApp", often, (ctx) => fetchOne(ctx, message));
     } catch (error) {
       if ((error as { code?: string }).code !== "step_failed") throw error;
-      why = "WhatsApp didn't hand it over.";
+      why = "WhatsApp didn't hand it over";
     }
     if (why !== null) {
       const words = why;

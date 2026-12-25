@@ -70,6 +70,12 @@ test("what holds no Opus, or ends anywhere, is no voice message and no error", a
   const aac = await recorded("chromium.mp4");
   aac.set(text("mp4a"), Buffer.from(aac).indexOf("Opus"));
   expect(asVoice(aac)).toBeNull();
+  // One whose box says it is far larger than the file.
+  const vast = await recorded("chromium.mp4");
+  vast[Buffer.from(vast).indexOf("stsd") - 4] = 0xff;
+  const began = performance.now();
+  asVoice(vast);
+  expect(performance.now() - began).toBeLessThan(1_000);
   for (const name of ["chromium.mp4", "chromium.webm", "firefox.ogg", "firefox.webm"]) {
     const whole = await recorded(name);
     for (let at = 0; at < whole.length; at += 211) {

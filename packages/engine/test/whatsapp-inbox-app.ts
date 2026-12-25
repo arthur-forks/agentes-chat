@@ -69,9 +69,9 @@ export function eachWithInbox() {
       const found = await its.a.f.pglite?.query<{ of: string }>(
         "select nspname as of from pg_namespace where nspname ~ '^app_'",
       );
-      await its.a.f.pglite?.exec(
-        `update ${found?.rows[0]?.of}.messages set came_at = came_at - interval '${ms / 1000} seconds'`,
-      );
+      const older = (what: string) => `${what} = ${what} - interval '${ms / 1000} seconds'`;
+      const of = found?.rows[0]?.of;
+      await its.a.f.pglite?.exec(`update ${of}.messages set ${older("came_at")}; update ${of}.told set ${older("at")}`);
       const schedules = createAppSchedules({
         ...its.a.deps,
         appSandbox: sandbox,

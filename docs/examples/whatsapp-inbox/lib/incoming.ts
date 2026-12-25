@@ -2,7 +2,7 @@
 import { AppError, type Ctx, z } from "@agenteschat/app";
 import { tellDuty } from "./duty";
 import { startFetching } from "./fetching";
-import { type Kind, nameOf } from "./media";
+import { KINDS, type Kind, nameOf } from "./media";
 import { tellWriters } from "./outgoing";
 
 // Each part is read by itself, so that one this app doesn't know costs none of the others.
@@ -85,7 +85,7 @@ function safeName(name: string): string {
 type Said = z.infer<typeof Message>;
 /** What came with a message, to be fetched from Meta. */
 function fileOf(one: Said): { kind: Kind; name: string; metaId: string; caption: string } | null {
-  for (const kind of ["image", "video", "audio", "document", "sticker"] as const) {
+  for (const kind of KINDS) {
     const its = one.type === kind ? one[kind] : undefined;
     if (!its) continue;
     const { id: metaId, mime_type, filename, caption = "" } = its;

@@ -21,7 +21,7 @@ import type { AddedFile } from "@agenteschat/app-kit/files";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { TEXT_CHARS } from "../lib/limits";
 import { AddedFiles, AddFiles, isStuck, MessageFile, useAdded } from "./files";
-import { hasIt, nameOf } from "./names";
+import { hasIt, nameOf, sentence } from "./names";
 
 type Read = ToolOutput<"inbox.read">;
 type Message = Read["messages"][number];
@@ -46,12 +46,12 @@ const STYLES = `
 .wa-about { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); color: var(--muted); font-size: var(--text-sm); }
 .wa-message[data-mine] .wa-about { justify-content: flex-end; text-align: end; }
 .wa-stands { display: inline-flex; align-items: center; gap: var(--space-1); }
-.wa-file { width: min(100%, 360px); border-radius: var(--radius-lg); background: var(--plate); }
+.wa-file { width: min(100%, 44ch); border-radius: var(--radius-lg); background: var(--plate); }
 .wa-message[data-mine] .wa-file { background: var(--agent-soft); }
 .wa-sound { padding: var(--space-2) var(--space-4); }
 .wa-line:not(:first-child) { border-top: 1px solid var(--line); }
 .wa-line + * { border-top: 1px solid var(--line); }
-.wa-sticker { max-width: 128px; }
+.wa-sticker { max-width: 16ch; }
 .wa-grows { flex: 1; min-width: 0; }
 .wa-until { color: var(--muted); font-size: var(--text-sm); }
 `;
@@ -157,9 +157,6 @@ const STANDS = {
   unsure: { icon: "question", words: "May not have arrived" },
 } as const;
 
-/** Meta's own words end with a full stop or without. */
-const sentence = (words: string) => (/[.!?]$/.test(words) ? words : `${words}.`);
-
 function OneMessage({ message, seen, from }: { message: Message; seen: string; from: string }) {
   const { date, time } = useLocale();
   const { id, incoming, text, file, at, late, state, by, problem, sentAgain } = message;
@@ -237,7 +234,7 @@ function Answer({
   const { date, time } = useLocale();
   const now = useNow();
   const answer = useCall("inbox.answer");
-  const added = useAdded(conversation.id, draft.files);
+  const { added, error } = useAdded(conversation.id, draft.files);
   // Pressed again after an error, the same answer is the same attempt: the first may have been kept, with its reply lost.
   const attempts = useRef({ of: "", is: "" });
   const { until } = conversation;
@@ -284,6 +281,7 @@ function Answer({
             onRemove={(path) => onDraft((now) => ({ ...now, files: now.files.filter((one) => one.path !== path) }))}
           />
         )}
+        {error && <Alert tone="danger">{error.message}</Alert>}
         <AddFiles
           to={addTo}
           many={draft.files.length}

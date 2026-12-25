@@ -42,11 +42,13 @@ function ofMp4(bytes: Uint8Array, view: DataView): Opus | null {
     const size = u32(at) || bytes.length - at;
     if (size < 8) break;
     const body = at + 8;
+    // A file that says a box is larger than the file itself is read to its own end.
+    const end = Math.min(at + size, bytes.length);
     const flags = u32(body) & 0xffffff;
     // One entry: its own 36 bytes, and then what Opus says of itself.
     if (type === "stsd" && ascii(bytes, body + 12, body + 16) === "Opus")
-      for (let of = body + 44; of + 19 <= at + size; of += Math.max(8, u32(of)))
-        if (ascii(bytes, of + 4, of + 8) === "dOps") head = { skip: view.getUint16(of + 10), rate: u32(of + 12) };
+      for (let box = body + 44; box + 19 <= end; box += Math.max(8, u32(box)))
+        if (ascii(bytes, box + 4, box + 8) === "dOps") head = { skip: view.getUint16(box + 10), rate: u32(box + 12) };
     if (type === "trex") usual = u32(body + 16);
     if (type === "tfhd") {
       const before = (flags & 1 ? 8 : 0) + (flags & 2 ? 4 : 0) + (flags & 8 ? 4 : 0);
@@ -118,32 +120,32 @@ const SECOND = 48_000;
 function inOgg({ skip, rate, packets }: Opus): Uint8Array {
   const text = (words: string) => new TextEncoder().encode(words);
   const head = new Uint8Array(19);
-  const its = new DataView(head.buffer);
+  const fields = new DataView(head.buffer);
   head.set(text("OpusHead"));
   // Version 1, for one channel: whatever was recorded in two is played as one.
   head.set([1, 1], 8);
-  its.setUint16(10, skip, true);
-  its.setUint32(12, rate, true);
+  fields.setUint16(10, skip, true);
+  fields.setUint32(12, rate, true);
   const tags = new Uint8Array(16);
   tags.set(text("OpusTags"));
 
   const pages: Uint8Array[] = [];
-  const add = (its: Uint8Array[], samples: number, isLast = false) =>
-    pages.push(pageOf(its, samples, pages.length, (pages.length === 0 ? 2 : 0) | (isLast ? 4 : 0)));
+  const add = (some: Uint8Array[], samples: number, isLast = false) =>
+    pages.push(pageOf(some, samples, pages.length, (pages.length === 0 ? 2 : 0) | (isLast ? 4 : 0)));
   add([head], 0);
   add([tags], 0);
   let samples = 0;
   let [some, since, lines]: [Uint8Array[], number, number] = [[], 0, 0];
   for (const packet of packets) {
-    const its = Math.floor(packet.length / 255) + 1;
-    if (since >= SECOND || lines + its > 255) {
+    const more = Math.floor(packet.length / 255) + 1;
+    if (since >= SECOND || lines + more > 255) {
       add(some, samples);
       [some, since, lines] = [[], 0, 0];
     }
     some.push(packet);
     samples += samplesOf(packet);
     since += samplesOf(packet);
-    lines += its;
+    lines += more;
   }
   add(some, samples, true);
 

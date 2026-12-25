@@ -1,10 +1,11 @@
 /** An answer on its way to Meta, once, though Meta has no way to say "you sent me this already". */
 import { type Ctx, durable, PlatformError, schedule, z } from "@agenteschat/app";
+import { folderOf } from "./added";
 import { tellDuty } from "./duty";
 import { startFetching } from "./fetching";
 import { TRIES } from "./limits";
 import { type Kind, nameOf } from "./media";
-import { askMeta, giveFile, MetaError, tokenIsOver } from "./meta";
+import { askMeta, giveFile, MetaError, tokenIsOver, WONT } from "./meta";
 import { asVoice } from "./voice";
 import { IS_LOST } from "./waiting";
 
@@ -26,16 +27,13 @@ const NEVER_LEFT = ["ENOTFOUND", "ECONNREFUSED"];
 async function whatCame(ctx: Ctx, error: unknown): Promise<Came> {
   if (error instanceof PlatformError) {
     if (PASSES.includes(error.code)) return { is: "later", why: "This app can't call WhatsApp right now" };
-    if (error.code === "not_bound") return { is: "refused", why: "No WhatsApp number is connected" };
-    if (error.code === "needs_reconnect") return { is: "refused", why: "The WhatsApp number needs reconnecting" };
-    if (error.code === "store_full") return { is: "refused", why: "The workspace has no room left for files" };
-    if (error.code === "host_not_approved") return { is: "refused", why: "This app may no longer call Meta" };
-    return { is: "unknown" };
+    const why = WONT[error.code];
+    return why ? { is: "refused", why } : { is: "unknown" };
   }
   if (error instanceof MetaError) {
     if (error.isToken) {
       await tokenIsOver(ctx);
-      return { is: "refused", why: "The WhatsApp number needs reconnecting" };
+      return { is: "refused", why: WONT.needs_reconnect as string };
     }
     if (error.isTooMuch) return { is: "later", why: "WhatsApp takes no more messages for a moment" };
     if (error.status < 500) return { is: "refused", why: error.message };
@@ -68,11 +66,14 @@ async function giveIt(ctx: Ctx, message: string): Promise<Given | Came> {
     const sound = voice && asVoice(await (await ctx.files.read(its.path)).bytes());
     if (!sound) return { is: "given", id: await giveFile(ctx, whole), voice: false };
     // Its new wrapping is for WhatsApp alone. The page goes on playing what was recorded.
-    const file = `out/voice/${message}.ogg`;
+    const file = `${folderOf("voice")}${message}.ogg`;
     await ctx.files.write(file, sound);
-    const id = await giveFile(ctx, { file, name: "voice.ogg", type: "audio/ogg" });
-    await ctx.files.delete(file);
-    return { is: "given", id, voice: true };
+    try {
+      return { is: "given", id: await giveFile(ctx, { file, name: "voice.ogg", type: "audio/ogg" }), voice: true };
+    } finally {
+      // Should this fail too, `neverSent` finds it.
+      await ctx.files.delete(file).catch(() => {});
+    }
   } catch (error) {
     const came = await whatCame(ctx, error);
     if (came.is !== "unknown" && came.is !== "later") return came;
@@ -243,27 +244,4 @@ export const leftBehind = schedule({ every: "5 minutes" }, async (ctx) => {
   for (const one of rows) await start(ctx, one);
   await startFetching(ctx, null);
   await tellDuty(ctx);
-});
-
-const DAY = 86_400_000;
-/** Where a person's files for an answer go. The day in it is how what was never sent is found. */
-export const folderOf = (conversation: string, at = Date.now()) =>
-  `out/${new Date(at).toISOString().slice(0, 10)}/${conversation}/`;
-
-/** Files that somebody added to an answer and never sent. A week is looked back on, for the nights that were missed. */
-export const neverSent = schedule({ every: "1 day" }, async (ctx, { slot }) => {
-  for (let days = 2; days <= 8; days++) {
-    const day = folderOf("", new Date(slot).getTime() - days * DAY).slice(0, -1);
-    let cursor: string | null | undefined;
-    do {
-      const { files, cursor: next } = await ctx.files.list(day, { cursor: cursor ?? undefined });
-      const paths = files.map(({ path }) => path);
-      const { rows } = await ctx.sql.exec<{ path: string }>(
-        "select p.path from unnest($1::text[]) as p (path) where not exists (select 1 from media where media.path = p.path)",
-        paths,
-      );
-      for (const { path } of rows) await ctx.files.delete(path);
-      cursor = next;
-    } while (cursor);
-  }
 });

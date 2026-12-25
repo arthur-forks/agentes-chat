@@ -4,6 +4,7 @@ import { type AddedFile, File, FilePicker, Image, Recorder, type ShownFile, Soun
 import { useEffect, useRef } from "react";
 import { FILES } from "../lib/limits";
 import { MOST_MB, WORDS } from "../lib/media";
+import { sentence } from "./names";
 
 type Message = ToolOutput<"inbox.read">["messages"][number];
 type Its = NonNullable<Message["file"]>;
@@ -15,9 +16,15 @@ export function MessageFile({ id, file, from }: { id: string; file: Its; from: s
   const label = `${WORDS[kind]} from ${from}`;
   if (kind === "image" || kind === "sticker")
     return <Image className={kind === "sticker" ? "wa-sticker" : undefined} file={kept} label={label} />;
+  if (kind !== "audio")
+    return (
+      <div className="wa-file">
+        <File file={{ ...kept, name }} />
+      </div>
+    );
   return (
-    <div className="wa-file">
-      {kind === "audio" ? <Sound className="wa-sound" file={kept} label={label} /> : <File file={{ ...kept, name }} />}
+    <div className="wa-file wa-sound">
+      <Sound file={kept} label={label} />
     </div>
   );
 }
@@ -31,7 +38,7 @@ function NotHere({ id, file: { kind, name, problem, again } }: { id: string; fil
           <Icon name={problem ? "alert" : "clock"} tone={problem ? "danger" : "muted"} />
           <span>
             {kind === "document" ? name : WORDS[kind]}
-            {problem ? ` isn't here. ${problem}` : " is on its way."}
+            {problem ? ` isn't here. ${sentence(problem)}` : " is on its way."}
           </span>
         </Row>
       </div>
@@ -55,18 +62,19 @@ type Look = ToolOutput<"inbox.added">["files"][number];
 /** What a person added to an answer, as they can look at it and hear it before it goes. */
 export function useAdded(conversation: string, files: AddedFile[]) {
   const paths = files.map(({ path }) => path);
-  const { data } = useWatch(paths.length > 0 ? "inbox.added" : null, { conversation, paths });
+  const { data, error } = useWatch(paths.length > 0 ? "inbox.added" : null, { conversation, paths });
   // With one more file it is another Watch: what is known of the others stays on the page until that one answers.
   const known = useRef(new Map<string, Look>());
   useEffect(() => {
     for (const one of data?.files ?? []) known.current.set(one.path, one);
   }, [data]);
-  return files.map((file) => ({
+  const added = files.map((file) => ({
     file,
     look: data?.files.find(({ path }) => path === file.path) ?? known.current.get(file.path),
   }));
+  return { added, error };
 }
-type Added = ReturnType<typeof useAdded>[number];
+type Added = ReturnType<typeof useAdded>["added"][number];
 
 /** Whether it is known by now that one of them can't go. */
 export const isStuck = (added: Added[]) => added.some(({ look }) => look && (!look.kept || !look.kind));
@@ -111,6 +119,8 @@ export function AddFiles(props: {
 }) {
   const { to, many, disabled, onAdd } = props;
   const isFull = many >= FILES;
+  // A phone that is interrupted gives one recording as two.
+  const hasRoomForTwo = many <= FILES - 2;
   return (
     <Row>
       <FilePicker
@@ -120,7 +130,12 @@ export function AddFiles(props: {
         disabled={disabled || isFull}
         onAdd={onAdd}
       />
-      <Recorder to={to} title="Record a voice message" disabled={disabled || isFull} onAdd={(file) => onAdd([file])} />
+      <Recorder
+        to={to}
+        title="Record a voice message"
+        disabled={disabled || !hasRoomForTwo}
+        onAdd={(file) => onAdd([file])}
+      />
     </Row>
   );
 }

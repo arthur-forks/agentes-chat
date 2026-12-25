@@ -2,7 +2,15 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { eq, schema } from "@agenteschat/db";
-import { connectAppAccount, openPageFile, pageUpload, setOrgLimits, startPageUpload, storageUsage } from "../src/index";
+import {
+  changeAppState,
+  connectAppAccount,
+  openPageFile,
+  pageUpload,
+  setOrgLimits,
+  startPageUpload,
+  storageUsage,
+} from "../src/index";
 import { addMember } from "./fixtures";
 import type { WebhooksApp } from "./webhooks-app";
 import { eachWithInbox, MINUTE } from "./whatsapp-inbox-app";
@@ -31,7 +39,7 @@ const DAY = 24 * 60 * MINUTE;
 const last = async () => (await read()).messages.at(-1);
 /** What a person's viewer is handed for what the page shows. */
 const opened = async ({ kept }: { kept: { ref: string } }) => {
-  const { read, size } = await openPageFile(a.deps, a.asking, kept.ref);
+  const { read, size } = await openPageFile(a.pages, a.asking, kept.ref);
   return new Uint8Array(await new Response(await read(0, size)).arrayBuffer());
 };
 
@@ -88,7 +96,7 @@ describe("what people send", () => {
     meta.nextFile.push({ status: 401, code: 190 });
     await hears(meta.file("image", { type: "image/png", body: PNG, caption: "Look" }));
     const { id, file, text } = await last();
-    expect([text, file.problem]).toEqual(["Look", "The WhatsApp number needs reconnecting."]);
+    expect([text, file.problem]).toEqual(["Look", "The WhatsApp number needs reconnecting"]);
     expect(await a.call("setup.state")).toMatchObject({ accounts: { number: "broken" } });
     const [broken] = await a.f.db
       .select({ over: schema.workspaceAppAccounts.revision })
@@ -110,18 +118,27 @@ describe("what people send", () => {
     body.set(PDF);
     await hears(meta.file("document", { type: "application/pdf", body, filename: "plan.pdf" }));
     expect(await last()).toMatchObject({
-      file: { name: "plan.pdf", kept: null, problem: "The workspace has no room left for files." },
+      file: { name: "plan.pdf", kept: null, problem: "The workspace has no room left for files" },
     });
     expect(await list()).toMatchObject({ waiting: 1 });
+  });
+
+  test("a file that says it is larger than the server keeps is left where it is, and says why", async () => {
+    await hears(meta.file("video", { type: "video/mp4", body: PDF, size: 99_999_999_999 }));
+    const { file } = await last();
+    expect(file).toMatchObject({ kept: null, again: true, problem: "It is larger than this server keeps for an app" });
+    // Trying again by itself would give the same.
+    await later(DAY);
+    expect(meta.asked.filter((one) => one.includes("/whatsapp_business/"))).toHaveLength(1);
   });
 });
 
 /** Adds a file as a person does on the page, and answers its path. */
 const add = async (name: string, data: Uint8Array): Promise<string> => {
   const { addTo } = await read();
-  const up = await startPageUpload(a.deps, a.asking, { to: addTo, name, size: data.length });
-  await pageUpload(a.deps, a.asking, up.id).take(1, async () => data);
-  return (await pageUpload(a.deps, a.asking, up.id).finish()).path;
+  const up = await startPageUpload(a.pages, a.asking, { to: addTo, name, size: data.length });
+  await pageUpload(a.pages, a.asking, up.id).take(1, async () => data);
+  return (await pageUpload(a.pages, a.asking, up.id).finish()).path;
 };
 
 describe("a file in an answer", () => {
@@ -168,6 +185,22 @@ describe("a file in an answer", () => {
     expect(await opened((await read()).messages[2].file)).toEqual(await recorded("chromium.mp4"));
   });
 
+  test("a voice message Meta didn't take leaves none of its new wrapping behind", async () => {
+    meta.nextFile.push({ status: 400, code: 100, details: "Not now" });
+    await answer("", { files: [await add("recording.m4a", await recorded("chromium.mp4"))] });
+    expect(await last()).toMatchObject({ state: "failed", problem: expect.stringContaining("Not now") });
+    const { id, seen } = { id: (await last()).id, seen: (await read()).seen };
+    await a.call("inbox.again", { message: id, seen });
+    await a.settle();
+    expect(meta.taken).toMatchObject([{ file: { voice: true, type: "audio/ogg" } }]);
+    const kept = await a.f.db
+      .select({ path: schema.workspaceAppStoredFiles.path, state: schema.workspaceAppStoredFiles.state })
+      .from(schema.workspaceAppStoredFiles);
+    expect(kept.filter(({ state }) => state === "live").map(({ path }) => path.split("/").at(-1))).toEqual([
+      "recording.m4a",
+    ]);
+  });
+
   test("a picture too large for one goes as a file, and what no message takes isn't sent", async () => {
     const big = new Uint8Array(5_000_001);
     big.set(PNG);
@@ -178,6 +211,12 @@ describe("a file in an answer", () => {
     });
     await answer("", { files: [path] });
     expect(meta.taken).toMatchObject([{ file: { kind: "document", filename: "photo.png" } }]);
+    // WhatsApp refuses a WebP longer than 4,096 on a side as a picture.
+    const long = new Uint8Array(Buffer.from("RIFF\x16\0\0\0WEBPVP8X\x0a\0\0\0\0\0\0\0\0\x10\0\x09\0\0", "latin1"));
+    const paths = [await add("long.webp", long)];
+    expect(await a.call("inbox.added", { conversation: conversation.id, paths })).toMatchObject({
+      files: [{ kind: "document", kept: { type: "image/webp", width: 4097 } }],
+    });
     // Another conversation's, or any other file of the app's.
     for (const other of ["in/1/1/photo.png", path.replace(/\/\d+\/([^/]+)$/, "/999/$1"), `${path}/../x`])
       expect(await refusal("inbox.answer", { conversation: conversation.id, text: "", seen, files: [other] })).toBe(
@@ -272,6 +311,20 @@ describe("who is on duty", () => {
     await goes(false, bia);
     expect(await told()).toEqual([]);
     expect(await a.call("duty.who")).toEqual({ people: [] });
+  });
+
+  test("is told again of what waits after the app was away, though the platform had taken their notice", async () => {
+    const bia = await colleague("Bia");
+    await goes(true, bia);
+    await hears(meta.message("Hi"));
+    expect(await told()).toHaveLength(1);
+    for (const act of ["archive", "restore"] as const) {
+      await changeAppState(a.deps as never, a.asking, act);
+      await later(MINUTE);
+    }
+    expect(await told()).toEqual([]);
+    await schedules(2 * 60 * MINUTE);
+    expect(await told()).toEqual([{ userId: bia, title: WAITS }]);
   });
 
   test("ends for somebody the app is no longer open to", async () => {

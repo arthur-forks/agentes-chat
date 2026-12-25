@@ -1,10 +1,11 @@
 /** What the team does with the conversations: the tools behind the page, which agents may be given too. */
 import { AppError, type Ctx, mutation, query, shownFile, z } from "@agenteschat/app";
+import { addedTo, folderOf } from "./added";
 import { tellDuty } from "./duty";
 import { startFetching } from "./fetching";
 import { CAPTION_CHARS, FILES, MOST, TEXT_CHARS, WINDOW } from "./limits";
-import { goesAs, KINDS, type Kind, MOST_MB, WORDS } from "./media";
-import { folderOf, start, tellWriters } from "./outgoing";
+import { KINDS, type Kind, MOST_MB, WORDS } from "./media";
+import { start, tellWriters } from "./outgoing";
 import { IS_LOST, WAITS } from "./waiting";
 
 const Id = z.string().regex(/^\d{1,18}$/);
@@ -136,20 +137,6 @@ async function put(ctx: Ctx, { conversation, parts, seen, attempt, again }: Answ
   await tellWriters(ctx, "m.conversation = $1", conversation).catch(left);
   await tellDuty(ctx).catch(left);
   return { id: first.id };
-}
-
-/** The files a person added to an answer to this conversation. No other of the app's goes out by its path. */
-async function addedTo(ctx: Ctx, conversation: string, paths: string[]) {
-  const isIts = (path: string) => {
-    const [, day = "", name = ""] = /^out\/(\d{4}-\d\d-\d\d)\/\d+\/([^/]+)$/.exec(path) ?? [];
-    return day !== "" && !/^\.+$/.test(name) && path === `out/${day}/${conversation}/${name}`;
-  };
-  return Promise.all(
-    paths.map(async (path) => {
-      const its = isIts(path) ? await ctx.files.stat(path) : null;
-      return its && { path, name: its.name, kind: goesAs({ type: its.type.split(";")[0] ?? "", size: its.size }) };
-    }),
-  );
 }
 
 /** What somebody wrote and added, as the messages it takes: WhatsApp has one file in each. */
@@ -288,7 +275,7 @@ export const inbox = {
       const shown = paths.length > 0 ? await ctx.files.show(paths) : [];
       const messages = kept.map(({ weight: _, kind, called: name, path, missing, ...message }) => {
         const keptFile = path === null ? null : (shown[paths.indexOf(path)] ?? null);
-        const problem = path !== null && !keptFile ? "It was deleted from this app's files." : missing;
+        const problem = path !== null && !keptFile ? "It was deleted from this app's files" : missing;
         const again = message.incoming && path === null && missing !== null;
         return { ...message, file: kind && { kind, name, kept: keptFile, problem, again } };
       });

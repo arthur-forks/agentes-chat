@@ -60,7 +60,7 @@ export function standInForMeta() {
   const nextFile: Extract<Next, object>[] = [];
   const uploads = new Map<string, Uploaded>();
   /** What people sent, by Meta's id of it, and each address that was given for one with whether it still works. */
-  const sent = new Map<string, { type: string; body: () => BodyInit }>();
+  const sent = new Map<string, { type: string; body: Uint8Array; size: number }>();
   const addresses = new Map<string, { id: string; works: boolean }>();
   /** How many of the next addresses end before anybody opens them. */
   const ends = { next: 0 };
@@ -92,7 +92,7 @@ export function standInForMeta() {
         const address = addresses.get(searchParams.get("mid") ?? "");
         const file = address?.works && sent.get(address.id);
         return file
-          ? new Response(file.body(), { headers: { "content-type": file.type } })
+          ? new Response(file.body as never, { headers: { "content-type": file.type, "x-size": String(file.size) } })
           : new Response(null, { status: 404 });
       }
       const its = sent.get(pathname.slice("/v27.0/".length));
@@ -165,7 +165,12 @@ export function standInForMeta() {
         ...{ hostname: "127.0.0.1", port: service.port, method, path, agent: false },
         headers: { host: hostname, ...(headers as object) },
       } as never,
-      onAnswer,
+      (answer) => {
+        // Bun's own server writes the length it sends, whatever a service would say.
+        const { "x-size": size } = answer.headers;
+        if (size) answer.headers["content-length"] = String(size);
+        onAnswer(answer);
+      },
     )) as unknown as typeof httpsRequest;
   const outside: Outside = { request, resolve: async () => [{ address: "93.184.216.34", family: 4 }] };
 
@@ -195,23 +200,19 @@ export function standInForMeta() {
         ],
       };
     },
-    /** A message with a file of a person's, which Meta hands over to whoever asks by its id. */
+    /** A message with a file of a person's, which Meta hands over to whoever asks by its id. `size`: what it says it has. */
     file(
       kind: "image" | "video" | "audio" | "document" | "sticker",
       {
         type,
         body,
+        size = body.length,
         ...its
-      }: { type: string; body: Uint8Array | (() => BodyInit); caption?: string; filename?: string },
-      from?: Person,
+      }: { type: string; body: Uint8Array; size?: number; caption?: string; filename?: string },
     ) {
       const id = String(900_000 + ++ids);
-      sent.set(id, {
-        type: type.split(";")[0] as string,
-        body: typeof body === "function" ? body : () => new Blob([body as never]),
-      });
+      sent.set(id, { type: type.split(";")[0] as string, body, size });
       return this.message("", {
-        ...(from && { from }),
         type: kind,
         text: undefined,
         [kind]: { id, mime_type: type, ...its },
