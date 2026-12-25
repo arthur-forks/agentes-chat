@@ -13,12 +13,13 @@ import { type Browser, browser, createTestServer, seedOrg, signUp, type TestServ
 
 const SKILL = "---\nname: how-to\ndescription: When an order is asked about\n---\nLook at the orders first.\n";
 const appOf = (more = "") => `
-import { account, defineApp, durable, generated, hmac, listener, mutation, need, oauth2, query, schedule, secret, secrets, webhook, z } from "@agenteschat/app";
+import { account, defineApp, durable, generated, held, hmac, listener, mutation, need, oauth2, query, schedule, secret, secrets, webhook, z } from "@agenteschat/app";
 const none = z.object({});
 export default defineApp({
   name: "Shop", description: "Keeps the orders", language: "en", ${more}
   accounts: {
     till: account({ scope: "app", hosts: ["api.example.com"], auth: secrets({ key: secret({ label: "Key" }) }) }),
+    phones: account({ scope: "app", many: true, hosts: ["api.example.com"], auth: held(), reconnectAt: "/phones", onChange: async () => {} }),
     mine: account({ scope: "person", hosts: ["api.example.com"], auth: secrets({ key: secret({ label: "Key" }) }) }),
     drive: account({ scope: "app", hosts: ["files.example.com"], auth: oauth2({
       authorizationUrl: "https://login.example.com/authorize", tokenUrl: "https://login.example.com/token", scopes: ["read"] }) }),
@@ -89,6 +90,7 @@ const TABLE: Record<string, Row> = {
   [`GET ${APP}/page/files/{ref}/picture`]: READ,
   [`GET ${APP}/page/files/{ref}/length`]: READ,
   [`GET ${APP}/accounts`]: READ,
+  [`GET ${APP}/accounts/{account}/keys`]: { opens: [{ at: { account: "phones" } }] },
   [`GET ${APP}/access`]: READ,
   [`GET ${APP}/activity`]: READ,
   [`GET ${APP}/audit`]: READ,
@@ -155,6 +157,10 @@ const TABLE: Record<string, Row> = {
   [`POST ${APP}/lending/answered`]: { opens: [{ json: { accounts: ["mine"] } }] },
   [`DELETE ${APP}/accounts/{account}/own`]: { opens: [{ at: { account: "mine" } }] },
   [`DELETE ${APP}/accounts/{account}`]: { opens: [{}] },
+  [`POST ${APP}/accounts/{account}/changes`]: {
+    waits: [{ json: { act: "retry" }, at: { account: "phones" } }],
+    opens: [{ json: { act: "discard" }, at: { account: "phones" } }],
+  },
   [`DELETE ${ORG}/workspace-app-sign-in-clients/{id}`]: { opens: [{ at: { id: "client" } }] },
   // What it may reach, and who may use it.
   [`PUT ${ORG}/artifacts/{artifactId}/workspace-apps`]: {
@@ -254,6 +260,7 @@ async function seed(databases: AppDatabases) {
     two: "2",
     drive: "drive",
     mine: "mine",
+    phones: "phones",
     adds: "add",
   });
   const deps = {
