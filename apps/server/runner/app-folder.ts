@@ -214,13 +214,11 @@ async function write(
     await rm(abs);
     // The folders it leaves empty go with it.
     for (let up = path.dirname(abs); up !== root; up = path.dirname(up)) {
-      if (
-        !(await rmdir(up).then(
-          () => true,
-          () => false,
-        ))
-      )
-        break;
+      const isGone = await rmdir(up).then(
+        () => true,
+        () => false,
+      );
+      if (!isGone) break;
     }
   }
   for (const { path: rel, over, abs, data } of come) {

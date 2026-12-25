@@ -7,7 +7,7 @@ import { readdirSync, renameSync, rmSync } from "node:fs";
 import path from "node:path";
 import { APP_FOLDER_PROTOCOL } from "@agenteschat/adapters/machine-protocol";
 import { eq, schema } from "@agenteschat/db";
-import { MachineRequestError } from "@agenteschat/engine";
+import { MachineRequestError, setAppHold } from "@agenteschat/engine";
 import { APP } from "../../../../packages/adapters/test/app-build-contract";
 import { codeOf, EXTRA, everything, onComputer, put, read } from "./app-folder-harness";
 
@@ -186,6 +186,45 @@ test("where there is no folder to have, it says so and what to do", async () => 
   expect(await it.listed(chat)).not.toContain("fetch_app");
   expect(await it.listed(chat)).toContain("change_app");
   expect((await it.call(ctx, "read_app", { app })).isError).toBeFalsy();
+});
+
+test("nothing of an app the operator holds comes to a computer or from it, nor for an agent that may not build", async () => {
+  const { app, folder, submit, fetch } = await it.fetched();
+  put(folder, "source/lib/extra.ts", EXTRA);
+  const [{ id } = { id: "" }] = await it.f.db
+    .select()
+    .from(schema.workspaceApps)
+    .where(eq(schema.workspaceApps.handle, app));
+  const deps = { db: it.f.db };
+  const hold = (held: boolean) => setAppHold(deps, it.f.org.id, id, { held, reason: null, notice: "silent" });
+  await hold(true);
+  expect([codeOf(await fetch({ set_aside: true })), codeOf(await submit())]).toEqual(
+    Array(2).fill("workspace_app.held"),
+  );
+  await hold(false);
+  await it.f.db.delete(schema.agentScopes).where(eq(schema.agentScopes.scope, "apps:build"));
+  expect((await submit()).isError).toBe(true);
+  expect(await it.versions()).toEqual([1]);
+  expect(read(folder, "source/lib/extra.ts")).toBe(EXTRA);
+});
+
+test("a fetch that is cut off leaves nothing to submit by mistake, and is made again", async () => {
+  const { ctx, app, folder, submit, fetch } = await it.fetched();
+  await it.change(ctx, app, { "lib/extra.ts": EXTRA, "lib/other.ts": EXTRA }, 1);
+  await fetch();
+  // An older Version's files come in, and the computer goes away before it is done.
+  let writes = 0;
+  it.runner.before = (request) => {
+    if (request.op === "app.folder" && request.action === "write" && ++writes > 2)
+      throw new MachineRequestError("offline" as never, "The computer went away");
+  };
+  expect(codeOf(await fetch({ version: 1 }))).toBe("workspace_app.no_computer");
+  it.runner.before = undefined;
+  expect(Object.keys(everything(folder))).not.toContain("source/lib/extra.ts");
+  expect(codeOf(await submit())).toBe("workspace_app.half_fetched");
+  expect(codeOf(await fetch())).toBe("done");
+  expect(read(folder, "source/lib/extra.ts")).toBe(EXTRA);
+  expect(codeOf(await submit())).toBe("workspace_app.no_changes");
 });
 
 test("a Version kept though the computer went away is told so, and the folder catches up", async () => {

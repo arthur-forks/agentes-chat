@@ -37,6 +37,8 @@ const markerShape = z.object({
   handle: z.string(),
   version: z.number().int().positive().nullable(),
   reference: z.record(z.string(), z.string()),
+  /** The Version whose source is being put in: until that is done, the folder has some of each. */
+  towards: z.number().int().positive().nullable().optional(),
 });
 /** The most names one line of an answer has. */
 const NAMED = 20;
@@ -53,13 +55,13 @@ const folderName = ({ id, handle }: WorkspaceApp) => `${handle}-${id.replaceAll(
 
 /** The computer the agent's own file tools work on in this turn, asked for one app's folder. */
 export async function appFolder(
-  hub: MachineCaller | undefined,
+  hub: MachineCaller,
   ctx: ToolContext,
   app: WorkspaceApp,
   signal = ctx.signal,
 ): Promise<Ask> {
   const machineId = ctx.bridge?.machineId;
-  if (!hub || !machineId) throw new UnavailableError("There is no computer here to have the files on", NO_COMPUTER);
+  if (!machineId) throw new UnavailableError("There is no computer here to have the files on", NO_COMPUTER);
   const agent = await getAgentCached(ctx.db, ctx.orgId, ctx.agentId);
   const turn = { orgId: ctx.orgId, runId: ctx.runId, machineId, computer: true };
   if ((await turnLock(ctx.db, agent, turn)) === "chat")
@@ -81,6 +83,12 @@ function inWords(error: unknown): never {
   throw new UnavailableError(error.message, NO_COMPUTER);
 }
 
+interface Made {
+  version: AppVersion | null;
+  reference: Record<string, string>;
+  /** Another Version was coming in, and didn't come whole. */
+  towards?: AppVersion | null;
+}
 /** The folder as it stands. */
 interface Look {
   path: string;
@@ -89,7 +97,7 @@ interface Look {
   files: Map<string, AppFolderFile>;
   others: AppFolderOther[];
   /** What the folder was made from. Null: nothing in it says so, or what does isn't this app's. */
-  made: { version: AppVersion | null; reference: Record<string, string> } | null;
+  made: Made | null;
 }
 async function lookAt({ db }: ReadDeps, app: WorkspaceApp, ask: Ask): Promise<Look> {
   const { path, exists = false, files = [], others = [], full = false } = await ask({ action: "list" });
@@ -98,9 +106,16 @@ async function lookAt({ db }: ReadDeps, app: WorkspaceApp, ask: Ask): Promise<Lo
   const { read } = await ask({ action: "read", paths: [MARKER] });
   const marker = markerShape.safeParse(parsed(read?.[0]?.base64));
   if (!marker.success || marker.data.app !== app.id) return look;
-  const { version: number, reference } = marker.data;
-  const version = number === null ? null : await appVersion(db, app, number);
-  return number !== null && !version ? look : { ...look, made: { version, reference } };
+  const { version, reference, towards } = marker.data;
+  // A Version it names that the app doesn't have is no word of ours.
+  const [from, to] = await Promise.all(
+    [version, towards].map(async (number) => (number == null ? null : ((await appVersion(db, app, number)) ?? "none"))),
+  );
+  if (from === "none" || to === "none") return look;
+  return {
+    ...look,
+    made: { version: from ?? null, reference, ...(towards === undefined ? {} : { towards: to ?? null }) },
+  };
 }
 function parsed(base64 = ""): unknown {
   try {
@@ -121,17 +136,17 @@ const sourceOf = ({ files }: Look) =>
     .sort((a, b) => (a.path < b.path ? -1 : 1));
 const oddInSource = ({ others }: Look) => others.filter(({ path }) => path === EDITED || path.startsWith(SOURCE));
 
-/** What of the source is neither as it was nor as it is to be: somebody's own. */
-function edited(look: Look, was: Hashes, willBe: Hashes): string[] {
+/** What of the source is as none of these had it: somebody's own. */
+function edited(look: Look, ...those: Hashes[]): string[] {
   const now = new Map(sourceOf(look).map(({ path, sha256 }) => [path, sha256 ?? "larger than any file of a source"]));
-  const all = new Set([...now.keys(), ...(look.made ? was.keys() : [])]);
-  const own = [...all].filter((path) => now.get(path) !== was.get(path) && now.get(path) !== willBe.get(path));
+  const all = new Set([...now.keys(), ...(look.made ? those.flatMap((one) => [...one.keys()]) : [])]);
+  const own = [...all].filter((path) => those.every((one) => now.get(path) !== one.get(path)));
   return [...own, ...oddInSource(look).map(({ path }) => path.slice(SOURCE.length))].sort();
 }
 
 /**
  * Lays a Version in the folder: its source, and beside it what an editor needs. What is there already stays, and what was
- * changed since `look` too, which is answered. The marker comes last, so that a folder cut off halfway is still what it was.
+ * changed since `look` too, which is answered. The marker comes last, and says meanwhile that the folder is neither yet.
  * `source`: null leaves the source as it is.
  */
 async function lay(
@@ -162,28 +177,34 @@ async function lay(
   }
 
   const kept: string[] = [];
-  const write = async (
-    request: { path: string; data: Uint8Array }[],
-    remove: { path: string; over: string }[] = [],
-  ): Promise<void> => {
+  const write = async (put: { path: string; data: Uint8Array }[], remove: string[] = []): Promise<void> => {
     const { kept: left = [] } = await ask({
-      ...{ action: "write", remove },
-      files: request.map(({ path, data }) => ({
+      ...{ action: "write", remove: remove.map((path) => ({ path, over: over(path) ?? "" })) },
+      files: put.map(({ path, data }) => ({
         ...{ path, base64: Buffer.from(data).toString("base64"), over: over(path) },
       })),
     });
     kept.push(...left);
   };
-  if (gone.length > 0)
-    await write(
-      [],
-      gone.map((path) => ({ path, over: over(path) ?? "" })),
-    );
+  let marked = over(MARKER);
+  const mark = async (says: Omit<z.infer<typeof markerShape>, "app" | "handle">) => {
+    const text = Buffer.from(`${JSON.stringify({ app: app.id, handle: app.handle, ...says }, null, 2)}\n`);
+    if (marked === digest(text)) return;
+    const file = { path: MARKER, base64: text.toString("base64"), over: marked };
+    kept.push(...((await ask({ action: "write", remove: [], files: [file] })).kept ?? []));
+    marked = digest(text);
+  };
+  const changesSource = [...files.map(({ path }) => path), ...gone].some((path) => path.startsWith(SOURCE));
+  if (look.made && changesSource)
+    await mark({
+      version: look.made.version?.number ?? null,
+      reference: look.made.reference,
+      towards: version?.number ?? null,
+    });
+  if (gone.length > 0) await write([], gone);
   for (const batch of inBatches(files, ({ data }) => data.byteLength)) await write(batch);
   if (kept.length > 0 && !always) return kept;
-  const marker = { app: app.id, handle: app.handle, version: version?.number ?? null, reference: hashes };
-  const text = Buffer.from(`${JSON.stringify(marker, null, 2)}\n`);
-  if (!isThere(MARKER, digest(text))) await write([{ path: MARKER, data: text }]);
+  await mark({ version: version?.number ?? null, reference: hashes });
   return kept;
 }
 
@@ -221,11 +242,13 @@ export async function fetchApp(
 ): Promise<FetchedApp> {
   let look = await lookAt(deps, app, ask);
   const willBe = await hashesOf(deps, version);
-  const edits = edited(look, await hashesOf(deps, look.made?.version ?? null), willBe);
+  const { made } = look;
+  const were = made ? [made.version, ...(made.towards === undefined ? [] : [made.towards])] : [];
+  const edits = edited(look, willBe, ...(await Promise.all(were.map((one) => hashesOf(deps, one)))));
   // It holds more than can be told, so something of somebody's may be among it.
   const isUnclear = look.full || (look.exists && !look.made && edits.length > 0);
   let aside: string | null = null;
-  const isSame = look.made !== null && look.made.version?.id === version?.id;
+  const isSame = made !== null && made.towards === undefined && made.version?.id === version?.id;
   if (setAside && look.exists) {
     aside = (await ask({ action: "aside" })).path;
     look = { ...look, exists: false, full: false, files: new Map(), others: [], made: null };
@@ -286,6 +309,11 @@ export async function readFolder(
     throw new ConflictError(
       `${look.path}/${MARKER} doesn't say what the folder was made from, so nothing can be submitted from it. Call fetch_app with set_aside: the folder gets another name, with everything in it, and you make the changes again in the new one.`,
       "workspace_app.no_folder",
+    );
+  if (look.made.towards !== undefined)
+    throw new ConflictError(
+      `The last fetch_app of ${look.path} didn't end, so what is in it is part of one Version and part of another. Nothing was submitted: call fetch_app again.`,
+      "workspace_app.half_fetched",
     );
   const { version } = look.made;
   const newest = await appVersion(deps.db, app);

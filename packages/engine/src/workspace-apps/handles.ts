@@ -9,10 +9,10 @@ import { CONNECTOR_CATALOG } from "../connectors/catalog";
 /** The first word of each of our own tools' names. A test holds the list to the tools there are. */
 const OWN_TOOL_WORDS = new Set(
   `add agentes answer apps ask browser cancel change coding command comment commit complete computer create delete
-  desktop edit expand explain export find follow forget generate get git gitserver hand ignore image import invite join
+  desktop edit expand explain export fetch find follow forget generate get git gitserver hand ignore image import invite join
   keep leave link list load look machine mail mcp mission move notebook offer open organize pass permission personal pg
   phone post prepare product propose publish query react read record refresh release remember report request restore resume
-  review run save say schedule search send set share show start steer stop suggest task team tell test undo update upload use
+  review run save say schedule search send set share show start steer stop submit suggest task team tell test undo update upload use
   vault wait watch web why widget wiki withdraw work workspace write`.split(/\s+/),
 );
 

@@ -124,14 +124,13 @@ export function folderTools({ guarded, asker, submitted, at, appRef, hub }: Besi
         const userId = await asker(ctx);
         const app = await editableApp(ctx.db, { orgId: ctx.orgId, userId, handle: str(input.app) });
         const deps = at(ctx);
-        let sent: FolderSource | null = null;
-        let version: AppVersion | null = null;
+        const done: { sent?: FolderSource; version?: AppVersion } = {};
         const output = await submitted(ctx, {
           ...{ app, userId },
           build: async (limits) => {
             const folder = await readFolder(deps, app, await appFolder(hub, ctx, app, limits.signal));
             if ("problems" in folder) return { ok: false, problems: folder.problems };
-            sent = folder;
+            done.sent = folder;
             const answer = await submitAppVersion(deps, {
               ...{ orgId: app.orgId, appId: app.id, base: folder.base, files: folder.files },
               message: str(input.message).trim(),
@@ -139,36 +138,29 @@ export function folderTools({ guarded, asker, submitted, at, appRef, hub }: Besi
               by: { userId, agentId: ctx.agentId },
               ...limits,
             });
-            if (answer.ok) version = answer.version;
+            if (answer.ok) done.version = answer.version;
             return answer;
           },
         });
-        const more = await toldOfFolder({ sent, version, output });
-        return { ...output, content: output.content + more };
-
-        async function toldOfFolder(now: {
-          sent: FolderSource | null;
-          version: AppVersion | null;
-          output: ToolOutput;
-        }): Promise<string> {
-          const code = now.output.data?.code;
-          if (code === "workspace_app.stale_base")
-            return " Your files are as you left them. fetch_app with set_aside gives the folder another name, with everything in it, and puts the newest Version in its place: make your changes again there.";
-          if (!now.sent) return "";
-          const { look, changes } = now.sent;
-          const beside = notSubmitted(look);
-          if (!now.version) return `\n\nThe files are in ${look.path}/${EDITED}, as you left them.${beside}`;
-          const signals = [ctx.signal, AbortSignal.timeout(SETTLE_MS)].filter((one) => one != null);
-          const kept = now.version;
-          // The Version is kept whatever becomes of the folder: a computer that went away meanwhile undoes no build.
-          const settled = await appFolder(hub, ctx, app, AbortSignal.any(signals))
-            .then((ask) => settleFolder(deps, app, ask, { look, version: kept }))
-            .then(
-              () => `${look.path} is Version ${kept.number} from now on: go on in it.`,
-              () => `${look.path} couldn't be brought up to it: call fetch_app before the next change.`,
-            );
-          return `\nSubmitted: ${submittedText(changes)}. ${settled}${beside}`;
-        }
+        const also = (more: string) => ({ ...output, content: output.content + more });
+        if (output.data?.code === "workspace_app.stale_base")
+          return also(
+            " Your files are as you left them. fetch_app with set_aside gives the folder another name, with everything in it, and puts the newest Version in its place: make your changes again there.",
+          );
+        const { sent, version } = done;
+        if (!sent) return output;
+        const { look, changes } = sent;
+        const beside = notSubmitted(look);
+        if (!version) return also(`\n\nThe files are in ${look.path}/${EDITED}, as you left them.${beside}`);
+        const signals = [ctx.signal, AbortSignal.timeout(SETTLE_MS)].filter((one) => one != null);
+        // The Version is kept whatever becomes of the folder: a computer that went away meanwhile undoes no build.
+        const settled = await appFolder(hub, ctx, app, AbortSignal.any(signals))
+          .then((ask) => settleFolder(deps, app, ask, { look, version }))
+          .then(
+            () => `${look.path} is Version ${version.number} from now on: go on in it.`,
+            () => `${look.path} couldn't be brought up to it: call fetch_app before the next change.`,
+          );
+        return also(`\nSubmitted: ${submittedText(changes)}. ${settled}${beside}`);
       }),
     },
   ];
