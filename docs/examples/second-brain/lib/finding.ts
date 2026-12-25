@@ -59,7 +59,8 @@ export async function find(ctx: Ctx, asker: { id: string; reads: Channel[] }, qu
   for (const { need, kind, id, title, text } of shelved) {
     if (passages.filter(({ page, file }) => page ?? file).length === SHELVED_FOUND) break;
     if (kind === "file") {
-      if (await ctx.workspace.canSee(asker.id, { file: id })) passages.push({ ...NONE, need, file: id, title, body: text });
+      if (await ctx.workspace.canSee(asker.id, { file: id }))
+        passages.push({ ...NONE, need, file: id, title, body: text });
       continue;
     }
     const page = (await ctx.workspace.canSee(asker.id, { page: id })) && (await ctx.needs.handbook.read(id));

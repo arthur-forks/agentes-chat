@@ -18,14 +18,22 @@ const Drafted = z.object({
     .string()
     .trim()
     .max(300)
-    .describe("What whoever sends it has to check or decide first, in one or two sentences. Empty where there is nothing"),
+    .describe(
+      "What whoever sends it has to check or decide first, in one or two sentences. Empty where there is nothing",
+    ),
 });
 
 /** So that no line of theirs reads as another message, or as the end of what they wrote. */
 const quoted = (text: string) => text.replace(/\s*\n\s*/g, "\n    ");
 
 async function handOver(ctx: Ctx, draft: string) {
-  const { rows } = await ctx.sql.exec<{ incoming: boolean; body: string; at: string; kind: Kind | null; by: string | null }>(
+  const { rows } = await ctx.sql.exec<{
+    incoming: boolean;
+    body: string;
+    at: string;
+    kind: Kind | null;
+    by: string | null;
+  }>(
     `select incoming, body, at, kind, by from (
       select m.id, m.incoming, m.body, m.at, f.kind, m.by_name as by,
         sum(length(m.body) + 60) over (order by m.at desc, m.id desc) as so_far

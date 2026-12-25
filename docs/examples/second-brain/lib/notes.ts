@@ -12,7 +12,8 @@ export const notes = {
   list: query(
     {
       title: "List notes",
-      description: "What was decided, promised and found out in the team's channels, one line for each note, the newest first",
+      description:
+        "What was decided, promised and found out in the team's channels, one line for each note, the newest first",
       input: z.object({
         words: z.string().max(200).default("").describe("Only the notes with these words"),
         limit: z.number().int().min(1).max(200).default(50),
@@ -85,7 +86,11 @@ export const notes = {
           z.object({
             place: z.string(),
             stands: z.enum(["open", "not_theirs", "private", "gone", "taken_back"]),
-            waiting: z.number().int().nullable().describe("Messages the next night will read. Null: not for you to know"),
+            waiting: z
+              .number()
+              .int()
+              .nullable()
+              .describe("Messages the next night will read. Null: not for you to know"),
             night: z.object({ at: z.string(), notes: z.number().int(), problem: z.string().nullable() }).nullable(),
           }),
         ),

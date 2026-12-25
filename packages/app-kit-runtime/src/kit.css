@@ -38,6 +38,10 @@ body {
 .app-card {
   min-width: 0;
 }
+/* Its title stands beside an icon, where a word too long for the card would run past its edge. */
+.app-card .ac-card__heading {
+  overflow-wrap: anywhere;
+}
 .app-grid {
   --cell: 260px;
   display: grid;

@@ -379,7 +379,13 @@ function FromAgent({
       {problem}
       <Alert
         tone={isReady && !drafted.note && !drafted.old ? "neutral" : "warn"}
-        title={isReady ? (isIn ? "An agent drafted this. Read it before you send it." : "An agent's draft is ready") : "No draft came"}
+        title={
+          isReady
+            ? isIn
+              ? "An agent drafted this. Read it before you send it."
+              : "An agent's draft is ready"
+            : "No draft came"
+        }
         actions={
           <>
             <Button size="sm" call={drop} onPress={letGo}>

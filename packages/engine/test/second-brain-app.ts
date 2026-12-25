@@ -35,7 +35,9 @@ export const read = (request: ModelRequest) => JSON.stringify(request.messages);
 /** The number a brief gave to what holds these words. */
 export function nthOf(request: ModelRequest, words: string): number {
   const text = request.messages
-    .flatMap(({ content }) => (typeof content === "string" ? [content] : content.map((part) => ("text" in part ? part.text : ""))))
+    .flatMap(({ content }) =>
+      typeof content === "string" ? [content] : content.map((part) => ("text" in part ? part.text : "")),
+    )
     .join("\n");
   const before = text.slice(0, text.indexOf(words));
   const nth = [...before.matchAll(/^\[(\d+)\] /gm)].at(-1)?.[1];
@@ -80,7 +82,8 @@ export async function brainApp(sandbox: ReturnType<typeof executionsSandbox>, fi
   const settle = async () => {
     for (let i = 0; i < 80; i++) {
       await Promise.all([messages.tick(), executions.tick()]);
-      if ((await drainOutbox(f.db, jobs, { now: new Date(Math.max(a.now().getTime(), Date.now() + 1000)) })) === 0) return;
+      if ((await drainOutbox(f.db, jobs, { now: new Date(Math.max(a.now().getTime(), Date.now() + 1000)) })) === 0)
+        return;
     }
     throw new Error("it never came to rest");
   };
@@ -124,7 +127,9 @@ export async function brainApp(sandbox: ReturnType<typeof executionsSandbox>, fi
     },
     /** As if all that the app holds had come that many days ago. Its database has the real clock. */
     async older(days: number) {
-      const found = await f.pglite?.query<{ of: string }>("select nspname as of from pg_namespace where nspname ~ '^app_'");
+      const found = await f.pglite?.query<{ of: string }>(
+        "select nspname as of from pg_namespace where nspname ~ '^app_'",
+      );
       const of = found?.rows[0]?.of;
       for (const table of ["messages", "questions"])
         await f.pglite?.exec(`update ${of}.${table} set at = at - interval '${days} days'`);

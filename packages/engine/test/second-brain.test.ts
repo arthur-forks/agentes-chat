@@ -48,7 +48,11 @@ const about = (...words: string[]) =>
     if (text.includes("Answer a question"))
       return handIn({ answer: `It says ${held.join(" and ")}`, sources: held.map((word) => nthOf(request, word)) });
     return handIn({
-      notes: held.map((word) => ({ title: `About ${word}`, text: `${word} was said.`, sources: [nthOf(request, word)] })),
+      notes: held.map((word) => ({
+        title: `About ${word}`,
+        text: `${word} was said.`,
+        sources: [nthOf(request, word)],
+      })),
     });
   });
 /** The agent answers this once that has happened. */
@@ -205,7 +209,10 @@ test("a page of the wiki answers too, until it is changed, limited or deleted", 
   const asked = await b.ask("How much is the rent?", b.caio);
   const answer = await b.answer(asked, b.caio);
   expect(answer).toMatchObject({ state: "answered", sources: [{ place: "Wiki", page: id, title: "Rent" }] });
-  await b.a.f.db.update(schema.wikiPages).set({ body: "The rent changed.", version: 2 }).where(eq(schema.wikiPages.id, id));
+  await b.a.f.db
+    .update(schema.wikiPages)
+    .set({ body: "The rent changed.", version: 2 })
+    .where(eq(schema.wikiPages.id, id));
   await b.later(5 * MINUTE);
   expect(await b.answer(asked, b.caio)).toMatchObject({ state: "changed", answer: null });
   expect(await b.holds("4100")).toEqual([]);
@@ -252,7 +259,9 @@ test("what a person finds in what they see is shown to them alone, and kept nowh
   expect(await b.refusal("questions.yours", { words: "rent" }, b.bia)).toBe("not_lent");
   await b.lend(b.bia);
   await b.lend(b.caio);
-  expect((await b.call("questions.yours", { words: "rent" }, b.bia)).found).toMatchObject([{ id, channel: "bia-only" }]);
+  expect((await b.call("questions.yours", { words: "rent" }, b.bia)).found).toMatchObject([
+    { id, channel: "bia-only" },
+  ]);
   expect((await b.call("questions.yours", { words: "rent" }, b.caio)).found).toEqual([]);
   expect(await b.holds("4100")).toEqual([]);
 });

@@ -71,7 +71,9 @@ function Channel({ its: { place, stands, waiting, night } }: { its: Place }) {
         {night && (
           <span>{`Last written ${when(night.at)}: ${night.notes === 1 ? "1 note" : `${number(night.notes)} notes`}.`}</span>
         )}
-        {night?.problem && <Alert tone="warn">{`${night.problem} What wasn't written up waits for the next night.`}</Alert>}
+        {night?.problem && (
+          <Alert tone="warn">{`${night.problem} What wasn't written up waits for the next night.`}</Alert>
+        )}
       </Stack>
     </Card>
   );

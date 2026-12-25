@@ -9,7 +9,12 @@ export const Notes = z.object({
     .array(
       z.object({
         title: z.string().trim().min(1).max(120).describe("What it is about, as a line of a list"),
-        text: z.string().trim().min(1).max(2_000).describe("What somebody who wasn't there has to know, in plain sentences"),
+        text: z
+          .string()
+          .trim()
+          .min(1)
+          .max(2_000)
+          .describe("What somebody who wasn't there has to know, in plain sentences"),
         sources: z.array(z.number().int()).min(1).max(40).describe("The numbers of the messages it rests on"),
       }),
     )
@@ -17,8 +22,15 @@ export const Notes = z.object({
 });
 
 export const Answer = z.object({
-  answer: z.string().trim().max(4_000).describe("The answer, in the question's language. Empty where the passages don't hold it"),
-  sources: z.array(z.number().int()).max(40).describe("The numbers of the passages it rests on. None where there is no answer"),
+  answer: z
+    .string()
+    .trim()
+    .max(4_000)
+    .describe("The answer, in the question's language. Empty where the passages don't hold it"),
+  sources: z
+    .array(z.number().int())
+    .max(40)
+    .describe("The numbers of the passages it rests on. None where there is no answer"),
 });
 
 /** Why there is no answer, for people. Null: there is one. */

@@ -242,7 +242,9 @@ export const inbox = {
         earlier: z.boolean(),
         seen: Id.describe("What to give when you answer it or let it be: how far you have read"),
         addTo: z.string().nullable().describe("Where a person's files for an answer go. Null for an agent"),
-        draft: Draft.nullable().describe("What an agent drafted for whoever reads this. A person sends it, or lets it go"),
+        draft: Draft.nullable().describe(
+          "What an agent drafted for whoever reads this. A person sends it, or lets it go",
+        ),
       }),
     },
     async (ctx, { conversation, before }) => {

@@ -64,12 +64,7 @@ export function NotesPlace() {
     </Page>
   );
   return (
-    <ListAndPage
-      to="/notes"
-      title="Notes"
-      list={list}
-      empty={<Empty icon="book" title="Choose a note to read it" />}
-    >
+    <ListAndPage to="/notes" title="Notes" list={list} empty={<Empty icon="book" title="Choose a note to read it" />}>
       {id && <Note key={id} id={id} />}
     </ListAndPage>
   );

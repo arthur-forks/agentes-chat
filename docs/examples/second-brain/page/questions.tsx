@@ -48,12 +48,7 @@ export function QuestionsPlace() {
   const list = (
     <Page title="Second brain">
       <Tabs />
-      <Form
-        submit="Ask"
-        call={ask}
-        disabled={question.trim().length < 3}
-        onSubmit={() => void send().catch(() => {})}
-      >
+      <Form submit="Ask" call={ask} disabled={question.trim().length < 3} onSubmit={() => void send().catch(() => {})}>
         <Field
           label="Your question"
           hint="It is answered from the notes, channels, files and wiki pages you can read yourself. Only you see the question and its answer here."
@@ -123,12 +118,12 @@ function Question({ id }: { id: string }) {
       {drop.error && <Alert tone="danger">{drop.error.message}</Alert>}
       <WatchView watch={read} isEmpty={() => false} skeleton={<Skeleton count={5} />}>
         {(data) => (
-          <Stack gap={6}>
+          <>
             <Section title="You asked">
               <Words>{data.question}</Words>
             </Section>
             <Answer id={id} read={data} />
-          </Stack>
+          </>
         )}
       </WatchView>
       {its && <Yours words={its} />}
@@ -157,7 +152,10 @@ function Answer({ id, read: { question, state, answer, problem, sources } }: { i
   const [title, why] = {
     nothing: ["Nothing here answers this", "Other words may find it. Below is what comes closest."],
     failed: ["No answer came", problem ?? "The agent gave none."],
-    changed: ["Something this answer was made of has changed", "So the answer was deleted. Ask again for one of what is there now."],
+    changed: [
+      "Something this answer was made of has changed",
+      "So the answer was deleted. Ask again for one of what is there now.",
+    ],
     closed: ["You can no longer read something this answer was made of", "Ask again for one of what you can read now."],
   }[state as "nothing" | "failed" | "changed" | "closed"];
   return (
@@ -193,7 +191,12 @@ function AskAgain({ id, question }: { id: string; question: string }) {
 function Closest({ words }: { words: string }) {
   const found = useWatch("questions.find", { words });
   return (
-    <WatchView watch={found} isEmpty={({ found }) => found.length === 0} empty={null} skeleton={<Skeleton kind="list" />}>
+    <WatchView
+      watch={found}
+      isEmpty={({ found }) => found.length === 0}
+      empty={null}
+      skeleton={<Skeleton kind="list" />}
+    >
       {({ found }) => (
         <Section title="What comes closest">
           <Sources label="What comes closest" sources={found} />

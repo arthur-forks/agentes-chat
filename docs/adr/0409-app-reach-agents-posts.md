@@ -818,3 +818,27 @@ These are recommendations, still to be confirmed.
 - **At most 60 of these changes a minute and 2,000 things made a day**, counted for the three together (ADR 0413).
 - **The app's page may show the name of what it made** only while that name is the app's own. Once a person calls it
   otherwise, the app learns nothing of it.
+
+## Decided as a second brain was built on it
+
+`docs/examples/second-brain` is an app written only with what the Building guide teaches. It writes up two channels at night
+and answers people's questions from them. `docs/examples/whatsapp-inbox` gives a customer's messages to an agent, whose draft
+a person sends. The first is held by `packages/engine/test/second-brain{,-built}.test.ts` and the second by
+`whatsapp-drafts.test.ts`. These are recommendations, still to be confirmed.
+
+- **Neither needed anything new of the platform.** What was missing was in the guide, and is there now: what was made of a
+  message goes when the message does, a thread that turns confidential is told by `changes` alone, `canSee` throws for a
+  channel that turned private, a Step doesn't ask `changes`, a statement takes no named arguments, and an agent's answer is
+  read in the execution.
+- **What the brain makes comes of one place each.** A note is of one channel, so who may see it is who may see that channel,
+  asked at every read. An answer may rest on several, and shows while its asker may see all of them.
+- **An answer isn't made of a Lent view.** What a person sees is searched live beside the answer and kept nowhere: the agent
+  that answers may be read by others than that person.
+- **The agent's draft reaches the composer and no further.** The tool that sends an answer asks a person when an agent calls
+  it, and the ones that ask for a draft aren't offered to agents.
+- **Still open: the platform keeps an Assignment's words longer than the app does.** The brief, the answer and the agent's
+  conversation stay after an app forgot what they were made of, and the app's owner reads the answer in Activity for 30 days,
+  also of a channel they can't read. Clearing the brief and the answer once the execution took it, and showing a Step's
+  result of an Assignment to the person behind the execution alone, is what we recommend.
+- **Still open: a Need can't be optional.** A Version that adds one waits for its request, so an inbox that works today
+  can't go on without an agent until somebody picks one.

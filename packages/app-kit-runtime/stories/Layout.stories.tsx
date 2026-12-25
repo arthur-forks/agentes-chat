@@ -63,7 +63,7 @@ const scene = (w: Words, width?: "wide") => (
     <Divider />
     <Section title={w.notes}>
       <Card
-        title={w.name}
+        title={w.section}
         actions={
           <MoreMenu label={w.more}>
             <MenuItem>{w.remove}</MenuItem>

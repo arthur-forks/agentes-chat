@@ -251,7 +251,13 @@ export const questions = {
       if (!person) throw new AppError("nobody_asked", "This is for a person to look at.");
       const found = await ctx.workspace.as(person.id).search(words, { limit: 10 });
       return {
-        found: found.map(({ kind, id, title, text, channel }) => ({ kind, id, title, text, channel: channel?.name ?? null })),
+        found: found.map(({ kind, id, title, text, channel }) => ({
+          kind,
+          id,
+          title,
+          text,
+          channel: channel?.name ?? null,
+        })),
       };
     },
   ),
