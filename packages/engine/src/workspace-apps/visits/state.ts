@@ -6,6 +6,7 @@
 import { APP_HAND_OFF_MS, APP_VISIT_IDLE_MS, APP_VISIT_MS } from "@agenteschat/adapters";
 import { and, type Executor, eq, inArray, isNull, lt, or, type SQL, schema, sql } from "@agenteschat/db";
 import { recordAudit } from "../../audit";
+import { assignments, assignmentsMoved } from "../assignments/state";
 import type { AppRef } from "../database";
 import { stopHandOffs } from "../hand-offs/state";
 import { addUse, dayOf } from "../usage/store";
@@ -55,6 +56,7 @@ export async function endVisits(tx: Executor, which: SQL | undefined, ending: Vi
     ending,
     now,
   );
+  await leftWithout(tx, ended);
   const had = ended.flatMap((one) => (one.openedAt ? [{ ...one, ms: now.getTime() - one.openedAt.getTime() }] : []));
   if (had.length === 0) return ended;
   const ids = (of: (row: VisitRow) => string) => [...new Set(had.map(of))];
@@ -108,6 +110,20 @@ export async function endVisits(tx: Executor, which: SQL | undefined, ending: Vi
     })),
   );
   return ended;
+}
+
+/** Work in line for an agent that was to be done in one of these is over with it (`endUntaken`). */
+async function leftWithout(tx: Executor, ended: readonly VisitRow[]) {
+  if (ended.length === 0) return;
+  const its = inArray(
+    assignments.visitId,
+    ended.map(({ id }) => id),
+  );
+  const waits = await tx
+    .selectDistinct({ id: assignments.appId, orgId: assignments.orgId })
+    .from(assignments)
+    .where(and(its, eq(assignments.state, "waiting")));
+  await assignmentsMoved(tx, waits);
 }
 
 /** The ones of an app's that these Needs opened, whichever Step has them. */

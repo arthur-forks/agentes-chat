@@ -10,7 +10,7 @@ import { neutralizeUntrusted, untrustedBlock } from "../../untrusted";
 import type { AssignmentMark } from "./behind";
 import { assignments, byId } from "./state";
 
-const { workspaceAppExecutions: executions } = schema;
+const { workspaceAppExecutions: executions, workspaceAppVisits: visits } = schema;
 
 /** In place of "How you work" and "How to reply": nobody reads what it writes here, and there is nobody to ask. */
 export const ASSIGNED_RULES = [
@@ -44,15 +44,17 @@ export async function assignedAsk(db: Executor, { id, appId }: AssignmentMark): 
       answerSchema: assignments.answerSchema,
       begun: assignments.begun,
       app: schema.workspaceApps.name,
+      visit: visits,
       // Its execution is of the row a test keeps its data by, and not of the app's own.
       isTest: sql<boolean>`${executions.appId} <> ${assignments.appId}`,
     })
     .from(assignments)
     .innerJoin(schema.workspaceApps, eq(schema.workspaceApps.id, assignments.appId))
     .innerJoin(executions, eq(executions.id, assignments.executionId))
+    .leftJoin(visits, eq(visits.id, assignments.visitId))
     .where(byId(id));
   if (!row) return null;
-  const { brief, files, answerSchema, begun, app, isTest } = row;
+  const { brief, files, answerSchema, begun, app, isTest, visit } = row;
   const text = [
     `# The work\nThe Workspace app ${JSON.stringify(neutralizeUntrusted(app))} asks this of you.`,
     ...(isTest
@@ -70,6 +72,7 @@ export async function assignedAsk(db: Executor, { id, appId }: AssignmentMark): 
             files.map((file) => `- ${file.name} (${file.type}, ${formatBytes(file.size)}), id ${file.id}`).join("\n"),
           ),
         ]),
+    ...(visit ? [pageAsk(visit)] : []),
     ...(begun > 1
       ? [
           "# You began this before\nThe workspace was stopped while you worked on it, and you start over. Part of it may be done already: look before you change anything, so that nothing is done twice.",
@@ -81,6 +84,18 @@ export async function assignedAsk(db: Executor, { id, appId }: AssignmentMark): 
   ].join("\n\n");
   return { text, takesText: answerSchema === null };
 }
+
+/** The page of the app's browser that came with the work (ADR 0411 §10). */
+const pageAsk = ({ sites, account }: Pick<typeof visits.$inferSelect, "sites" | "account">) =>
+  [
+    `# The app's page\nThe app left a page open in its own browser for this work alone. Your browser tools (\`browser_*\`) work on that page and no other: read it first with \`browser_read\`. If you have none of them, say so in your answer. It goes to ${sites.join(", ")} and nowhere else, and the app goes on from the page you leave.`,
+    ...(account
+      ? [
+          "A password the app has for that site is typed with `browser_type_secret`, which names its fields, and you never see it.",
+        ]
+      : []),
+    "Where only a person could go on, or a tool tells you to ask one, stop and say so in your answer: the app can call a person to this page itself.",
+  ].join(" ");
 
 /** To an agent that ended its turn with no answer handed in. */
 export const ANSWER_OWED = `You ended without handing in an answer, and the app gets nothing else you wrote. Hand it in now with \`${ANSWER_TOOL}\`: the whole of it, or what you found and why the rest is missing. Then end your turn.`;

@@ -57,6 +57,21 @@ const CHANGES = new Set([
 /** Our tools that a person says yes to, each time: what they do can leave the workspace, by the browser's sign-ins too. */
 const ASKED = new Set(["browser_do", "run_code", "run_skill_script", "desktop_do", "git_clone", "open_pull_request"]);
 
+/**
+ * What an agent does on a page the app gave it with the work (ADR 0411 §10): the app itself may do all of it there, on sites a
+ * person approved, so it is no wider than the app. At "May act" nobody is asked each time, unless the agent asks for every change.
+ */
+const ON_ITS_PAGE = new Set([
+  "browser_do",
+  "browser_click",
+  "browser_fill",
+  "browser_select",
+  "browser_check",
+  "browser_press",
+  "browser_type_secret",
+  "browser_solve",
+]);
+
 /** Reads that look over the shoulder of a person, who gave the app nothing. */
 const PEOPLES = new Set(["apps_list", "apps_read", "look_at_shared_screen", "read_coding_session"]);
 
@@ -73,7 +88,7 @@ const ALLOW: PolicyDecision = { action: "allow" };
 const APPROVE: PolicyDecision = { action: "approve" };
 
 export function assignedPolicy(
-  { level }: AssignedWork,
+  { level, visitId }: AssignedWork,
   tool: PolicyTool,
   what: ToolKind,
   /** The agent asks for every change, and this is one. */
@@ -81,6 +96,7 @@ export function assignedPolicy(
 ): PolicyDecision {
   if (level === null) return refuse(ASSIGNED_REFUSALS.over);
   const change = level !== "act" ? refuse(ASSIGNED_REFUSALS.looks) : asks ? APPROVE : ALLOW;
+  if (visitId && !tool.connectionId && !tool.workspaceApp && ON_ITS_PAGE.has(tool.name)) return change;
   switch (what.kind) {
     case "directory":
     case "answer":

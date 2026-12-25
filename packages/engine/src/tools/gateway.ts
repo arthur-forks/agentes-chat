@@ -2359,7 +2359,8 @@ export function createToolGateway(deps: {
         }
       }
       // A page of a service we connect natively: the connector is suggested first, once per conversation.
-      const opens = tool.connectionId || !deps.catalog || fromApp(authority) ? [] : browserOpens(tool.name, call.input);
+      const isGiven = fromApp(authority) || Boolean(assignedTo(authority)?.visitId);
+      const opens = tool.connectionId || !deps.catalog || isGiven ? [] : browserOpens(tool.name, call.input);
       if (deps.catalog && opens.length > 0) {
         const tools = { usable: await grantedFor(ctx, authority, all), all: [...all.values()] };
         const first = await browserFirst(ctx, deps.catalog, opens, tools).catch(() => null);

@@ -23,10 +23,22 @@ import {
   type VisitValue,
 } from "@agenteschat/adapters";
 import { sealSecret, visitSecretAad } from "@agenteschat/adapters/secret-box";
-import { and, type Database, eq, isNotNull, isNull, lt, or, type SQL, schema, sql } from "@agenteschat/db";
+import {
+  and,
+  type Database,
+  eq,
+  isNotNull,
+  isNull,
+  lt,
+  or,
+  type SQL,
+  schema,
+  sql,
+  type Transaction,
+} from "@agenteschat/db";
 import { UUID } from "../../authority";
 import { type MachineCaller, MachineRequestError } from "../../machine-hub";
-import { MachineDroppedError, MachineOfflineError, MachinePausedError } from "../../machines";
+import { MachineOfflineError } from "../../machines";
 import type { AccountsAsking, AppAccounts } from "../accounts/service";
 import { NotTaken, weighPath } from "../app-files/path";
 import { type AppFileDeps, doneBefore, oneFileIsAtMost } from "../app-files/records";
@@ -39,7 +51,9 @@ import { actsSql, pauseReason, stateColumns, stateOf } from "../standing";
 import { requireApproved } from "../tests/reach";
 import { addUse, dayOf } from "../usage/store";
 import { approvedBrowsers, type BrowserNeed, sitesOf } from "./approved";
-import { type NoAppsWhy, switchedOffSql, whyNoApps } from "./bind";
+import { switchedOffSql, whyNoApps } from "./bind";
+import { type AgentPages, createAgentPages } from "./by-agent";
+import { type NoBrowserWhy, whyNothing } from "./computer";
 import { lendFile, mostFor, takeFile, type VisitMake } from "./files";
 import { createProfileRemovals, oweRemoval, profileDigest } from "./profiles";
 import {
@@ -123,14 +137,25 @@ export interface AppVisits {
   ): Promise<string>;
   /** The try of a Step is over: whatever it didn't keep closes. */
   stepOver(app: AppRef, step: AskingStep): Promise<void>;
+  /**
+   * Leaves a kept page to an agent with the work that `give` gives it, which leaves it in its own transaction where somebody
+   * takes the work. Answers what `give` does.
+   */
+  lend(app: AppRef, step: AskingStep, visit: string, give: (page: LentPage) => Promise<string>): Promise<string>;
+  /** The pages that agents have now, for their tools. */
+  agents: AgentPages;
   /** Ends the ones nothing holds or allows any more, and has their computers close them. */
   tick(): Promise<void>;
   /** Once every close under way was answered. For a test. */
   settled(): Promise<void>;
 }
 
-/** A browser was free too late, or never: why, where it isn't that all are taken. */
-type NoBrowserWhy = NoAppsWhy | "offline" | "computer_paused" | "profile_in_use";
+/** A kept page on its way to an agent. Throws where it is no more what it was. */
+export interface LentPage {
+  visit: string;
+  leave(tx: Transaction, now: Date): Promise<void>;
+}
+
 const noBrowser = (reason?: NoBrowserWhy) => refusal("no_browser", { ...(reason ? { reason } : {}), retryable: true });
 const expired = (row?: Pick<VisitRow, "ending">) => {
   const ending = row?.ending;
@@ -148,15 +173,8 @@ const refusedBy = ({ code, what, reason, seconds }: VisitRefusal): AppRefusal =>
   return refusal(code, more);
 };
 
-/** Why a computer took nothing of what it was asked. Null: it may have. */
-function whyNothing(error: unknown): NoBrowserWhy | null {
-  if (error instanceof MachineOfflineError) return error instanceof MachineDroppedError ? null : "offline";
-  if (error instanceof MachinePausedError) return "computer_paused";
-  if (!(error instanceof MachineRequestError)) return null;
-  if (error.code === "not_allowed") return "switched_off";
-  if (error.code === "paused") return "computer_paused";
-  return error.code === "unsupported" ? "old_runner" : null;
-}
+const holderOf = ({ held }: Pick<VisitRow, "held">): VisitHolder =>
+  held === null ? "code" : held === "waiting" ? "nobody" : held;
 
 const AGAIN_MS = 3000;
 /** Left of a Step's time once a browser was waited for in vain, for its code to hear so. */
@@ -291,6 +309,28 @@ export function createAppVisits({
     throw expired({ ending: why });
   }
 
+  /** A runner that hands a page over: an older one opens Visits, and keeps each for the code alone. */
+  async function requireHands(machineId: string) {
+    const [machine] = await db.select().from(machines).where(eq(machines.id, machineId));
+    if (!machine || machine.protocol < VISIT_HANDS_PROTOCOL) throw noBrowser("old_runner");
+  }
+
+  /** Has the computer keep it for whoever has it by now, also where that changed as it was told. Null: it is over. */
+  async function tellHolder(row: VisitRow): Promise<VisitRow | null> {
+    for (let one = row; ; ) {
+      const by = holderOf(one);
+      const answer = await hub.call(one.machineId, { op: "visit.hold", visit: one.id, by });
+      if (!answer.held) {
+        await end(eq(visits.id, one.id), VISIT_ENDS.find((why) => why === answer.reason) ?? "browser_gone");
+        return null;
+      }
+      const [now] = await db.select().from(visits).where(eq(visits.id, one.id));
+      if (!now || now.endedAt) return null;
+      if (holderOf(now) === by) return now;
+      one = now;
+    }
+  }
+
   /** The ones that somebody else has: whether they are there still, and whether whoever has control went away. */
   async function lookAfterHeld(at: Date) {
     const asksNobody = sql`exists (select 1 from ${handOffs} h where h.visit_id = ${visits.id}
@@ -324,11 +364,7 @@ export function createAppVisits({
       if (!isDue && !left.includes(one.id)) continue;
       lookedAt.set(one.id, at.getTime());
       // Away, or its runner starting: it is asked again, and its own time runs out if it stays away.
-      const by = one.held === "waiting" ? "nobody" : (one.held as VisitHolder);
-      const asked = hub.call(one.machineId, { op: "visit.hold", visit: one.id, by }).catch(() => null);
-      const answer = await asked;
-      if (answer && !answer.held)
-        await end(eq(visits.id, one.id), VISIT_ENDS.find((why) => why === answer.reason) ?? "browser_gone");
+      await tellHolder(one).catch(() => null);
     }
   }
 
@@ -353,6 +389,8 @@ export function createAppVisits({
     }
     throw refusedBy(refused);
   }
+
+  const agents = createAgentPages({ db, machines: hub, accounts, end, tellHolder, log, now });
 
   return {
     async open(app, asking, need, { profile: key, account, person } = {}) {
@@ -574,8 +612,7 @@ export function createAppVisits({
       const before = await givenBefore(db, once);
       if (before !== null) return before;
       const row = await takeUp(app, asking, idOf(visit), 0);
-      const [machine] = await db.select().from(machines).where(eq(machines.id, row.machineId));
-      if (!machine || machine.protocol < VISIT_HANDS_PROTOCOL) throw noBrowser("old_runner");
+      await requireHands(row.machineId);
       // Before anybody is asked to come: from here on it is the runner that holds it for them.
       await hold(row, "nobody");
       try {
@@ -590,6 +627,39 @@ export function createAppVisits({
         throw error;
       }
     },
+
+    async lend(app, step, visit, give) {
+      const its = and(
+        ...[eq(visits.id, idOf(visit)), eq(visits.appId, app.id), eq(visits.kept, true), isOpen, isNull(visits.held)],
+        ...[isApprovedSql, itsApp, or(isRestingSql, eq(visits.claim, step.claim))],
+      );
+      const [row] = await db.select().from(visits).where(its);
+      if (!row) {
+        await requireActing(app, step);
+        const has = await rowOf(app, visit);
+        throw has?.held && !has.endedAt ? handedOver() : expired(has);
+      }
+      await requireHands(row.machineId);
+      // Before any agent is told of it: from here on it is the runner that keeps it from the code.
+      await hold(row, "nobody");
+      const leave = async (tx: Transaction, at: Date) => {
+        const left = await tx
+          .update(visits)
+          .set({ held: "waiting", heldAt: at, usedAt: at })
+          .where(its)
+          .returning({ id: visits.id });
+        if (left.length === 0) throw expired();
+      };
+      try {
+        return await give({ visit: row.id, leave });
+      } finally {
+        // Nobody took the work, or it wasn't given: the page is the code's still.
+        const now = await rowOf(app, row.id);
+        if (now && !now.endedAt && !now.held) await hold(row, "code").catch(() => {});
+      }
+    },
+
+    agents,
 
     stepOver,
 

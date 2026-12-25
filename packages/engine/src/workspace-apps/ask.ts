@@ -169,7 +169,10 @@ export function answerApp(deps: AppAskDeps, app: AppRef, asking: AppAsking): App
     if (request.method === "POST" && pathname === "/assignments/assign") {
       if (asking.pause) throw new AppRefusal({ code: "paused", reason: asking.pause, retryable: false });
       if (!db || !blobs) throw new AppRefusal({ code: "unreachable", reason: "server", retryable: true });
-      const giving = { db, blobs, accounts: deps.accounts, wake: deps.executions?.wake, now: deps.executions?.now };
+      const giving = {
+        ...{ db, blobs, accounts: deps.accounts, wake: deps.executions?.wake, now: deps.executions?.now },
+        visits: deps.visits ?? deps.executions?.visits,
+      };
       return answerAssign(giving, app, { ...asking, agents: asking.agents ?? [] }, request);
     }
     const [, visit = ""] = /^\/visits\/(\w+)$/.exec(pathname) ?? [];

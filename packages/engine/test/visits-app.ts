@@ -5,9 +5,13 @@ import {
   VISIT_HANDS_PROTOCOL,
   type VisitAnswer,
   type VisitCommand,
+  type VisitDrive,
+  type VisitDriven,
   type VisitFileTo,
   type VisitHolder,
   type VisitProfile,
+  type VisitSecretCommand,
+  type VisitSpot,
   type VisitTarget,
 } from "@agenteschat/adapters";
 import { generateSecretKeyPair, openSecret, visitSecretAad } from "@agenteschat/adapters/secret-box";
@@ -127,12 +131,17 @@ export function standInComputer() {
     /** Those it keeps, for `visit.profiles`. */
     keeps: [] as VisitProfile[],
     /** What was typed there, opened with the key that was given for it. */
-    typed: [] as { value: string; hosts: string[]; target: VisitTarget }[],
+    typed: [] as { value: string; hosts: string[]; target: VisitTarget | VisitSpot }[],
     atOnce: 4,
     /** Who its runner was told has each Visit's browser, as it was told. */
     holds: [] as VisitHolder[],
     /** What a person pressed and typed there. */
     handed: [] as unknown[],
+    /** What an agent did there, and what the page answers it. */
+    driven: [] as VisitDrive[],
+    drives: (_: VisitDrive): VisitDriven | Promise<VisitDriven> => ({
+      screen: { url: `https://${SHOP}/`, text: '- heading "Orders" [ref=e1]' },
+    }),
     offline: false,
     /** Another Visit has the profile open. */
     inUse: false,
@@ -162,6 +171,18 @@ export function standInComputer() {
     /** Its runner starts again, and knows no Visit of before. */
     restart: () => open.clear(),
   };
+  /** Has a value typed there: opened with the key that was given for it. */
+  async function type(
+    visit: string,
+    at: Pick<VisitSecretCommand, "keyId" | "hosts" | "box">,
+    target: VisitTarget | VisitSpot,
+  ) {
+    const { keyId, hosts, box } = at;
+    const key = keys.get(keyId);
+    if (key?.visit !== visit) throw new MachineRequestError("bad_request", "no such key");
+    const aad = visitSecretAad({ keyId, visit, hosts });
+    it.typed.push({ value: await openSecret(key.privateKey, box, aad), hosts, target });
+  }
   const call: MachineCaller["call"] = async (_machine, asked) => {
     const request: MachineRequest = asked;
     if (it.offline) throw new MachineOfflineError("studio", null);
@@ -188,6 +209,15 @@ export function standInComputer() {
       if (!open.has(request.visit)) return { gone: true } as never;
       it.handed.push(...request.events, ...(request.back ? ["back"] : []));
       return { did: true } as never;
+    }
+    if (request.op === "visit.drive") {
+      if (!open.has(request.visit)) return { gone: true } as never;
+      const { drive } = request;
+      it.driven.push(drive);
+      const did = await it.drives(drive);
+      if (drive.does !== "secret" || !("screen" in did)) return did as never;
+      await type(request.visit, drive, drive.at);
+      return { ...did, host: SHOP } as never;
     }
     if (request.op === "visit.key") {
       if (!open.has(request.visit)) throw new MachineRequestError("not_found", "no such Visit");
@@ -217,11 +247,7 @@ export function standInComputer() {
       : { refused: { code: "visit_expired", reason: "computer_restarted" } };
     commands.push(request.command);
     if (request.command.verb === "fillSecret" && "value" in answer) {
-      const { keyId, hosts, box, target } = request.command;
-      const key = keys.get(keyId);
-      if (key?.visit !== request.visit) throw new MachineRequestError("bad_request", "no such key");
-      const aad = visitSecretAad({ keyId, visit: request.visit, hosts });
-      it.typed.push({ value: await openSecret(key.privateKey, box, aad), hosts, target });
+      await type(request.visit, request.command, request.command.target);
       return { value: SHOP } as never;
     }
     return answer as never;
@@ -253,6 +279,7 @@ export async function visitsApp(
     computer = standInComputer(),
     approves = true,
     binds,
+    workspace,
     againMs = 5,
   }: {
     files?: Record<string, string>;
@@ -260,6 +287,8 @@ export async function visitsApp(
     approves?: boolean;
     /** What the pieces beside its browser are bound to. */
     binds?: (f: Fixture, piece: ReachPieceView) => Promise<Partial<ReachApproval>>;
+    /** Of the workspace beside the app, as `executionsApp` takes it. */
+    workspace?: Parameters<typeof App>[6];
     againMs?: number;
   } = {},
 ) {
@@ -282,7 +311,7 @@ export async function visitsApp(
         }
       : null,
     undefined,
-    undefined,
+    workspace,
     (f, now, parts) => {
       visits = createAppVisits({ db: f.db, machines: computer, pubsub: f.pubsub, ...parts, now, againMs });
       const { blobs } = parts;

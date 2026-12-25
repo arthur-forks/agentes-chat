@@ -126,6 +126,8 @@ export type WorkspaceAppAssignmentWhy =
   | "no_answer"
   | "run_failed"
   | "confidential"
+  /** The browser it was given to work in closed before it began. */
+  | "visit_expired"
   | "person"
   | "timed_out"
   | "cancelled"

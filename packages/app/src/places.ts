@@ -71,15 +71,21 @@ const posts = (need: string, nthOf: Counted): Pick<ChannelHandle, "post" | "repl
 
 /** `nth`: work given again in a Step is another one, and on its next try the same. */
 const assigning = (need: string, nthOf: Counted): AgentHandle => ({
-  async assign({ brief, files, answer, maxCostUsd }: Parameters<AgentHandle["assign"]>[0] & { answer?: z.ZodType }) {
+  async assign({
+    brief,
+    files,
+    answer,
+    maxCostUsd,
+    visit,
+  }: Parameters<AgentHandle["assign"]>[0] & { answer?: z.ZodType }) {
     if (!nthOf) throw new TypeError("an agent is given work in a Step: a repeat of it finds the same Assignment");
     const problems: string[] = [];
     const schema = schemaOf(answer, "output", "answer", problems);
     if (problems.length > 0) throw new TypeError(problems.join("\n"));
     const nth = nthOf(JSON.stringify(["assignments", need]));
     const paths = files?.map((file) => (typeof file === "string" ? file : file.path));
-    const asked = { need, nth, brief, files: paths, answer: schema ?? undefined, maxCostUsd };
-    return (await send("/assignments/assign", asked)).json() as Promise<{ assignment: string }>;
+    const asked = { need, nth, brief, files: paths, answer: schema ?? undefined, maxCostUsd, visit };
+    return (await send("/assignments/assign", asked)).json() as Promise<{ assignment: string; visit?: string }>;
   },
 });
 

@@ -41,6 +41,8 @@ export interface AssignedWork extends AssignmentMark {
   level: schema.WorkspaceAppAgentLevel | null;
   /** The app's owner, who answers for what it asks where nobody is behind it. */
   ownerId: string | null;
+  /** The page of the app's that came with it, which its browser tools work on in this run (ADR 0411 §10). */
+  visitId: string | null;
 }
 
 /** Read at each thing the run does: what is taken back in the middle holds at once. */
@@ -52,6 +54,7 @@ export async function assignedWork(db: Executor, orgId: string, mark: Assignment
       isOn: shares.isOn,
       level: shares.level,
       ownerId: apps.ownerUserId,
+      visitId: assignments.visitId,
     })
     .from(assignments)
     .innerJoin(apps, eq(apps.id, assignments.appId))
@@ -63,5 +66,5 @@ export async function assignedWork(db: Executor, orgId: string, mark: Assignment
     .where(and(eq(assignments.id, mark.id), eq(assignments.orgId, orgId)));
   const takes = row?.state === "running" && row.approved !== null && row.isOn;
   const level = !takes ? null : stricter(row.approved ?? "look", row.level ?? "look");
-  return { ...mark, level, ownerId: row?.ownerId ?? null };
+  return { ...mark, level, ownerId: row?.ownerId ?? null, visitId: row?.visitId ?? null };
 }

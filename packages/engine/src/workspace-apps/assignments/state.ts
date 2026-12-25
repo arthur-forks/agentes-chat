@@ -6,6 +6,7 @@
 import { and, type Executor, eq, inArray, type SQL, schema, sql } from "@agenteschat/db";
 import { enqueueBatch } from "../../outbox";
 import type { AppRef } from "../database";
+import { backToCode } from "../hand-offs/state";
 
 const { workspaceAppExecutionSteps: steps } = schema;
 export const {
@@ -47,7 +48,10 @@ export interface AssignmentEnd {
   by?: string;
 }
 
-/** Ends the ones of these that go on still, and answers with them. The first ending is the one that counts. */
+/**
+ * Ends the ones of these that go on still, and answers with them. The first ending is the one that counts. A page it was done
+ * on is the code's again.
+ */
 export async function endAssignments(
   tx: Executor,
   which: SQL | undefined,
@@ -67,6 +71,7 @@ export async function endAssignments(
     })
     .where(and(which, isOpen))
     .returning();
+  for (const { visitId } of ended) if (visitId) await backToCode(tx, visitId, now);
   await assignmentsMoved(
     tx,
     ended.map(({ appId, orgId }) => ({ id: appId, orgId })),

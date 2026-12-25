@@ -125,6 +125,7 @@ import {
   createModelGateway,
   createNativeConnectorToolSource,
   createNotebookToolSource,
+  createPageToolSource,
   createPassToolSource,
   createPermissionToolSource,
   createPersonAppsToolSource,
@@ -990,7 +991,8 @@ export function buildEngine(o: EngineOptions) {
         publicUrl: config.PUBLIC_URL,
         rateLimiter: adapters.rateLimiter,
       }),
-      browserTools,
+      // Its own browser, but for work that a Workspace app gave it with a page of its (ADR 0411 §10).
+      createPageToolSource({ browser: browserTools, pages: appVisits?.agents ?? null, judge: context.judge }),
       createPersonalBrowserToolSource({ pubsub: adapters.pubsub, secret: config.AGENTES_SECRET }),
       // Reading the web, for every agent and run (ADR 0109): a search service when configured, else the agent's
       // own browser, else DuckDuckGo's HTML page.
@@ -1490,6 +1492,7 @@ export function buildEngine(o: EngineOptions) {
       reports: captchaReports,
       pubsub: adapters.pubsub,
       hub: machineHub,
+      pageOf: async (runId) => (await appVisits?.agents.captchaOf(runId)) ?? null,
       judge: context.judge,
       solvers:
         adapters.captchaRegistry?.solvers ?? (adapters.captcha ? { [adapters.captcha.id]: adapters.captcha } : {}),

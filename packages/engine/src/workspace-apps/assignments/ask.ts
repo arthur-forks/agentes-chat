@@ -15,9 +15,12 @@ import { isKept } from "../asked";
 import type { AppRef } from "../database";
 import { refusal } from "../database/answers";
 import { type AskingStep, writeOf } from "../executions/ask";
+import { givenBefore } from "../hand-offs/give";
 import { fitWords, type SaidDeps } from "../said";
+import type { AppVisits, LentPage } from "../visits/service";
 import { weighSchema } from "./fit";
 import { type GiveDeps, giveWork } from "./give";
+import { assignments, byId } from "./state";
 
 const asked = z.object({
   need: z.string().max(100),
@@ -32,6 +35,7 @@ const asked = z.object({
     .max(APP_ASSIGNMENT_FILES, `a brief takes at most ${APP_ASSIGNMENT_FILES} files`)
     .optional(),
   answer: z.record(z.string(), z.unknown()).optional(),
+  visit: z.string().max(100).optional(),
   maxCostUsd: z.number().positive("it is more than nothing").max(1_000_000).optional(),
 });
 /** Written as JSON, whichever letters it has. */
@@ -47,9 +51,13 @@ export interface AssignAsking extends AccountsAsking {
   step?: AskingStep;
   over?: AbortSignal;
 }
+export interface AssignDeps extends GiveDeps, SaidDeps {
+  /** Null, or left out: this server's apps open no browser. */
+  visits?: Pick<AppVisits, "lend"> | null;
+}
 
 export async function answerAssign(
-  deps: GiveDeps & SaidDeps,
+  deps: AssignDeps,
   app: AppRef,
   asking: AssignAsking,
   request: Request,
@@ -66,7 +74,7 @@ export async function answerAssign(
       const [issue] = parsed.error.issues;
       throw new NotTaken(`${issue?.path.join(".") || "what was asked"}: ${issue?.message}`);
     }
-    const { need, nth, brief, files = [], answer, maxCostUsd } = parsed.data;
+    const { need, nth, brief, files = [], answer, maxCostUsd, visit } = parsed.data;
     if (!asking.agents.includes(need)) throw refusal("not_bound", { what: need });
     const paths = files.map(weighPath);
     if (new Set(paths).size < paths.length) throw new NotTaken("files names the same one twice");
@@ -83,21 +91,23 @@ export async function answerAssign(
       throw refusal("unreachable", { reason: "server", retryable: true });
     if (fit.some((name, i) => name !== names[i])) throw new NotTaken("a file's name holds a secret of the app's");
     if (form && !isJson(form)) throw new NotTaken("answer: its schema holds a secret of the app's");
-    const assignment = await giveWork(
-      deps,
-      app,
-      {
-        ...{ need, brief: text, files: paths, answerSchema: form ?? null },
-        capNanoUsd: maxCostUsd === undefined ? null : Math.max(1, Math.round(maxCostUsd * NANO_USD)),
-      },
-      {
-        once: writeOf(step, ["assignments", need], nth),
-        executionId: step.execution,
-        personId: asking.caller.person?.id ?? null,
-        over: asking.over,
-      },
-    );
-    return Response.json({ assignment });
+    const once = writeOf(step, ["assignments", need], nth);
+    const give = (page?: LentPage) =>
+      giveWork(
+        deps,
+        app,
+        {
+          ...{ need, brief: text, files: paths, answerSchema: form ?? null, page },
+          capNanoUsd: maxCostUsd === undefined ? null : Math.max(1, Math.round(maxCostUsd * NANO_USD)),
+        },
+        { once, executionId: step.execution, personId: asking.caller.person?.id ?? null, over: asking.over },
+      );
+    if (visit === undefined) return Response.json({ assignment: await give() });
+    // The page may be the agent's by now, or gone.
+    const before = await givenBefore(deps.db, once);
+    if (before !== null) return Response.json({ assignment: before, visit: (await pageOf(deps, before)) ?? visit });
+    if (!deps.visits) throw refusal("unreachable", { reason: "server", retryable: true });
+    return Response.json({ assignment: await deps.visits.lend(app, step, visit, give), visit });
   } catch (error) {
     if (error instanceof NotTaken)
       return Response.json({ why: error.message }, { status: 400, headers: { [OURS]: "1" } });
@@ -105,6 +115,11 @@ export async function answerAssign(
       return Response.json({ missing: error.path }, { status: 404, headers: { [OURS]: "1" } });
     throw error;
   }
+}
+
+async function pageOf({ db }: Pick<AssignDeps, "db">, assignment: string): Promise<string | null> {
+  const [row] = await db.select({ visit: assignments.visitId }).from(assignments).where(byId(assignment));
+  return row?.visit ?? null;
 }
 
 function jsonIn(body: Uint8Array): unknown {

@@ -69,6 +69,11 @@ export type Need = AgentNeed | ChannelNeed | PersonNeed | BrowserNeed | FolderNe
 /** Work given to an agent. The body of the Durable function whose Step made it waits for its answer with `step.waitFor`. */
 export interface Assignment<A> {
   assignment: string;
+  /**
+   * The page the agent works on, to `resume` once it ended. Repeated by the Step it is the first one still, whichever page
+   * that try opened.
+   */
+  visit?: string;
   /** Never there: it carries the answer's type. */
   answers?: A;
 }
@@ -91,6 +96,11 @@ export interface WorkGiven {
    * agent on a plan costs nothing by the call: its plan's own limits hold, and this one doesn't.
    */
   maxCostUsd?: number;
+  /**
+   * The handle of a browser this app kept open (`keep`). The agent works on that very page, on this browser's sites alone, and
+   * the app's code has it again once the work ended. It types a field of the browser's account without seeing it.
+   */
+  visit?: string;
 }
 export interface AgentHandle {
   /** Only in a Step. Repeated by the Step, it is still one Assignment. Without an `answer`, the agent answers in text. */
@@ -524,9 +534,9 @@ export interface Step {
   do<T>(name: string, options: StepOptions, run: (ctx: StepCtx) => Promise<T> | T): Promise<T>;
   sleep(name: string, duration: Duration): Promise<void>;
   sleepUntil(name: string, date: Date | string): Promise<void>;
-  /** Null once the time is up. */
   /** How a page that was handed to a person ended. In no time given, that is 24 hours after it was. */
   waitFor(what: HandOff, options?: { timeout?: Duration }): Promise<HandOffOutcome>;
+  /** Null once the time is up. */
   waitFor<A>(what: Assignment<A>, options?: { timeout?: Duration }): Promise<Outcome<A> | null>;
   /** The end of an execution a Step started. */
   waitFor(

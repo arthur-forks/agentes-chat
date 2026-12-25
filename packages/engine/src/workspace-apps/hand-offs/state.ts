@@ -5,7 +5,7 @@
  * Every ending but "done" and "given up" is that of its Visit, written by `endVisits` in the same transaction. The first
  * ending is the one that counts, whoever comes with another: a row that is over is never written again.
  */
-import { and, type Executor, eq, gt, inArray, type SQL, schema, sql } from "@agenteschat/db";
+import { and, type Executor, eq, gt, inArray, isNotNull, isNull, type SQL, schema, sql } from "@agenteschat/db";
 import { enqueueBatch } from "../../outbox";
 
 export const { workspaceAppHandOffs: handOffs, workspaceAppVisits } = schema;
@@ -103,7 +103,9 @@ export const backToCode = (tx: Executor, visitId: string, now: Date) =>
       ...{ held: null, heldAt: null, usedAt: now },
       heldMs: sql`${workspaceAppVisits.heldMs} + greatest(1, extract(epoch from ${now.toISOString()}::timestamptz - ${workspaceAppVisits.heldAt}) * 1000)::bigint`,
     })
-    .where(eq(workspaceAppVisits.id, visitId));
+    .where(
+      and(eq(workspaceAppVisits.id, visitId), isNull(workspaceAppVisits.endedAt), isNotNull(workspaceAppVisits.held)),
+    );
 
 /** Whoever had these has them no more, and somebody else may come. */
 export async function letWait(tx: Executor, rows: readonly HandOff[]): Promise<void> {

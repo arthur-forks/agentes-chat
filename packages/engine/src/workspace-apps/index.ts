@@ -159,6 +159,7 @@ export {
   viewReads,
 } from "./views/read";
 export { forgetViewReads } from "./views/reads";
+export { createPageToolSource } from "./visits/agent-tools";
 export {
   type AppOnComputer,
   appsOnComputer,
@@ -166,6 +167,7 @@ export {
   browserComputers,
   type NoAppsWhy,
 } from "./visits/bind";
+export { type AgentPages, PageRefusal } from "./visits/by-agent";
 export { takeVisitPart } from "./visits/files";
 export { type AppProfiles, appProfilesOn, deleteAppProfiles } from "./visits/kept";
 export { type AppVisits, createAppVisits } from "./visits/service";
