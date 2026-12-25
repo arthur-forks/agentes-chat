@@ -707,7 +707,7 @@ function WikiHome({
   const count = (f: WikiFolder<WikiPageSummary>): number =>
     f.pages.length + f.folders.reduce((n, sub) => n + count(sub), 0);
   const name = (a: WikiPageSummary["updatedBy"]) =>
-    a.type === "agent" ? (dir.agentById.get(a.id)?.name ?? "") : (dir.memberById.get(a.id)?.name ?? "");
+    a.name ?? (a.type === "agent" ? dir.agentById : dir.memberById).get(a.id)?.name ?? "";
   return (
     <div className="wiki-home">
       <HomeHead onNew={onNew} onImport={onImport} onGitSync={onGitSync} onNav={onNav} />

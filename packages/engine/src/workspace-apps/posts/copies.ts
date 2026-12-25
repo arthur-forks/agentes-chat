@@ -1,7 +1,7 @@
 /**
- * A post's files (ADR 0415 §7): each is copied out of what the app keeps into the workspace's store, before the post is
- * written and with its room taken first, as a file on its way (ADR 0328). What a server that ended leaves of one is swept
- * with those.
+ * A post's files (ADR 0415 §7), and one an app puts in the Drive (ADR 0409 §9): each is copied out of what the app keeps
+ * into the workspace's store, before anything says so and with its room taken first, as a file on its way (ADR 0328). What a
+ * server that ended leaves of one is swept with those.
  */
 import { type Database, eq, inArray, schema, type Transaction } from "@agenteschat/db";
 import { cleanFileName, type WrittenBlob } from "../../artifacts";
@@ -24,17 +24,24 @@ export interface Copy {
   upload: string;
 }
 
-export async function copyFiles(
+export interface CopyInto {
+  /** Null: the Drive itself. */
+  channelId: string | null;
+  /** The file of the Drive it is a new version of. */
+  into?: string;
+  over?: AbortSignal;
+}
+async function copyFiles(
   deps: AppFileDeps,
   app: AppRef,
   files: readonly StoredFile[],
-  { channelId, over }: { channelId: string; over?: AbortSignal },
+  { channelId, into, over }: CopyInto,
 ): Promise<Copy[]> {
   if (files.length === 0) return [];
   const { db } = deps;
   const { store, prefix, storageConfigId } = await deps.blobs.forOrg(app.orgId);
   const copies = files.map((file): Copy => {
-    const id = Bun.randomUUIDv7();
+    const id = into ?? Bun.randomUUIDv7();
     const { path, contentType, size, sha256: sha, width, height } = file;
     const key = `${prefix}artifacts/${id}/p-${Bun.randomUUIDv7()}`;
     const blob = { storageConfigId, key, contentType, size, sha, width, height };
@@ -80,12 +87,27 @@ export const keepCopies = async (tx: Transaction, copies: readonly Copy[]) => {
   );
 };
 
-/** Nothing of them is kept. What can't go now is swept once it is past its time. */
-export async function dropCopies(
-  deps: { db: Database } & Pick<AppFileDeps, "blobs">,
+/** Runs `write` with the copies of these files, and leaves nothing of them where it fails or did so before. */
+export async function withCopies<T extends object>(
+  deps: AppFileDeps,
   app: AppRef,
-  copies: readonly Copy[],
-) {
+  files: readonly StoredFile[],
+  asked: CopyInto,
+  write: (copies: Copy[]) => Promise<T>,
+): Promise<T> {
+  const copies = await copyFiles(deps, app, files, asked);
+  try {
+    const written = await write(copies);
+    if ("before" in written) await dropCopies(deps, app, copies);
+    return written;
+  } catch (error) {
+    await dropCopies(deps, app, copies);
+    throw error;
+  }
+}
+
+/** Nothing of them is kept. What can't go now is swept once it is past its time. */
+async function dropCopies(deps: { db: Database } & Pick<AppFileDeps, "blobs">, app: AppRef, copies: readonly Copy[]) {
   for (const { upload, blob } of copies)
     try {
       const store = await deps.blobs.forConfig(app.orgId, blob.storageConfigId);

@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, waitFor } from "storybook/test";
 import { ADMIN_ROLE_ID, type FakeState } from "../../test/fake-api";
 import { fakeGivenAgent } from "../../test/fakes/workspace-app-agents";
-import { fakeReadPlace } from "../../test/fakes/workspace-app-places";
+import { fakeMakes, fakeReadPlace } from "../../test/fakes/workspace-app-places";
 import { fakeSchedule } from "../../test/fakes/workspace-app-schedules";
 import { fakeAppVersions } from "../../test/fakes/workspace-app-versions";
 import { fakeWebhook, fakeWebhooks } from "../../test/fakes/workspace-app-webhooks";
@@ -385,6 +385,19 @@ const posts: Partial<FakeAppAccess> = {
 };
 export const PostsInChannels = at({ access: posts, play: shows(".ac-usage-days") });
 export const TakingAPostedChannelBack = at({ access: posts, play: asks('[role="tabpanel"] .ac-setrow .ac-btn', -1) });
+
+/** What it makes in the workspace: one it has, one no Version uses, one taken back, and what is said before that. */
+const makes: Partial<FakeAppAccess> = {
+  app: { ...ORDERS, name: LONG, draft: false },
+  places: [],
+  makes: [fakeMakes("files", `${LONG}, ${"quarterly".repeat(6)}`), { ...fakeMakes("pages"), label: null, used: false }],
+  makesMissing: [{ what: "tasks", label: "An invoice somebody has to check", asked: false }],
+};
+export const MakesInTheWorkspace = at({
+  access: makes,
+  play: async () => (await found('[role="tabpanel"] .ac-setrow', -1)).scrollIntoView({ block: "center" }),
+});
+export const StoppingWhatItMakes = at({ access: makes, play: asks('[role="tabpanel"] .ac-setrow .ac-btn', -1) });
 
 /** By how it stands. */
 export const Paused = at({ access: six, app: { listed: { standing: fakePause(["person"]) } } });

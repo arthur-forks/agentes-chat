@@ -57,7 +57,8 @@
   `APP_READS_*`, `APP_READ_ITEMS`, `APP_SEARCH_FOUND`, `APP_CHANGED_DAYS`) are held by `packages/engine/src/workspace-apps/places/`, a day's
   reads counted in the database for each place, and those in people's names among them. The 200 Lent views of an app
   (`APP_VIEWS`) and the 90 days that what was read in a person's name is kept (`APP_VIEW_READ_DAYS_KEPT`) are held by
-  `views/` beside it. Those of its posts (`APP_POST*`) are held by
+  `views/` beside it. Those of what it makes in the workspace (`APP_MADE_*`) are held by `made/state.ts`
+  beside it, counted in the database in one row an app. Those of its posts (`APP_POST*`) are held by
   `packages/engine/src/workspace-apps/posts/`, their minute and their day counted over the posts themselves, and those of the
   messages it is told of (`APP_MESSAGE*`, with the tries and the five in a row that every handler has) by
   `packages/engine/src/workspace-apps/messages/`, which tells it of a place it lost with the same tries. The
@@ -550,6 +551,8 @@ a key of a server that was killed runs elsewhere after 19.6 to 19.9 s. The 8 an 
 | An answer sent back for not fitting its schema | twice, then `failed` |
 | Posts per app | 30 a minute, 2,000 a day |
 | A post's length | 100,000 characters, as a person's |
+| Files, wiki pages and tasks an app makes, changes and deletes | 60 a minute |
+| Files, wiki pages and tasks an app makes | 2,000 a day |
 | A notification's title, line | 80, 200 characters |
 | Notifications per app and person that only inform | 20 a day, then one merged row, and the owner is told once |
 | Notifications per app and person that wait on the person | 200 a day, then the same |

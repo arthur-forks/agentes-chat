@@ -32,7 +32,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { renderIdRef } from "@/chat/IdRef";
-import { AgentAvatar } from "@/components/AgentAvatar";
+import { ActorAvatar, AgentAvatar } from "@/components/AgentAvatar";
 import { usePreviewUrl } from "@/components/artifacts/FileView";
 import { MenuEntries } from "@/components/DesktopMenus";
 import { GitHubMark } from "@/components/GitHubMark";
@@ -63,7 +63,7 @@ function useNames() {
   const { org } = useOrg();
   const dir = useDirectory(org.id);
   return (a: WikiAuthor) => ({
-    name: a.type === "agent" ? (dir.agentById.get(a.id)?.name ?? "") : (dir.memberById.get(a.id)?.name ?? ""),
+    name: a.name ?? (a.type === "agent" ? dir.agentById : dir.memberById).get(a.id)?.name ?? "",
     behalf: a.onBehalfOf ? (dir.memberById.get(a.onBehalfOf)?.name ?? null) : null,
   });
 }
@@ -82,6 +82,7 @@ export function AuthorAvatar({ a, size = "xs" }: { a: WikiAuthor; size?: "xs" | 
   const { org } = useOrg();
   const dir = useDirectory(org.id);
   if (a.type === "agent") return <AgentAvatar agentId={a.id} name={dir.agentById.get(a.id)?.name ?? ""} size={size} />;
+  if (a.type === "app") return <ActorAvatar actor={a} name={a.name ?? ""} size={size} />;
   const m = dir.memberById.get(a.id);
   return <Avatar size={size} name={m?.name ?? "?"} imageUrl={m?.image} />;
 }
@@ -91,7 +92,7 @@ export function AuthorLine({ a }: { a: WikiAuthor }) {
   const { t } = useTranslation();
   const { name, behalf } = useNames()(a);
   return (
-    <span className="wiki-by">
+    <span className="wiki-by ac-iconline">
       <AuthorAvatar a={a} />
       <span>
         <b>{name}</b>

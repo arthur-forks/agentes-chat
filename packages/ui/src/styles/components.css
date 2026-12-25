@@ -385,8 +385,12 @@ html:not([data-pointer]) .ac-rings-inside :is(.ac-btn, .ac-select__trigger):focu
   }
 }
 /* A face keeps its initials' small type but takes the row's line, so its `lh` is the line it sits on. */
-:is(.ac-iconline, .ac-call-tile__chip[data-control]) > .ac-avatar:first-child {
+:is(.ac-iconline, .ac-call-tile__chip[data-control]) > :is(.ac-avatar, .ac-appmark):first-child {
   line-height: inherit;
+}
+/* That line may be taller than the mark. */
+.ac-iconline > .ac-appmark {
+  overflow: visible;
 }
 
 /*

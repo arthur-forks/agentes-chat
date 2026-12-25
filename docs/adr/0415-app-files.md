@@ -101,8 +101,8 @@ computer and the store. The names below are part of the Authoring package (ADR 0
 - **Sending a file to an outside service.** Code names the file, alone or inside a form, and the server puts its bytes
   in as it sends (ADR 0408). A stream through code works too. A form that holds the file whole does not: 99 MiB took the
   process past its memory limit. A Step killed while the server sends may have sent the whole file.
-- An app's file becomes a Drive file made by the app the same way. Creating a Drive file is a piece of Reach (ADR
-  0409).
+- An app's file becomes a Drive file made by the app the same way
+  (`packages/engine/src/workspace-apps/made/files.ts`). Creating a Drive file is a piece of Reach (ADR 0409).
 - **`pack`** makes the zip in the store, without the bytes passing through code. The zip is at most 1 GiB, a starting
   value, past the limit on one file, so thirty documents of 30 MB fit. The files are stored as they are, not compressed,
   and a pack holds at most 65,535 of them.

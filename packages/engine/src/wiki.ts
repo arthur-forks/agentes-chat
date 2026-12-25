@@ -48,6 +48,7 @@ import {
   wikiPageVisibleSql,
   wikiSlug,
 } from "./wiki-links";
+import { appNamesOf } from "./workspace-apps/made/author";
 
 const {
   wikiPages,
@@ -64,9 +65,10 @@ const {
   channels,
   channelMembers,
   issues,
+  workspaceAppMade,
 } = schema;
 
-type PageRow = typeof wikiPages.$inferSelect;
+export type PageRow = typeof wikiPages.$inferSelect;
 
 /**
  * Who reads or writes: a person, or an agent for a person ("by Theo, at Walter's request"). An agent sees only what
@@ -85,8 +87,11 @@ export interface WikiDeps {
 }
 
 export interface WikiAuthor {
-  type: "person" | "agent";
+  /** `app`: a Workspace app, in a page it made (ADR 0409 §9). */
+  type: "person" | "agent" | "app";
   id: string;
+  /** An app's, which is in no list of the workspace's people and agents, and may be gone. */
+  name?: string;
   /** For agents: the person who asked. */
   onBehalfOf: string | null;
 }
@@ -226,9 +231,9 @@ export class WikiVersionConflictError extends ConflictError {
  * A title whose folder is given apart keeps its slashes ("30/out e 1/nov") as division slashes (∕): a "/" in a title
  * names a folder, in links and in paths, so it would cut the title there.
  */
-const keepSlashes = (title: string) => title.replace(/\//g, "\u2215");
+export const keepSlashes = (title: string) => title.replace(/\//g, "\u2215");
 
-function cleanTitle(title: string) {
+export function cleanTitle(title: string) {
   const t = title.replace(/\s+/g, " ").trim().slice(0, WIKI_LIMITS.title);
   if (!t) throw new ValidationError("A title is required", "wiki.title_required");
   if (/[[\]|#]/.test(t)) throw new ValidationError("The title can't contain [ ] | or #", "wiki.title_characters");
@@ -246,7 +251,7 @@ export function cleanFolder(folder: string | undefined | null) {
   return parts.join("/").slice(0, WIKI_LIMITS.folder);
 }
 
-function cleanTags(tags: string[] | undefined) {
+export function cleanTags(tags: string[] | undefined) {
   if (!tags) return undefined;
   return [...new Set(tags.map((t) => t.trim().replace(/^#/, "").toLowerCase().slice(0, 40)).filter(Boolean))].slice(
     0,
@@ -254,7 +259,7 @@ function cleanTags(tags: string[] | undefined) {
   );
 }
 
-function cleanBody(body: string | undefined) {
+export function cleanBody(body: string | undefined) {
   const b = body ?? "";
   if (b.length > WIKI_LIMITS.body)
     throw new ValidationError("A page can have up to 200,000 characters", "wiki.body_too_long", { max: 200_000 });
@@ -347,9 +352,14 @@ async function visibleIds(db: Executor, actor: WikiActor, ids: string[]) {
   return new Set(rows.map((r) => r.id));
 }
 
-const authorCols = (actor: WikiActor) =>
-  actor.type === "person"
-    ? { type: "person", id: actor.userId, requestedBy: null }
+/** A Workspace app, which writes in the pages it made and in no other (ADR 0409 §9). */
+export interface WikiApp {
+  type: "app";
+  id: string;
+}
+const authorCols = (actor: WikiActor | WikiApp) =>
+  actor.type !== "agent"
+    ? { type: actor.type, id: actor.type === "app" ? actor.id : actor.userId, requestedBy: null }
     : { type: "agent", id: actor.agentId, requestedBy: actor.requestedByUserId };
 
 const auditActor = (actor: WikiActor) =>
@@ -380,7 +390,7 @@ async function findPage(
 
 // ── Folder audiences ─────────────────────────────────────────────────────────
 
-type AudienceCols = Pick<
+export type AudienceCols = Pick<
   PageRow,
   | "restricted"
   | "audienceRoleIds"
@@ -395,7 +405,7 @@ type AudienceCols = Pick<
 >;
 type FolderRule = typeof wikiFolderAudiences.$inferSelect;
 
-const OPEN: AudienceCols = {
+export const OPEN: AudienceCols = {
   restricted: false,
   audienceRoleIds: [],
   audienceUserIds: [],
@@ -408,7 +418,7 @@ const OPEN: AudienceCols = {
   agentEditorIds: [],
 };
 
-const colsOf = (a: AudienceCols): AudienceCols => ({
+export const colsOf = (a: AudienceCols): AudienceCols => ({
   restricted: a.restricted,
   audienceRoleIds: a.audienceRoleIds,
   audienceUserIds: a.audienceUserIds,
@@ -423,7 +433,7 @@ const colsOf = (a: AudienceCols): AudienceCols => ({
 
 const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
-const sameAudience = (a: AudienceCols, b: AudienceCols) =>
+export const sameAudience = (a: AudienceCols, b: AudienceCols) =>
   a.restricted === b.restricted &&
   a.agentsLimited === b.agentsLimited &&
   a.editorsLimited === b.editorsLimited &&
@@ -530,12 +540,53 @@ function clampTo(a: AudienceCols, rule: AudienceCols, held: { audience: Set<stri
   } satisfies AudienceCols;
 }
 
+/**
+ * The folder whose audience a page follows: with the very same one, it opens with the folder. Never one that an app made,
+ * for its audience is the app's own, whatever folder it is in (ADR 0409 §9).
+ */
+const followed = (cols: AudienceCols, rule: FolderRule | null, madeBy: string | undefined) =>
+  rule && madeBy !== "app" && sameAudience(cols, rule) ? rule.folder : null;
+
 /** The audience of a page landing in `folder`: what it had, kept inside the closest limited folder. */
-async function placement(tx: Executor, orgId: string, folder: string, current: AudienceCols = OPEN) {
+export async function placement(
+  tx: Executor,
+  orgId: string,
+  folder: string,
+  current: AudienceCols & { createdByType?: string } = OPEN,
+) {
   const rule = await ruleFor(tx, orgId, folder);
-  if (!rule) return { ...colsOf(current), audienceFolder: null };
-  const kept = clampTo(current, rule, await heldOf(tx, orgId, rule));
-  return { ...kept, audienceFolder: sameAudience(kept, rule) ? rule.folder : null };
+  const kept = rule ? clampTo(current, rule, await heldOf(tx, orgId, rule)) : colsOf(current);
+  return { ...kept, audienceFolder: followed(kept, rule, current.createdByType) };
+}
+
+/** Who reads a page that an app shares as this. Its editors, and the agents that read it, are a person's to choose. */
+export const readersAs = ({ everyone, userIds, roleIds }: schema.WorkspaceAppMadeSharing) => ({
+  restricted: !everyone,
+  audienceUserIds: userIds,
+  audienceRoleIds: roleIds,
+});
+export const sharingOfPage = (page: AudienceCols): schema.WorkspaceAppMadeSharing => ({
+  everyone: !page.restricted,
+  userIds: page.restricted ? page.audienceUserIds : [],
+  roleIds: page.restricted ? page.audienceRoleIds : [],
+});
+/**
+ * What the page of an app has by itself, before its folder's audience cuts it: as the app left it, with the editors and the
+ * agents that a person may have chosen since. Null: a person chose who reads it. `inFolder` cuts to the folder's.
+ */
+export const asAppLeft = (
+  page: AudienceCols,
+  as: schema.WorkspaceAppMadeSharing,
+  inFolder: (cols: AudienceCols) => AudienceCols,
+): AudienceCols | null =>
+  [OPEN, colsOf(page)]
+    .map((rest) => ({ ...rest, ...readersAs(as) }))
+    .find((cols) => sameAudience(inFolder(cols), page)) ?? null;
+/** What the closest limited folder leaves of an audience. */
+export async function folderCut(tx: Executor, orgId: string, folder: string) {
+  const rule = await ruleFor(tx, orgId, folder);
+  const held = rule && (await heldOf(tx, orgId, rule));
+  return (cols: AudienceCols) => (rule && held ? clampTo(cols, rule, held) : cols);
 }
 
 /** What a new page in a limited folder takes. */
@@ -603,6 +654,11 @@ async function summaries(db: Executor, rows: PageRow[]): Promise<WikiPageSummary
       ),
     );
   const behalf = new Map(latest.map((l) => [l.pageId, l.requestedBy]));
+  const apps = await appNamesOf(
+    db,
+    rows[0]?.orgId ?? "",
+    rows.map((r) => r.updatedByType === "app" && r.id),
+  );
   return rows.map((r) => ({
     id: r.id,
     slug: r.slug,
@@ -628,6 +684,7 @@ async function summaries(db: Executor, rows: PageRow[]): Promise<WikiPageSummary
       type: r.updatedByType as WikiAuthor["type"],
       id: r.updatedById,
       onBehalfOf: r.updatedByType === "agent" ? (behalf.get(r.id) ?? null) : null,
+      ...(r.updatedByType === "app" ? { name: apps.get(r.id) } : {}),
     },
   }));
 }
@@ -650,7 +707,7 @@ export function plainExcerpt(body: string, title = "", max = 220) {
   return text.length > max ? `${text.slice(0, max).replace(/\s+\S*$/, "")}…` : text;
 }
 
-async function summaryOf(db: Executor, row: PageRow) {
+export async function summaryOf(db: Executor, row: PageRow) {
   const [s] = await summaries(db, [row]);
   if (!s) throw new Error("wiki summary missing");
   return s;
@@ -742,6 +799,12 @@ function excerpt(body: string, page: Pick<PageRow, "slug" | "aliases">) {
   return `${start > 0 ? "…" : ""}${text}${start + 160 < body.length ? "…" : ""}`;
 }
 
+/** What names the app among a page's authors: only the one that made it writes in it. */
+async function appIn(db: Database, { id, orgId, createdByType }: PageRow) {
+  const name = createdByType === "app" ? (await appNamesOf(db, orgId, [id])).get(id) : undefined;
+  return (authorType: string) => (authorType === "app" ? { name } : {});
+}
+
 async function detail(db: Database, actor: WikiActor, row: PageRow): Promise<WikiPageView> {
   const [summary, versions, backlinks, links, reads, rule, canEdit] = await Promise.all([
     summaryOf(db, row),
@@ -762,6 +825,7 @@ async function detail(db: Database, actor: WikiActor, row: PageRow): Promise<Wik
     ruleFor(db, row.orgId, row.folder),
     actor.type === "agent" ? agentEdits(actor.agentId, row) : edits(db, actor.userId, row),
   ]);
+  const appName = await appIn(db, row);
   const authors: WikiAuthor[] = [];
   const seen = new Set<string>();
   for (const v of versions) {
@@ -772,6 +836,7 @@ async function detail(db: Database, actor: WikiActor, row: PageRow): Promise<Wik
       type: v.type as WikiAuthor["type"],
       id: v.id,
       onBehalfOf: v.type === "agent" ? v.requestedBy : null,
+      ...appName(v.type),
     });
   }
   const first = versions.at(-1);
@@ -783,6 +848,7 @@ async function detail(db: Database, actor: WikiActor, row: PageRow): Promise<Wik
       type: row.createdByType as WikiAuthor["type"],
       id: row.createdById,
       onBehalfOf: row.createdByType === "agent" && first?.version === 1 ? first.requestedBy : null,
+      ...appName(row.createdByType),
     },
     authors,
     backlinks,
@@ -949,7 +1015,7 @@ async function resolveOwnLinks(db: Executor, actor: WikiActor, row: PageRow) {
 
 // ── Writes ───────────────────────────────────────────────────────────────────
 
-async function addVersion(tx: Executor, page: PageRow, actor: WikiActor, note: string) {
+export async function addVersion(tx: Executor, page: PageRow, actor: WikiActor | WikiApp, note: string) {
   const author = authorCols(actor);
   await tx.insert(wikiPageVersions).values({
     orgId: page.orgId,
@@ -967,7 +1033,7 @@ async function addVersion(tx: Executor, page: PageRow, actor: WikiActor, note: s
 }
 
 /** Links that waited for this page (by its slug or earlier ones) now point to it. */
-async function claimLinks(tx: Executor, page: Pick<PageRow, "id" | "orgId" | "slug" | "aliases">) {
+export async function claimLinks(tx: Executor, page: Pick<PageRow, "id" | "orgId" | "slug" | "aliases">) {
   await tx
     .update(wikiLinks)
     .set({ toPageId: page.id })
@@ -980,7 +1046,7 @@ async function claimLinks(tx: Executor, page: Pick<PageRow, "id" | "orgId" | "sl
     );
 }
 
-async function announce(
+export async function announce(
   deps: WikiDeps,
   orgId: string,
   page: WikiPageSummary,
@@ -1011,7 +1077,7 @@ async function announce(
 }
 
 /** A free slug for a new page: `deploy`, `deploy-2`… */
-async function freeSlug(tx: Executor, orgId: string, wanted: string) {
+export async function freeSlug(tx: Executor, orgId: string, wanted: string) {
   const base = wanted || "pagina";
   for (let n = 1; n < 200; n++) {
     const slug = n === 1 ? base : `${base.slice(0, 76)}-${n}`;
@@ -2205,11 +2271,17 @@ export async function setWikiPageAudience(
   );
   const rule = await ruleFor(db, orgId, page.folder);
   await requireInsideFolder(db, orgId, cols, rule);
-  const [row] = await db
-    .update(wikiPages)
-    .set({ ...cols, audienceFolder: rule && sameAudience(cols, rule) ? rule.folder : null })
-    .where(eq(wikiPages.id, page.id))
-    .returning();
+  const row = await db.transaction(async (tx) => {
+    // Its row before the page, as whatever an app does to its own takes them.
+    if (page.createdByType === "app" && !sameAudience({ ...cols, ...readersAs(sharingOfPage(page)) }, cols))
+      await tx.update(workspaceAppMade).set({ theirs: true }).where(eq(workspaceAppMade.id, page.id));
+    const [changed] = await tx
+      .update(wikiPages)
+      .set({ ...cols, audienceFolder: followed(cols, rule, page.createdByType) })
+      .where(eq(wikiPages.id, page.id))
+      .returning();
+    return changed;
+  });
   if (!row) throw new NotFoundError("Page not found", "wiki.page_not_found");
   await recordAudit(db, {
     orgId,
@@ -2317,9 +2389,9 @@ export async function setWikiFolderAudience(
   const cols = await audienceCols(db, orgId, chooser, audience, agents, edit, OPEN);
   const limited = isLimited(cols);
   const changed = await db.transaction(async (tx) => {
-    // One change at a time per workspace: two saves can't leave a page on a rule that was replaced.
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`wiki-folders:${orgId}`}))`);
+    await lockFolders(tx, orgId);
     await requireInsideRule(tx, chooser, orgId, await ruleFor(tx, orgId, path));
+    const before = await folderRules(tx, orgId);
     if (limited) {
       if (path) await requireInsideFolder(tx, orgId, cols, await ruleFor(tx, orgId, parentFolder(path)));
       await tx
@@ -2334,7 +2406,7 @@ export async function setWikiFolderAudience(
         .delete(wikiFolderAudiences)
         .where(and(eq(wikiFolderAudiences.orgId, orgId), eq(wikiFolderAudiences.folder, path)));
     }
-    const count = await reapplyFolder(tx, orgId, path);
+    const count = await reapplyFolder(tx, orgId, path, before);
     await recordAudit(tx, {
       orgId,
       actor: { type: "person", id: userId },
@@ -2361,19 +2433,25 @@ export async function setWikiFolderAudience(
   return { folder: path, pages: changed };
 }
 
-/** After `path` changed: its subfolders' audiences and every page under it, deleted ones too, follow. */
-async function reapplyFolder(tx: Executor, orgId: string, path: string) {
+/** One change at a time per workspace: two saves can't leave a page on a rule that was replaced. */
+export const lockFolders = (tx: Executor, orgId: string) =>
+  tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`wiki-folders:${orgId}`}))`);
+const folderRules = (tx: Executor, orgId: string) =>
+  tx.select().from(wikiFolderAudiences).where(eq(wikiFolderAudiences.orgId, orgId));
+
+/** After `path` changed: its subfolders' audiences and every page under it, deleted ones too, follow. `before`: the rules till then. */
+async function reapplyFolder(tx: Executor, orgId: string, path: string, before: FolderRule[]) {
   // The root ("") holds every page and folder.
   const under = path
     ? sql`(${wikiPages.folder} = ${path} or starts_with(${wikiPages.folder}, ${`${path}/`}))`
     : sql`true`;
-  const rules = await tx.select().from(wikiFolderAudiences).where(eq(wikiFolderAudiences.orgId, orgId));
-  const holders = new Map<string, { audience: Set<string>; editors: Set<string> }>();
+  const rules = await folderRules(tx, orgId);
+  const holders = new Map<FolderRule, { audience: Set<string>; editors: Set<string> }>();
   const heldBy = async (rule: FolderRule) => {
-    const known = holders.get(rule.id);
+    const known = holders.get(rule);
     if (known) return known;
     const held = await heldOf(tx, orgId, rule);
-    holders.set(rule.id, held);
+    holders.set(rule, held);
     return held;
   };
   // Closest to `path` first, so a subfolder is cut to its already-cut parent.
@@ -2393,6 +2471,9 @@ async function reapplyFolder(tx: Executor, orgId: string, path: string) {
       id: wikiPages.id,
       folder: wikiPages.folder,
       audienceFolder: wikiPages.audienceFolder,
+      createdByType: wikiPages.createdByType,
+      sharedAs: workspaceAppMade.sharedAs,
+      theirs: workspaceAppMade.theirs,
       restricted: wikiPages.restricted,
       audienceRoleIds: wikiPages.audienceRoleIds,
       audienceUserIds: wikiPages.audienceUserIds,
@@ -2405,14 +2486,21 @@ async function reapplyFolder(tx: Executor, orgId: string, path: string) {
       agentEditorIds: wikiPages.agentEditorIds,
     })
     .from(wikiPages)
+    .leftJoin(workspaceAppMade, eq(workspaceAppMade.id, wikiPages.id))
     .where(and(eq(wikiPages.orgId, orgId), under));
   let changed = 0;
   for (const page of pages) {
     const rule = closestRule(rules, page.folder);
     // A page that followed a folder has no audience of its own: it takes the closest one left, or opens.
-    const base = page.audienceFolder !== null ? OPEN : page;
-    const cols = rule ? clampTo(base, rule, await heldBy(rule)) : page.audienceFolder !== null ? OPEN : colsOf(page);
-    const audienceFolder = rule && sameAudience(cols, rule) ? rule.folder : null;
+    let base = page.audienceFolder !== null ? OPEN : colsOf(page);
+    // One an app made has the app's audience, cut to the folder's.
+    if (page.sharedAs && !page.theirs) {
+      const old = closestRule(before, page.folder);
+      const held = old && (await heldBy(old));
+      base = asAppLeft(page, page.sharedAs, (cols) => (old && held ? clampTo(cols, old, held) : cols)) ?? base;
+    }
+    const cols = rule ? clampTo(base, rule, await heldBy(rule)) : base;
+    const audienceFolder = followed(cols, rule, page.createdByType);
     if (sameAudience(cols, page) && audienceFolder === page.audienceFolder) continue;
     await tx
       .update(wikiPages)
@@ -2531,6 +2619,7 @@ export async function listWikiVersions(db: Database, actor: WikiActor, orgId: st
     .where(eq(wikiPageVersions.pageId, page.id))
     .orderBy(desc(wikiPageVersions.version))
     .limit(500);
+  const appName = await appIn(db, page);
   return rows.map(
     (v): WikiVersionView => ({
       version: v.version,
@@ -2539,6 +2628,7 @@ export async function listWikiVersions(db: Database, actor: WikiActor, orgId: st
         type: v.authorType as WikiAuthor["type"],
         id: v.authorId,
         onBehalfOf: v.authorType === "agent" ? v.requestedByUserId : null,
+        ...appName(v.authorType),
       },
       note: v.note || null,
       ...(v.note ? wikiNoteDetail(v.note) : null),
@@ -2566,6 +2656,7 @@ export async function getWikiVersion(db: Database, actor: WikiActor, orgId: stri
       type: v.authorType as WikiAuthor["type"],
       id: v.authorId,
       onBehalfOf: v.authorType === "agent" ? v.requestedByUserId : null,
+      ...(await appIn(db, page))(v.authorType),
     },
     note: v.note || null,
     ...(v.note ? wikiNoteDetail(v.note) : null),
@@ -2900,6 +2991,28 @@ export async function createPageFromSource(
 
 // ── Agents' context ──────────────────────────────────────────────────────────
 
+/**
+ * What an app made is outside text to an agent, whoever edited it since (ADR 0250, ADR 0409 §9): the rest of the wiki is
+ * written by the team, and read as theirs.
+ */
+export const isOutsidePage = (page: Pick<PageRow, "createdByType">) => page.createdByType === "app";
+/** All that an agent is told of such a page before it opens it. */
+export const outsidePageLine = (p: Pick<PageRow, "title" | "slug" | "version">) =>
+  `- A page made by an app, by its title: ${quotedUntrusted(p.title, 200)} (slug ${p.slug}, v${p.version}) [read it with read_wiki_page]`;
+/** Of these pages, the ones that are outside text. */
+export async function outsidePages(db: Executor, ids: readonly string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const its = and(inArray(wikiPages.id, [...ids]), eq(wikiPages.createdByType, "app"));
+  return new Set((await db.select({ id: wikiPages.id }).from(wikiPages).where(its)).map(({ id }) => id));
+}
+
+/** The same, of the pages at these addresses. */
+export async function outsideSlugs(db: Executor, orgId: string, slugs: readonly string[]): Promise<Set<string>> {
+  if (slugs.length === 0) return new Set();
+  const its = and(eq(wikiPages.orgId, orgId), inArray(wikiPages.slug, [...slugs]), eq(wikiPages.createdByType, "app"));
+  return new Set((await db.select({ slug: wikiPages.slug }).from(wikiPages).where(its)).map(({ slug }) => slug));
+}
+
 /** A folder and its subfolders. */
 const inFolder = (folder: string) =>
   folder
@@ -3030,9 +3143,11 @@ export async function retrieveWikiForRun(
     if (room < 120) break;
     const body = p.body.trim();
     const where = `${p.folder ? `${p.folder}/` : ""}${p.slug}, v${p.version}`;
-    const text = full.has(p.id)
-      ? `## [[${p.title}]] (${where})\n${body.length > room ? `${cutText(body, room)}\n[… continues: read it with read_wiki_page]` : body}`
-      : `- [[${p.title}]] (${where}): ${cutText(body.replace(/\s+/g, " "), room)}${body.length > room ? "… [read it with read_wiki_page]" : ""}`;
+    const text = isOutsidePage(p)
+      ? outsidePageLine(p)
+      : full.has(p.id)
+        ? `## [[${p.title}]] (${where})\n${body.length > room ? `${cutText(body, room)}\n[… continues: read it with read_wiki_page]` : body}`
+        : `- [[${p.title}]] (${where}): ${cutText(body.replace(/\s+/g, " "), room)}${body.length > room ? "… [read it with read_wiki_page]" : ""}`;
     lines.push(text);
     ids.push(p.id);
     used += text.length;

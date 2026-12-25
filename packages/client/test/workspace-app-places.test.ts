@@ -175,10 +175,26 @@ describe("the places an app was given", () => {
     expect(missing).toMatchObject({ title: "Reads in people's names", change: { viewAgain: true } });
   });
 
+  test("what it makes there is asked for in our words, with the app's own beside them", () => {
+    const pages = { id: "makes:pages", kind: "makes", what: "pages", label: "What was decided" } as const;
+    expect(pieceTitle(t, pages, names)).toBe("It can create wiki pages");
+    expect(pieceNotes(t, pages)[0]).toBe("For “What was decided”");
+    expect([...ticksOf([pages])]).toEqual([pages.id]);
+  });
+
   test("a server of before it could says nothing of places", () => {
     expect([placeRows(t, "en", {}), missingPlaces(t, {}), searchesRow(t, "en", {})]).toEqual([[], [], null]);
     expect(searchesRow(t, "en", { otherReads: days(2) })?.line).toBe(readsLine(t, "en", days(2)));
   });
+});
+
+test("the audit log says what the app may make, and what it made", () => {
+  const said = (action: string, details: object) =>
+    auditPhrase(t, { ...({} as AuditRow), action: `workspace_app.${action}`, details: { app: "Orders", ...details } });
+  const reach = (action: string, what: string) => said(`reach_${action}`, { kind: "makes", what });
+  expect(reach("approved", "files")).toBe("Let the Workspace app Orders create files of the Drive");
+  expect(reach("taken_back", "tasks")).toContain("tasks");
+  expect(new Set(["made", "made_changed", "made_deleted"].map((one) => said(one, { what: "pages" }))).size).toBe(3);
 });
 
 test("the audit log names the place, and says when it can't", () => {

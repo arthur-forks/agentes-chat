@@ -4,6 +4,7 @@ import { declarationOf, toolsOf } from "./declaration";
 import { type DurableRuntime, describe, durableHandle, runDurable } from "./durable";
 import { filesWith } from "./files";
 import { type AppErrors, type CopyStart, listenersOf, runListener } from "./listeners";
+import { makesWith } from "./makes";
 import { notificationsWith } from "./notifications";
 import { needsOf, workspaceOf } from "./places";
 import { sqlWith } from "./sql";
@@ -94,6 +95,7 @@ export function serve(app: App | undefined) {
       openSocket,
       needs: needsOf(app?.app?.needs, nthOf),
       workspace: workspaceOf(nthOf),
+      makes: makesWith(nthOf),
       ...more,
     };
     for (const { path, tool } of tools.values()) {

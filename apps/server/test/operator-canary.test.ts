@@ -1254,6 +1254,7 @@ beforeAll(async () => {
     files: [{ path: "tripwire/lent.txt", name: "tripwire-lent.txt", type: "text/plain", size: 1, sha256: "tripwire" }],
   });
   await db.insert(schema.workspaceAppViewReach).values(ofApp);
+  await db.insert(schema.workspaceAppMakesReach).values({ ...ofApp, what: "files" });
   await db.insert(schema.workspaceAppViews).values({ ...ofApp, userId: ownerId, away: true, withHistory: true });
   await db.insert(schema.workspaceAppViewReads).values({
     ...{ ...ofApp, userId: ownerId, day: "2026-12-01", kind: "channel", place: channelId, reads: 3, items: 7 },

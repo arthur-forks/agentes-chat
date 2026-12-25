@@ -31,6 +31,35 @@ export const InReview: StoryObj = screen(task(128));
 
 export const Done: StoryObj = screen(task(126));
 
+/** A task that a Workspace app made, by its name, with what the app did to it since. */
+const byApp = {
+  type: "app",
+  id: "app-gone",
+  name: "Quarterly reconciliation with the bank and the suppliers of the south region",
+} as const;
+export const MadeByApp: StoryObj = {
+  ...screen(task(131), {
+    prepare: (api) => {
+      const { get } = api.issues;
+      api.issues.get = async (...asked) => ({
+        ...(await get(...asked)),
+        createdBy: byApp,
+        source: { type: "app", appId: byApp.id },
+      });
+      const did = { kind: "event", author: byApp } as const;
+      api.issues.activity = async () => [
+        { ...did, id: "made", text: "created the issue", event: "created", createdAt: "2026-09-01T09:00:00.000Z" },
+        { ...did, id: "named", text: "renamed the issue", event: "renamed", createdAt: "2026-09-02T09:00:00.000Z" },
+      ];
+    },
+    play: async () => {
+      // In German too, for the length of its words.
+      await press(/^(History|Verlauf)$/, "tab");
+    },
+  }),
+  tags: ["long-text"],
+};
+
 export const NotFound: StoryObj = screen(task(9999));
 
 /** A member whose roles give no extra rights: no way to delete the task. */

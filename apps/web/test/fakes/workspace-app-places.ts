@@ -4,6 +4,7 @@ import type {
   ChannelWorkspaceApp,
   FileWorkspaceApp,
   WorkspaceAppAccessChange,
+  WorkspaceAppMakes,
   WorkspaceAppReachPiece,
   WorkspaceAppReadPlace,
 } from "@agenteschat/client";
@@ -34,6 +35,21 @@ export const fakeReadPlace = (need: string, over: Partial<WorkspaceAppReadPlace>
   ...{ everywhere: false, history: false, private: false, member: true, stopped: null, used: true, again: false },
   ...{ approvedAt: "2026-12-23T12:00:00.000Z", reads: [0, 0, 3, 8, 5, 0, 0, 12, 40, 38, 21, 4, 0, 17], ...over },
 });
+
+/** Something an app may make in the workspace (ADR 0409 §9). */
+export const fakeMakes = (what: WorkspaceAppMakes, label = "The month's report") => ({
+  ...{ what, label, approvedAt: "2026-12-23T12:00:00.000Z", used: true },
+});
+/** What a change of an app's Reach does to what it makes: the pieces it asks for again. */
+export function changeMakes(access: FakeAppAccess, change: WorkspaceAppAccessChange): WorkspaceAppReachPiece[] {
+  const out = access.makes?.filter(({ what }) => change.makesOut?.includes(what)) ?? [];
+  access.makes = access.makes?.filter((one) => !out.includes(one));
+  const lost = out.flatMap(({ what, label, used }) => (used ? [{ what, label: label ?? "", asked: false }] : []));
+  access.makesMissing = [...(access.makesMissing ?? []), ...lost];
+  const again = access.makesMissing.filter(({ what }) => change.makesAgain?.includes(what));
+  for (const one of again) one.asked = true;
+  return again.map(({ what, label }) => ({ id: `makes:${what}`, kind: "makes" as const, what, label }));
+}
 
 /** What a change of an app's Reach does to its places: the pieces it asks for again. */
 export function changePlaces(access: FakeAppAccess, change: WorkspaceAppAccessChange): WorkspaceAppReachPiece[] {

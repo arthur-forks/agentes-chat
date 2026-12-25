@@ -18,6 +18,7 @@ const LIMIT_WORDS = {
   files_a_day: "uploads",
   reads_a_day: "reads",
   posts_a_day: "posts",
+  makes_a_day: "makes",
   listener_keys: "listeners",
   executions_in_flight: "executions",
   starts: "executions",

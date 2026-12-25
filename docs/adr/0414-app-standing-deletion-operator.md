@@ -34,7 +34,8 @@
   person's act by its name and a pause of the platform's with its reason. An app is an actor of the
   log (`app` in `packages/engine/src/audit.ts`) for what it notified (how many people, never the words) and for each
   post it made, edited or deleted (in which channel and how many files, never the words), with the person whose call it was
-  in when it did, and nobody for a schedule's or a webhook's. Every entry about an app or by one carries its id in
+  in when it did, and nobody for a schedule's or a webhook's. A file, a wiki page or a task it made, changed or deleted is
+  one too, by its kind and its id alone (`workspace_app.made`, `.made_changed`, `.made_deleted`). Every entry about an app or by one carries its id in
   `audit_log.app_id`, worked out in `recordAudit` from the actor or the target. Whatever is about an app under another target
   gives `appId`, or it is missing from the app's list. That list is `listAppAudit` in
   `packages/engine/src/workspace-apps/audit-list.ts` (`GET …/workspace-apps/{app}/audit`), at the foot of the manage page's

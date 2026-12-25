@@ -84,7 +84,7 @@ const Kind = z.enum([
   "canvas",
 ]);
 const Author = z.object({
-  type: z.enum(["agent", "person", "app"]).openapi({ description: "`app`: a Workspace app, on a post of its own" }),
+  type: z.enum(["agent", "person", "app"]).openapi({ description: "`app`: a Workspace app" }),
   id: z.string(),
   name: z.string().optional().openapi({ description: "An app's" }),
 });

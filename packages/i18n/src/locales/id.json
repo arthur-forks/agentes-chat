@@ -20192,11 +20192,17 @@
         "bothApproved": "Mengizinkan aplikasi ruang kerja {{app}} membaca {{place}} dan memposting di sana",
         "bothHistory": "Mengizinkan aplikasi ruang kerja {{app}} membaca {{place}} beserta riwayatnya dan memposting di sana",
         "bothDeclined": "Tidak mengizinkan aplikasi ruang kerja {{app}} membaca {{place}} dan memposting di sana",
+        "makesRequested": "Meminta agar aplikasi ruang kerja {{app}} boleh membuat {{what}}",
+        "makesApproved": "Mengizinkan aplikasi ruang kerja {{app}} membuat {{what}}",
+        "makesDeclined": "Tidak mengizinkan aplikasi ruang kerja {{app}} membuat {{what}}",
+        "makesTakenBack": "Tidak lagi mengizinkan aplikasi ruang kerja {{app}} membuat {{what}}",
         "places": {
           "channel": "sebuah kanal",
           "folder": "file di Drive",
           "wiki": "wiki",
-          "view": "yang bisa dilihat orang, atas nama mereka"
+          "view": "yang bisa dilihat orang, atas nama mereka",
+          "pages": "halaman wiki",
+          "tasks": "tugas"
         },
         "notifyRequested": "Meminta agar aplikasi ruang kerja {{app}} boleh memberi tahu {{who}}",
         "notifyApproved": "Mengizinkan aplikasi ruang kerja {{app}} memberi tahu {{who}}",
@@ -27786,6 +27792,7 @@
       "time": "seberapa lama satu panggilan boleh berjalan",
       "rate": "terlalu banyak dalam waktu singkat",
       "posts": "seberapa sering ia bisa memposting dalam sehari",
+      "makes": "seberapa banyak yang bisa dibuatnya dalam sehari",
       "executions": "berapa banyak eksekusi yang boleh berjalan bersamaan",
       "assignments": "berapa banyak pekerjaan yang boleh menunggu agen",
       "statement": "seberapa besar sebuah perintah pada datanya",
@@ -28467,7 +28474,9 @@
       "hereHistory": "Membaca seluruh riwayat",
       "hereLent": "Atas nama {{names}}",
       "lent": "Orang yang mengizinkan: {{total}}",
-      "lentAsk": "Hentikan {{name}} membaca atas nama orang?"
+      "lentAsk": "Hentikan {{name}} membaca atas nama orang?",
+      "makesAsk": "Ambil kembali ini dari {{name}}?",
+      "makesLine": "Yang sudah dibuatnya tetap ada, dan aplikasi tidak bisa lagi mengedit atau menghapusnya."
     },
     "work": {
       "hint": "Aplikasi yang boleh memberi agen ini pekerjaan dan menerima satu jawaban. Jika satu dimatikan, pekerjaan agen untuk aplikasi itu berhenti.",
@@ -28654,6 +28663,10 @@
       "agent": "Bisa memberi pekerjaan kepada agen untuk {{label}}",
       "agentLine": "Agen membaca yang ditulis aplikasi dan menyerahkan satu jawaban. Pengelola agenlah yang menyalakannya.",
       "pickAgent": "Pilih agen",
+      "makesFiles": "Bisa membuat file di Drive",
+      "makesPages": "Bisa membuat halaman wiki",
+      "makesTasks": "Bisa membuat tugas",
+      "makesLine": "Siapa pun yang boleh memakai aplikasi ini melihat buatannya, dengan nama aplikasi. Aplikasi hanya bisa mengedit dan menghapus buatannya sendiri.",
       "pickChannel": "Pilih kanal",
       "pickFolder": "Pilih folder",
       "everyoneFiles": "File yang dibagikan ke semua orang",

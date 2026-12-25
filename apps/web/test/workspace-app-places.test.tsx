@@ -7,7 +7,7 @@ import type { AppNotification, WorkspaceAppReachRequest } from "@agenteschat/cli
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { DESKTOP_QUERY } from "@/components/NavDrawer";
 import { createFakeApi, ENG_ID, type FakeState, GENERAL_ID, ORG_ID, seedState } from "./fake-api";
-import { fakeAppHere, fakePlacePiece, fakeReadPlace } from "./fakes/workspace-app-places";
+import { fakeAppHere, fakeMakes, fakePlacePiece, fakeReadPlace } from "./fakes/workspace-app-places";
 import { type FakeAppAccess, fakeAppAccess, fakeAppTools, fakeReachRequest } from "./fakes/workspace-apps";
 import { renderApp, screen, settle } from "./render";
 
@@ -194,6 +194,20 @@ describe("the places an app was given, on its manage page (ADR 0409 §14)", () =
     expect(calls("changeAccess")).toEqual([
       ["app-orders", { viewOut: true }],
       ["app-orders", { viewAgain: true }],
+    ]);
+  });
+
+  test("what it makes in the workspace is a row for each kind, and what becomes of it is said before it is taken back", async () => {
+    const { calls } = await manage({ places: [], makes: [fakeMakes("files"), fakeMakes("tasks")] });
+    expect(section().getByText(/criar arquivos no Drive/)).toBeTruthy();
+    await press(/^Retirar.*tarefas/, section());
+    const dialog = within(screen().getByRole("dialog"));
+    expect(dialog.getByText(/O que ele criou fica/)).toBeTruthy();
+    await press("Retirar", dialog);
+    await press(/^Pedir aprovação.*tarefas/, section());
+    expect(calls("changeAccess")).toEqual([
+      ["app-orders", { makesOut: ["tasks"] }],
+      ["app-orders", { makesAgain: ["tasks"] }],
     ]);
   });
 });

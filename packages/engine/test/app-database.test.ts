@@ -302,6 +302,7 @@ export default defineApp({ name: "Types", description: "Every type there and bac
         hosts: [],
         asksViews: false,
         places: [],
+        makes: [],
         ...accountsAsked({ accounts: {} }, { via: "agent" }),
       }),
     });

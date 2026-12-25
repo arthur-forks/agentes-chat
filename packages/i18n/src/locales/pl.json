@@ -22216,11 +22216,17 @@
         "bothApproved": "Pozwolono aplikacji przestrzeni roboczej {{app}} czytać i publikować tutaj: {{place}}",
         "bothHistory": "Pozwolono aplikacji przestrzeni roboczej {{app}} czytać razem z historią i publikować tutaj: {{place}}",
         "bothDeclined": "Nie pozwolono aplikacji przestrzeni roboczej {{app}} czytać i publikować tutaj: {{place}}",
+        "makesRequested": "Poproszono o zgodę, by aplikacja przestrzeni roboczej {{app}} tworzyła {{what}}",
+        "makesApproved": "Pozwolono aplikacji przestrzeni roboczej {{app}} tworzyć {{what}}",
+        "makesDeclined": "Nie pozwolono aplikacji przestrzeni roboczej {{app}} tworzyć: {{what}}",
+        "makesTakenBack": "Cofnięto aplikacji przestrzeni roboczej {{app}} zgodę na tworzenie: {{what}}",
         "places": {
           "channel": "kanał",
           "folder": "pliki z Drive",
           "wiki": "wiki",
-          "view": "to, co widzą poszczególne osoby, w ich imieniu"
+          "view": "to, co widzą poszczególne osoby, w ich imieniu",
+          "pages": "strony wiki",
+          "tasks": "zadania"
         },
         "notifyRequested": "Poproszono o zgodę, by aplikacja przestrzeni roboczej {{app}} powiadamiała: {{who}}",
         "notifyApproved": "Pozwolono aplikacji przestrzeni roboczej {{app}} powiadamiać: {{who}}",
@@ -30246,6 +30252,7 @@
       "time": "ile może trwać jedno wywołanie",
       "rate": "za dużo w krótkim czasie",
       "posts": "ile razy dziennie może publikować",
+      "makes": "ile może utworzyć w ciągu dnia",
       "executions": "ile wykonań może trwać jednocześnie",
       "assignments": "ile pracy może czekać na agenta",
       "statement": "rozmiar polecenia na jej danych",
@@ -31047,7 +31054,9 @@
       "hereHistory": "Czyta całą historię",
       "hereLent": "W imieniu: {{names}}",
       "lent": "Osoby, które zezwalają: {{total}}",
-      "lentAsk": "Nie pozwalać już {{name}} czytać w imieniu ludzi?"
+      "lentAsk": "Nie pozwalać już {{name}} czytać w imieniu ludzi?",
+      "makesAsk": "Odebrać to aplikacji {{name}}?",
+      "makesLine": "To, co utworzyła, zostaje i nie może już tego edytować ani usuwać."
     },
     "work": {
       "hint": "Aplikacje, które mogą zlecić temu agentowi pracę i dostać jedną odpowiedź. Gdy którąś wyłączysz, praca agenta dla niej się zatrzyma.",
@@ -31264,6 +31273,10 @@
       "agent": "Może zlecać pracę agentowi, do czego: {{label}}",
       "agentLine": "Agent czyta to, co pisze aplikacja, i oddaje jedną odpowiedź. Włącza to osoba, która zarządza agentem.",
       "pickAgent": "Wybierz agenta",
+      "makesFiles": "Może tworzyć pliki na Drive",
+      "makesPages": "Może tworzyć strony wiki",
+      "makesTasks": "Może tworzyć zadania",
+      "makesLine": "Każdy, kto może używać aplikacji, widzi to, co ona utworzy, z jej nazwą. Może edytować i usuwać tylko to, co sama utworzyła.",
       "pickChannel": "Wybierz kanał",
       "pickFolder": "Wybierz folder",
       "everyoneFiles": "Pliki udostępnione wszystkim",

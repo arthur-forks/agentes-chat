@@ -23,7 +23,7 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
 import { AppScheduleLine } from "./workspace-app-activity";
 import { AgentWorkLevel, AgentWorkShare } from "./workspace-app-assignments";
-import { AppPlaceKind } from "./workspace-app-places";
+import { AppMakes, AppPlaceKind } from "./workspace-app-places";
 import { AppToolApproval, AppToolKind } from "./workspace-app-tools";
 import { AppWebhookCheck } from "./workspace-app-webhooks";
 
@@ -171,6 +171,12 @@ const Piece = z
       .openapi({
         description: "It gives an agent work. Whoever approves it chooses which one, and how far it may go.",
       }),
+    z.object({
+      ...Common,
+      kind: z.literal("makes"),
+      what: AppMakes,
+      label: z.string().openapi({ description: "What the app says it makes them for" }),
+    }),
   ])
   .openapi("WorkspaceAppReachPiece");
 
@@ -323,6 +329,12 @@ const Access = z
     agentsMissing: z.array(z.object({ need: z.string(), label: z.string(), asked: z.boolean() })).openapi({
       description: "What its live Version has of those and nobody approves any more, as with `hostsMissing`",
     }),
+    makes: z
+      .array(z.object({ what: AppMakes, label: z.string().nullable(), approvedAt: z.string(), used: z.boolean() }))
+      .openapi({ description: "What it may make in the workspace. `used`: its live Version does." }),
+    makesMissing: z
+      .array(z.object({ what: AppMakes, label: z.string(), asked: z.boolean() }))
+      .openapi({ description: "What its live Version makes and nobody approves any more, as with `hostsMissing`" }),
     schedules: z.array(AppScheduleLine).openapi({ description: "When its code runs by itself, which nobody approves" }),
     notifies: z
       .array(Named.extend({ approvedAt: z.string() }))
@@ -363,6 +375,7 @@ const accessJson = ({
   webhooks,
   listeners,
   places,
+  makes,
   notifies,
   agents,
   view,
@@ -382,6 +395,7 @@ const accessJson = ({
   places: places.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
   notifies: notifies.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
   agents: agents.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
+  makes: makes.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
   view: view && { ...view, approvedAt: view.approvedAt.toISOString() },
   request: request && requestJson(request),
 });
@@ -488,6 +502,12 @@ export function workspaceAppReachRoutes(deps: AppDeps) {
                     description: "It may ask people to let it read in their name no more: whoever let it, doesn't now",
                   }),
                   viewAgain: z.boolean().optional().openapi({ description: "Ask for that again (`viewMissing`)" }),
+                  makesOut: z.array(AppMakes).max(3).optional().openapi({
+                    description: "What it may make in the workspace no more. What it made stays.",
+                  }),
+                  makesAgain: z.array(AppMakes).max(3).optional().openapi({
+                    description: "What to ask for again, each as `makesMissing` has it",
+                  }),
                   placesOn: z.array(z.string().max(200)).max(APP_PLACES).optional().openapi({
                     description:
                       "Channels that turned private to let it read again: for a member of each who holds `manage_apps`",

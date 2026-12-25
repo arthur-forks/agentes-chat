@@ -21516,11 +21516,17 @@
         "bothApproved": "A permis à l'app de l'espace de travail {{app}} de lire {{place}} et d'y publier",
         "bothHistory": "A permis à l'app de l'espace de travail {{app}} de lire {{place}} avec son historique et d'y publier",
         "bothDeclined": "N'a pas permis à l'app de l'espace de travail {{app}} de lire {{place}} et d'y publier",
+        "makesRequested": "A demandé que l'app de l'espace de travail {{app}} puisse créer {{what}}",
+        "makesApproved": "A permis à l'app de l'espace de travail {{app}} de créer {{what}}",
+        "makesDeclined": "N'a pas permis à l'app de l'espace de travail {{app}} de créer {{what}}",
+        "makesTakenBack": "Ne permet plus à l'app de l'espace de travail {{app}} de créer {{what}}",
         "places": {
           "channel": "un canal",
           "folder": "des fichiers du Drive",
           "wiki": "le wiki",
-          "view": "ce que des personnes peuvent voir, en leur nom"
+          "view": "ce que des personnes peuvent voir, en leur nom",
+          "pages": "des pages wiki",
+          "tasks": "des tâches"
         },
         "notifyRequested": "A demandé que l'app de l'espace de travail {{app}} puisse notifier {{who}}",
         "notifyApproved": "A permis à l'app de l'espace de travail {{app}} de notifier {{who}}",
@@ -29437,6 +29443,7 @@
       "time": "la durée d'un appel",
       "rate": "trop de choses en peu de temps",
       "posts": "combien de fois elle peut publier en un jour",
+      "makes": "combien elle peut créer en un jour",
       "executions": "combien d'exécutions peuvent être en cours en même temps",
       "assignments": "combien de travail peut attendre un agent",
       "statement": "la taille d'une instruction sur ses données",
@@ -30198,7 +30205,9 @@
       "hereHistory": "Lit tout l'historique",
       "hereLent": "Au nom de {{names}}",
       "lent": "Personnes qui l'autorisent : {{total}}",
-      "lentAsk": "Ne plus laisser {{name}} lire au nom des personnes ?"
+      "lentAsk": "Ne plus laisser {{name}} lire au nom des personnes ?",
+      "makesAsk": "Retirer cela à {{name}} ?",
+      "makesLine": "Ce qu'elle a créé reste, et elle ne peut plus le modifier ni le supprimer."
     },
     "work": {
       "hint": "Les apps qui peuvent confier du travail à cet agent et recevoir une réponse. En désactiver une arrête ce qu'il fait pour elle.",
@@ -30405,6 +30414,10 @@
       "agent": "Elle peut confier du travail à un agent pour {{label}}",
       "agentLine": "L'agent lit ce que l'app écrit et rend une seule réponse. C'est la personne qui gère l'agent qui l'active.",
       "pickAgent": "Choisir un agent",
+      "makesFiles": "Elle peut créer des fichiers dans le Drive",
+      "makesPages": "Elle peut créer des pages wiki",
+      "makesTasks": "Elle peut créer des tâches",
+      "makesLine": "Toute personne qui peut utiliser l'app voit ce qu'elle crée, à son nom. Elle ne peut modifier et supprimer que ce qu'elle a créé.",
       "pickChannel": "Choisir un canal",
       "pickFolder": "Choisir un dossier",
       "everyoneFiles": "Fichiers partagés avec tout le monde",

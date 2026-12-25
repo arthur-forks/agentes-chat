@@ -9,6 +9,7 @@ import { z } from "zod";
 import { avatarKey } from "../avatars";
 import { TooManyError, ValidationError } from "../errors";
 import { thumbnail } from "../thumbnail";
+import { ownNamed } from "./made/named";
 import { type AppPageAsking, type AppPageDeps, countOfPage, openAppTo, requireDrawn } from "./page";
 import { declaredPlaces } from "./places/approved";
 import { countRead, IN_A_NAME } from "./places/counts";
@@ -69,7 +70,10 @@ export async function pageNames(
   return things.map((thing) => names.get(keyOf(thing)) ?? null);
 }
 
-/** Of these, what the app reads in its own places, and then through the view of whoever looks, if they lend it theirs. */
+/**
+ * Of these, what the app made itself, what it reads in its own places, and then through the view of whoever looks, if they
+ * lend it theirs.
+ */
 async function thingsNamed(
   deps: AppPageDeps,
   { app, version, viewer }: Awaited<ReturnType<typeof openAppTo>>,
@@ -82,6 +86,13 @@ async function thingsNamed(
     ),
   );
   const found: { kind: NamedKind; id: string; name: string }[] = [];
+  if (left.size === 0) return found;
+  for (const one of await ownNamed(
+    db,
+    app,
+    [...left.values()].map(({ id }) => id),
+  ))
+    if (left.delete(keyOf(one))) found.push(one);
   if (left.size === 0 || !version) return found;
   const take = async (places: Parameters<typeof namedIn>[2], need: string) => {
     await countRead({ ...deps, now: deps.places?.now }, app, need);

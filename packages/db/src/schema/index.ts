@@ -47,6 +47,7 @@ export * from "./workspace-app-account-changes";
 export * from "./workspace-app-assignments";
 export * from "./workspace-app-executions";
 export * from "./workspace-app-listeners";
+export * from "./workspace-app-made";
 export * from "./workspace-app-notices";
 export * from "./workspace-app-places";
 export * from "./workspace-app-posts";

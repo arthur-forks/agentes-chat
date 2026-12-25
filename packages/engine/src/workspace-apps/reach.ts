@@ -20,6 +20,7 @@ import { type AgentChoice, bindAgent } from "./assignments/bind";
 import { appToolName } from "./call";
 import { ANY_SITE, type AppHost, declaredHosts, hostsToApprove } from "./hosts";
 import { listenerOf } from "./listeners/approved";
+import { approveMakes, type MakesAsk } from "./made/approved";
 import { type AppToolApproval, type AppToolKind, appToolKind, offerTool, toolRow } from "./offers";
 import { feedReach } from "./operator-feed";
 import type { PlaceToApprove } from "./places/approved";
@@ -123,6 +124,11 @@ export interface AgentPiece extends AgentToApprove {
   id: string;
   kind: "agent";
 }
+/** The app may make files, wiki pages or tasks in the workspace (ADR 0409 §9). `label`: what it makes them for. */
+export interface MakesPiece extends MakesAsk {
+  id: string;
+  kind: "makes";
+}
 /** The app may read any public site. */
 export interface WebPiece {
   id: string;
@@ -145,6 +151,7 @@ export type ReachPiece = (
   | ListenerPiece
   | ViewPiece
   | AgentPiece
+  | MakesPiece
 ) & {
   anywhere?: true;
 };
@@ -197,6 +204,7 @@ export type ReachPieceView = (
   | ListenerPieceView
   | ViewPiece
   | AgentPiece
+  | MakesPiece
 ) & {
   anywhere?: true;
 };
@@ -405,6 +413,13 @@ const KINDS: { [K in ReachPiece["kind"]]: ReachKind<PieceOf<K>> } = {
       return { agentId: id, agentName: name, level };
     },
   },
+  makes: {
+    view: (piece) => piece,
+    async approve(tx, { what }, { app, by }) {
+      await approveMakes(tx, app, what, by);
+      return true;
+    },
+  },
 };
 const kindOf = <P extends ReachPiece>(piece: P) => KINDS[piece.kind] as unknown as ReachKind<P>;
 
@@ -527,6 +542,10 @@ export const agentPiece = (one: AgentToApprove): AgentPiece => ({ id: `agent:${o
 /* What people see of the workspace. */
 
 export const personsViewPiece = ({ label }: ViewAsk): ViewPiece => ({ id: "view", kind: "view", label });
+
+/* What it makes in the workspace. */
+
+export const makesPiece = (one: MakesAsk): MakesPiece => ({ id: `makes:${one.what}`, kind: "makes", ...one });
 
 /* The places of the workspace. */
 

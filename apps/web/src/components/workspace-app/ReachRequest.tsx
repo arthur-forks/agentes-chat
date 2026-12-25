@@ -316,22 +316,23 @@ function Open({
   );
 }
 
-const ICONS: Record<WorkspaceAppReachPiece["kind"], IconName> = {
+const ICONS: Record<Exclude<WorkspaceAppReachPiece["kind"], "place" | "makes">, IconName> = {
   account: "key",
   host: "globe",
   web: "globe",
   webhook: "link",
   listener: "repeat",
-  place: "channel",
   view: "eye",
   audience: "audiencePeople",
   notify: "bell",
   tool: "agent",
   agent: "agent",
 };
+const MAKES = { files: "drive", pages: "book", tasks: "issues" } as const satisfies Record<string, IconName>;
 const PLACES = { channel: "channel", folder: "drive", wiki: "book" } as const satisfies Record<string, IconName>;
 function iconOf(piece: WorkspaceAppReachPiece): IconName {
   if (piece.kind === "place") return PLACES[piece.is];
+  if (piece.kind === "makes") return MAKES[piece.what];
   return piece.kind === "audience" && piece.who.type === "everyone" ? "audienceEveryone" : ICONS[piece.kind];
 }
 

@@ -30,7 +30,7 @@ The types show the whole product. This server serves a part of it so far:
 - An agent calls the app's tools once they are offered and the agent was given them. You can't do either, and building
   an app doesn't give you its tools (`tools.md`).
 - An app's tools are given `ctx.caller`, `ctx.signal`, `ctx.tools`, `ctx.sql`, `ctx.durable`, `ctx.accounts`,
-  `ctx.notifications`, `ctx.webhooks`, `ctx.listeners`, `ctx.files`, `ctx.needs` and `ctx.workspace`. What the app has to remember goes in tables of its own, which its
+  `ctx.notifications`, `ctx.webhooks`, `ctx.listeners`, `ctx.files`, `ctx.makes`, `ctx.needs` and `ctx.workspace`. What the app has to remember goes in tables of its own, which its
   migrations make (`data.md`). Work that waits, repeats or takes longer than a call goes in a Durable function (`durable.md`).
 - With `fetch` an app calls the outside hosts it declares, once a person approved them. A Version that declares a new one is
   kept and waits for that (`outside.md`).
@@ -53,9 +53,11 @@ The types show the whole product. This server serves a part of it so far:
   those (`places.md`). Its code runs when somebody writes in one of those channels, and when a place is taken back
   (`messages.md`). A person who uses it may also let it read what they see themselves, in their name (`views.md`).
 - It posts in the channels a person gave it for that, as itself, with files and a button to its page. It changes and
-  deletes its own posts, and hears what is answered under them (`posts.md`). It writes nowhere else in the workspace.
+  deletes its own posts, and hears what is answered under them (`posts.md`).
 - It gives an agent of the workspace a brief and gets one answer back, once a person picked the agent and whoever manages it
   switched the app on (`agents.md`).
+- `ctx.makes` puts files in the Drive, writes wiki pages and gives people tasks, under the app's name, each once a person
+  approved it. It changes and deletes only what it made (`makes.md`).
 - `ctx.openSocket` opens a WebSocket to a host the app declares, for as long as the code that opened it runs
   (`outside.md`). A Listener keeps one open (`listeners.md`).
 - A Version that declares another Need or an account of another kind is kept and does not go live, because a person has to

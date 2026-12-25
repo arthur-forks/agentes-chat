@@ -13,7 +13,7 @@ import { type AppFileDeps, filesAt, fileValue } from "../app-files/records";
 import type { AppRef, StepWrite } from "../database";
 import { refusal } from "../database/answers";
 import { holdApp, keepReceipt, receiptOf } from "../executions/state";
-import { type Copy, copyFiles, dropCopies, keepCopies } from "../posts/copies";
+import { type Copy, keepCopies, withCopies } from "../posts/copies";
 import { addUse, dayOf } from "../usage/store";
 import { assignments, assignmentsMoved, given, isOpen, lockAgentLine, shares } from "./state";
 
@@ -93,13 +93,13 @@ export async function giveWork(deps: GiveDeps, app: AppRef, work: WorkAsked, giv
   });
   if (asked.before !== undefined) return asked.before;
   const { lent, roomId } = asked;
-  const copies = roomId ? await copyFiles(files, app, lent, { channelId: roomId, over }) : [];
-  try {
-    const { id, isNew } = await db.transaction(async (tx) => {
+  // `before`: nobody reads the copies, since the work was given before, or nobody takes it.
+  const written = await withCopies(files, app, roomId ? lent : [], { channelId: roomId, over }, (copies) =>
+    db.transaction(async (tx): Promise<{ before: string } | { id: string }> => {
       const held = await holdApp(tx, app);
       if (!held || held.pause) throw refusal("paused", held?.pause ? { reason: held.pause } : {});
       const before = await receiptOf(tx, once);
-      if (before !== null) return { id: before, isNew: false };
+      if (before !== null) return { before };
       over?.throwIfAborted();
       const agent = await takerOf(tx, app, work.need);
       // Given to another one meanwhile, whose room the files aren't in.
@@ -122,16 +122,12 @@ export async function giveWork(deps: GiveDeps, app: AppRef, work: WorkAsked, giv
       if (takes) await assignmentsMoved(tx, [app]);
       await auditGiven(tx, app, agent, { id, need: work.need, files: lent.length, by: giving.personId, takes });
       await keepReceipt(tx, app.orgId, once, id);
-      return { id, isNew: takes };
-    });
-    // Nobody reads them: the work was given before, or nobody takes it.
-    if (!isNew) await dropCopies(files, app, copies);
-    else deps.wake?.();
-    return id;
-  } catch (error) {
-    await dropCopies(files, app, copies);
-    throw error;
-  }
+      return takes ? { id } : { before: id };
+    }),
+  );
+  if ("before" in written) return written.before;
+  deps.wake?.();
+  return written.id;
 }
 
 const isIn = async (tx: Executor, agentId: string, app: AppRef, roomId: string) =>

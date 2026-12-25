@@ -45,6 +45,7 @@ const WHICH_LIMIT = [
   "files_a_day",
   "reads_a_day",
   "posts_a_day",
+  "makes_a_day",
   "listener_key",
   "listener_keys",
   "executions_in_flight",

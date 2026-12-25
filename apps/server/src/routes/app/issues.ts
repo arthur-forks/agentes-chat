@@ -40,6 +40,12 @@ import { AudienceChoice, WorkView } from "./schemas";
 
 const tags = ["Issues"];
 const Actor = z.object({ type: z.enum(["person", "agent"]), id: z.string() });
+/** Who made something, or wrote it. */
+const Maker = z.object({
+  type: z.enum(["person", "agent", "app"]).openapi({ description: "`app`: a Workspace app" }),
+  id: z.string(),
+  name: z.string().optional().openapi({ description: "An app's, which may be gone" }),
+});
 /** Who has a task (ADR 0188): the whole list, in order. */
 const Assignees = z.array(Actor).max(20);
 const Status = z.enum(["todo", "in_progress", "in_review", "done", "canceled"]);
@@ -107,7 +113,7 @@ const Issue = z
     criteria: z.array(
       z.object({ id: z.string(), text: z.string(), done: z.boolean(), doneBy: Actor.nullable().optional() }),
     ),
-    createdBy: Actor,
+    createdBy: Maker,
     source: z.record(z.string(), z.unknown()),
     channelId: z.uuid().nullable(),
     audience: z
@@ -138,7 +144,7 @@ const Issue = z
       }),
     ),
     githubUrl: z.string().nullable(),
-    artifacts: z.array(z.object({ id: z.uuid(), title: z.string(), createdBy: Actor })),
+    artifacts: z.array(z.object({ id: z.uuid(), title: z.string(), createdBy: Maker })),
     work: z
       .object({
         agentId: z.uuid(),
@@ -195,7 +201,7 @@ const Activity = z
   .object({
     id: z.uuid(),
     kind: z.enum(["comment", "event"]),
-    author: Actor,
+    author: Maker,
     text: z.string(),
     event: z.string().optional(),
     textCode: z.string().optional(),

@@ -6,6 +6,10 @@ export const AppPlaceKind = z.enum(["channel", "folder", "wiki"]).openapi({
   description:
     "`channel`: its messages, their files and its tasks. `folder`: files of the Drive. `wiki`: the open pages.",
 });
+/** What an app may make in the workspace, each kind approved by itself. */
+export const AppMakes = z.enum(["files", "pages", "tasks"]).openapi({
+  description: "`files`: files of the Drive. `pages`: wiki pages.",
+});
 
 const Here = {
   id: z.uuid(),

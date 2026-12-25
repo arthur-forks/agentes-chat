@@ -35,6 +35,7 @@ import { answerIsDue, assignments } from "../assignments/state";
 import { addChanges, type TableChanges } from "../database";
 import { refusal } from "../database/answers";
 import { declaredHosts } from "../hosts";
+import { declaredMakes } from "../made/approved";
 import { isUpdating } from "../migrations";
 import { declaredPlaces } from "../places/approved";
 import { actsSql } from "../standing";
@@ -229,6 +230,7 @@ async function call(
     places: declaredPlaces(version.declaration),
     asksViews: declaredView(version.declaration) !== null,
     agents: declaredAgents(version.declaration).map(({ need }) => need),
+    makes: declaredMakes(version.declaration),
     step: step ? { execution: ex.id, step: step.id, claim: work.claim } : undefined,
     wrote: (more) => addChanges(changes, more),
     over: over.signal,

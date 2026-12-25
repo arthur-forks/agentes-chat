@@ -36,6 +36,7 @@ import { type GivenWork, givenWork } from "./assignments/switch";
 import { enqueueAppChanged } from "./database/changes";
 import { ANY_SITE, declaredHosts } from "./hosts";
 import { approvedKeys, listenersToApprove } from "./listeners/approved";
+import { approvedMakes, dropMakes, MAKES, type Makes, makesToApprove } from "./made/approved";
 import { mayNotify } from "./notices/people";
 import { forgetAppGrants, offeredIn, offeredTools } from "./offers";
 import { declaredPlaces, placesToApprove } from "./places/approved";
@@ -58,6 +59,8 @@ import {
   isThere,
   type ListenerPiece,
   listenerPiece,
+  type MakesPiece,
+  makesPiece,
   notifyPiece,
   type PlacePiece,
   personsViewPiece,
@@ -295,6 +298,10 @@ export async function changeAppAccess(
     viewOut?: boolean;
     /** Its live Version still asks for that and it was taken back: to ask for it again. */
     viewAgain?: boolean;
+    /** What it may make in the workspace no more (ADR 0409 §9). What it made stays. */
+    makesOut?: readonly Makes[];
+    /** What its live Version still makes and that was taken back, to ask for again. */
+    makesAgain?: readonly Makes[];
     /** Places of the workspace it may read no more, each by its Need. */
     placesOut?: readonly string[];
     /** Places its live Version still reads and that were taken back, or are gone, to ask for again. */
@@ -333,6 +340,7 @@ export async function changeAppAccess(
         change.placesAgain?.length ||
         change.agentsAgain?.length ||
         change.viewAgain ||
+        change.makesAgain?.length ||
         change.placesOn?.length ||
         change.notify?.some(({ on }) => on) ||
         change.changes.some(({ who, level }) => widens(level, now.get(subjectId(who)))))
@@ -461,7 +469,10 @@ export async function changeAppAccess(
       await dropViews(tx, eq(workspaceAppViews.appId, app.id), userId, "reach");
       narrowed = true;
     }
-    if (narrowed || hostsOut.length + listenersOut.length > 0) await enqueueAppChanged(tx, app);
+    const makesOut = change.makesOut?.length ? await dropMakes(tx, app.id, change.makesOut) : [];
+    for (const what of makesOut)
+      await auditReach(tx, app, "taken_back", makesPiece({ what, label: "" }), by, { label: undefined });
+    if (narrowed || makesOut.length > 0 || hostsOut.length + listenersOut.length > 0) await enqueueAppChanged(tx, app);
     if (accountsOut.length + webhooksOut + placesOut.length + agentsOut.length > 0)
       await enqueueAppChanged(tx, app, { state: true });
     const asked = [...pieces.values()].filter(({ kind }) => kind === "audience");
@@ -490,7 +501,7 @@ export async function changeAppAccess(
       open !== undefined &&
       (viewOut !== undefined ||
         hostsOut.length + accountsOut.length + webhooksOut > 0 ||
-        placesOut.length + listenersOut.length + agentsOut.length > 0) &&
+        placesOut.length + listenersOut.length + agentsOut.length + makesOut.length > 0) &&
       version.id !== app.liveVersionId;
     if (asks || waits) for (const piece of await missingPieces(tx, version)) pieces.set(piece.id, piece);
     if (
@@ -500,7 +511,8 @@ export async function changeAppAccess(
       change.listenersAgain?.length ||
       change.placesAgain?.length ||
       change.agentsAgain?.length ||
-      change.viewAgain
+      change.viewAgain ||
+      change.makesAgain?.length
     )
       for (const piece of await lostPieces(tx, app)) if (isAskedAgain(piece, change)) pieces.set(piece.id, piece);
     const send = change.send ?? !can(membership, "manage_apps");
@@ -530,7 +542,14 @@ const isAskedAgain = (
   piece: DeclaredPiece,
   again: Pick<
     Parameters<typeof changeAppAccess>[2],
-    "hostsAgain" | "accountsAgain" | "webhooksAgain" | "listenersAgain" | "placesAgain" | "agentsAgain" | "viewAgain"
+    | "hostsAgain"
+    | "accountsAgain"
+    | "webhooksAgain"
+    | "listenersAgain"
+    | "placesAgain"
+    | "agentsAgain"
+    | "viewAgain"
+    | "makesAgain"
   >,
 ): boolean | undefined => {
   if (piece.kind === "account") return again.accountsAgain?.includes(piece.account);
@@ -539,6 +558,7 @@ const isAskedAgain = (
   if (piece.kind === "place") return again.placesAgain?.includes(piece.need);
   if (piece.kind === "agent") return again.agentsAgain?.includes(piece.need);
   if (piece.kind === "view") return again.viewAgain;
+  if (piece.kind === "makes") return again.makesAgain?.includes(piece.what);
   return again.hostsAgain?.includes(piece.kind === "web" ? ANY_SITE : piece.host);
 };
 
@@ -546,7 +566,8 @@ const isAskedAgain = (
 type VersionAsking = Pick<AppVersion, "id" | "appId" | "declaration"> & { by: ReachActor };
 /**
  * What of a Declaration a person approves before it is used: its accounts, outside hosts, webhooks, places, Listeners and
- * the agents it gives work to, each a piece, and that it asks people for what they see.
+ * the agents it gives work to, each a piece, that it asks people for what they see, and each kind of thing it makes in the
+ * workspace.
  */
 type DeclaredPiece =
   | AccountPiece
@@ -556,7 +577,8 @@ type DeclaredPiece =
   | PlacePiece
   | ListenerPiece
   | AgentPiece
-  | ViewPiece;
+  | ViewPiece
+  | MakesPiece;
 async function unapproved(
   db: Executor,
   { appId, declaration }: Pick<AppVersion, "appId" | "declaration">,
@@ -571,6 +593,7 @@ async function unapproved(
     ...listenersToApprove(declaration, approved.listeners).map(listenerPiece),
     ...agentsToApprove(declaredAgents(declaration), approved.agents).map(agentPiece),
     ...(view ? [personsViewPiece(view)] : []),
+    ...makesToApprove(declaration, approved.makes).map(makesPiece),
   ];
 }
 /** What of its Declaration a Version waits for. None where it waits for more, for they alone wouldn't do. */
@@ -926,6 +949,10 @@ export interface WorkspaceAppAccess {
   agents: (GivenWork & { label: string | null; used: boolean })[];
   /** What its live Version has of those and nobody approves any more. */
   agentsMissing: { need: string; label: string; asked: boolean }[];
+  /** What it may make in the workspace. `label`: null where its live Version no longer does. */
+  makes: { what: Makes; label: string | null; approvedAt: Date; used: boolean }[];
+  /** What its live Version makes and nobody approves any more. */
+  makesMissing: { what: Makes; label: string; asked: boolean }[];
   /** When its code runs by itself. Nobody approves a schedule: these are facts beside what somebody did. */
   schedules: AppScheduleLine[];
   /** The people beyond its audience it may notify, each approved by a person. */
@@ -966,6 +993,7 @@ export async function appAccess(db: Database, asking: Asking): Promise<Workspace
     notifies,
     [viewReach],
     viewsLent,
+    makes,
     offered,
     open,
     holders,
@@ -1002,6 +1030,7 @@ export async function appAccess(db: Database, asking: Asking): Promise<Workspace
       .orderBy(workspaceAppNoticeOutsiders.approvedAt, users.id),
     db.select().from(workspaceAppViewReach).where(eq(workspaceAppViewReach.appId, app.id)),
     db.$count(workspaceAppViews, eq(workspaceAppViews.appId, app.id)),
+    approvedMakes(db, app.id),
     offeredTools(db, app.id),
     openRequest(db, app.id),
     adminsOf({ db }, app.orgId, "manage_apps"),
@@ -1096,6 +1125,15 @@ export async function appAccess(db: Database, asking: Asking): Promise<Workspace
         }
       : null,
     viewMissing: viewMissing ? { label: viewMissing.label, asked: isAsked(viewMissing.id) } : null,
+    makes: MAKES.flatMap((what) => {
+      const one = makes.find((its) => its.what === what);
+      if (!one) return [];
+      const label = version?.declaration.makes?.[what]?.label ?? null;
+      return [{ ...one, label, used: label !== null }];
+    }),
+    makesMissing: missing.flatMap((one) =>
+      one.kind === "makes" ? [{ what: one.what, label: one.label, asked: isAsked(one.id) }] : [],
+    ),
     schedules,
     notifies,
     tools: { count: tools.length, offered: tools.filter(({ tool }) => offered.has(tool)).length },

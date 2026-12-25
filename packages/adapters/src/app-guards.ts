@@ -782,6 +782,12 @@ export const APP_POSTS_A_DAY = 2000;
 export const APP_POST_CHARS = 100_000;
 /** Files on one post, each as large as the app keeps one. Chosen, not yet measured. */
 export const APP_POST_FILES = 10;
+/**
+ * What an app makes in the workspace (ADR 0409 §9): what one writes of its files, pages and tasks in a minute, new, changed
+ * or deleted, and how many it makes in a day (UTC). Chosen, not yet measured.
+ */
+export const APP_MADE_A_MINUTE = 60;
+export const APP_MADE_A_DAY = 2000;
 /** Messages one app is told of in a minute, and at once. Chosen, not yet measured. */
 export const APP_MESSAGES_A_MINUTE = 600;
 export const APP_MESSAGES_AT_ONCE = 10;

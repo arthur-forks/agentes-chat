@@ -90,9 +90,9 @@ import { Person, PersonPicker, Thing } from "@agenteschat/app-kit/things";
 ```
 
 - `Thing` takes `channel`, `file`, `wiki` or `task`. The ids are the ones your app read in its places (`places.md`),
-  through a view it was lent (`views.md`), or from `ctx.caller` and `ctx.workspace`.
+  through a view it was lent (`views.md`), made itself (`makes.md`), or from `ctx.caller` and `ctx.workspace`.
 - A name shows only where **the app** may know it: a person the app is open to, a thing in a place it was given or in the
-  view that whoever looks lent it. Everything else reads "Someone", "A channel", "A file", "A wiki page" or "A task", and
+  view that whoever looks lent it, one it made and named. Everything else reads "Someone", "A channel", "A file", "A wiki page" or "A task", and
   the page isn't told why. A press still opens it for whoever may see it. So never write a name of your own beside it,
   and don't tell the person that something is wrong.
 - `PersonPicker` offers the people the app is open to. It gives an id, and the tool that keeps it checks it with

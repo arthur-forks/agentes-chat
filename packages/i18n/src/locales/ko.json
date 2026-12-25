@@ -20129,11 +20129,17 @@
         "bothApproved": "워크스페이스 앱 {{app}}의 읽기와 게시를 허용했어요. 대상: {{place}}",
         "bothHistory": "워크스페이스 앱 {{app}}의 읽기를 이전 기록까지, 그리고 게시를 허용했어요. 대상: {{place}}",
         "bothDeclined": "워크스페이스 앱 {{app}}의 읽기와 게시를 허용하지 않았어요. 대상: {{place}}",
+        "makesRequested": "워크스페이스 앱 {{app}}의 만들기 허용을 요청했어요. 대상: {{what}}",
+        "makesApproved": "워크스페이스 앱 {{app}}의 만들기를 허용했어요. 대상: {{what}}",
+        "makesDeclined": "워크스페이스 앱 {{app}}의 만들기를 허용하지 않았어요. 대상: {{what}}",
+        "makesTakenBack": "워크스페이스 앱 {{app}}의 만들기 허용을 취소했어요. 대상: {{what}}",
         "places": {
           "channel": "채널",
           "folder": "Drive 파일",
           "wiki": "위키",
-          "view": "각자가 볼 수 있는 내용(본인 이름으로)"
+          "view": "각자가 볼 수 있는 내용(본인 이름으로)",
+          "pages": "Wiki 페이지",
+          "tasks": "작업"
         },
         "notifyRequested": "워크스페이스 앱 {{app}}의 알림 허용을 요청했어요. 대상: {{who}}",
         "notifyApproved": "워크스페이스 앱 {{app}}의 알림을 허용했어요. 대상: {{who}}",
@@ -27676,6 +27682,7 @@
       "time": "호출 한 번에 걸릴 수 있는 시간",
       "rate": "짧은 시간에 너무 많아요",
       "posts": "하루에 게시할 수 있는 횟수",
+      "makes": "하루에 만들 수 있는 양",
       "executions": "동시에 진행할 수 있는 실행 수",
       "assignments": "에이전트를 기다릴 수 있는 일의 양",
       "statement": "데이터에 대한 명령의 크기",
@@ -28357,7 +28364,9 @@
       "hereHistory": "전체 기록을 읽어요",
       "hereLent": "{{names}} 이름으로",
       "lent": "허용한 사람: {{total}}",
-      "lentAsk": "{{name}} 앱이 사람들 이름으로 읽는 것을 중단할까요?"
+      "lentAsk": "{{name}} 앱이 사람들 이름으로 읽는 것을 중단할까요?",
+      "makesAsk": "{{name}} 앱에서 이 권한을 거둘까요?",
+      "makesLine": "앱이 만든 것은 남고, 앱은 더 이상 수정하거나 삭제할 수 없어요."
     },
     "work": {
       "hint": "이 에이전트에게 일을 맡기고 답변 하나를 받을 수 있는 앱이에요. 앱을 끄면 그 앱을 위해 하던 일이 멈춰요.",
@@ -28544,6 +28553,10 @@
       "agent": "에이전트에게 일을 맡길 수 있어요. 용도: {{label}}",
       "agentLine": "에이전트는 앱이 쓴 내용을 읽고 답변 하나를 제출해요. 에이전트를 관리하는 사람이 이 기능을 켜요.",
       "pickAgent": "에이전트 선택",
+      "makesFiles": "Drive에 파일을 만들 수 있어요",
+      "makesPages": "Wiki 페이지를 만들 수 있어요",
+      "makesTasks": "작업을 만들 수 있어요",
+      "makesLine": "앱을 사용할 수 있는 사람은 앱이 만든 것을 앱 이름으로 볼 수 있어요. 앱은 자신이 만든 것만 수정하고 삭제할 수 있어요.",
       "pickChannel": "채널 선택",
       "pickFolder": "폴더 선택",
       "everyoneFiles": "모두와 공유된 파일",

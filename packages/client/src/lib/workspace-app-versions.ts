@@ -10,6 +10,7 @@ import { ApiError } from "../api/http";
 import type {
   WorkspaceAppFileChange,
   WorkspaceAppFileSide,
+  WorkspaceAppMakes,
   WorkspaceAppPlaceKind,
   WorkspaceAppTiming,
   WorkspaceAppVersion,
@@ -23,7 +24,7 @@ import { errorText } from "./errors";
 import { joinNames } from "./format";
 import { accountHosts } from "./workspace-app-accounts";
 import { channelUse } from "./workspace-app-places";
-import { accountHeld, fieldsSaid, signInAsks } from "./workspace-app-reach";
+import { accountHeld, fieldsSaid, makesTitle, signInAsks } from "./workspace-app-reach";
 import { timingText } from "./workspace-app-schedules";
 import { takesVersions } from "./workspace-app-states";
 import { appToolKindWords } from "./workspace-app-tools";
@@ -123,6 +124,11 @@ const schedulePoint = (
   ],
 });
 
+const makesPoint = (t: TFunction, what: WorkspaceAppMakes): VersionPoint => ({
+  key: `makes ${what}`,
+  text: makesTitle(t, what),
+});
+
 function pointOf(
   t: TFunction,
   locale: string,
@@ -136,6 +142,7 @@ function pointOf(
   }
   if (change.what === "page" || change.what === "view")
     return { key: change.what, text: t(`workspaceApps.versions.kind.${change.what}`) };
+  if (change.what === "makes") return makesPoint(t, change.name);
   if (change.what === "host") {
     const { postReads, change: became } = change;
     if (became === "removed") return hostPoint(t, change.name);
@@ -229,6 +236,7 @@ function waitsPart(t: TFunction, { waitsFor }: Pick<WorkspaceAppVersion, "waitsF
     if (kind === "host")
       return { ...hostPoint(t, name), ...(postReads ? { notes: [t("workspaceApps.reach.postReads")] } : {}) };
     if (kind === "view") return { key: kind, text: t("workspaceApps.versions.kind.view") };
+    if (kind === "makes") return makesPoint(t, name as WorkspaceAppMakes);
     const what = { kind: t(`workspaceApps.versions.waitsFor.${kind}`), name: need?.label ?? name };
     return {
       key: `${kind} ${name}`,

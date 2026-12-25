@@ -87,9 +87,9 @@ export async function eraseRows(db: Executor, step: Step, { id }: AppRef): Promi
   for (const key of under(ROOT)) await erase(key, [id], [ROOT]);
 
   for (const { table, column } of keys.filter(({ of, how }) => of === ROOT && how === "n")) {
-    // A post keeps the name of the app it was of.
+    // What it posted and made keeps the name of the app it was of.
     const named =
-      table === "workspace_app_posts"
+      table === "workspace_app_posts" || table === "workspace_app_made"
         ? sql`, app_name = (select a.name from workspace_apps a where a.id = ${id})`
         : sql``;
     const which = among(column, [id]);

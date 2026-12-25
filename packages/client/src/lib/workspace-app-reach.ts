@@ -10,6 +10,7 @@ import type {
   WorkspaceAppAccess,
   WorkspaceAppAccessChange,
   WorkspaceAppLevel,
+  WorkspaceAppMakes,
   WorkspaceAppReachApproval,
   WorkspaceAppReachPiece,
   WorkspaceAppReachRequest,
@@ -70,6 +71,7 @@ const GROUPS = {
   webhook: "webhook",
   place: "place",
   view: "place",
+  makes: "place",
   audience: "audience",
   notify: "audience",
   tool: "tool",
@@ -214,11 +216,18 @@ export function pieceTitle(t: TFunction, piece: WorkspaceAppReachPiece, names: R
   if (piece.kind === "notify") return t("workspaceApps.reach.notify", { who: names.person(piece.person) });
   if (piece.kind === "view") return t("workspaceApps.reach.view");
   if (piece.kind === "agent") return t("workspaceApps.reach.agent", { label: fieldsSaid(t, [piece.label]) });
+  if (piece.kind === "makes") return makesTitle(t, piece.what);
   if (piece.kind === "place")
     return t(`workspaceApps.reach.${placeAsks(piece)}`, { label: fieldsSaid(t, [piece.label]) });
   const who = subjectName(t, piece.who, names);
   return t(`workspaceApps.reach.${piece.level === "use" ? "use" : piece.from ? "editToo" : "edit"}`, { who });
 }
+
+/** What it may make in the workspace, wherever that is said (ADR 0409 §9). */
+export const makesTitle = (t: TFunction, what: WorkspaceAppMakes) => t(`workspaceApps.reach.${MAKES_TITLES[what]}`);
+const MAKES_TITLES = { files: "makesFiles", pages: "makesPages", tasks: "makesTasks" } as const;
+/** What the app says it needs a thing for. */
+export const forLine = (t: TFunction, label: string) => t("workspaceApps.reads.for", { label: fieldsSaid(t, [label]) });
 
 /** What it asks to do in a place, or in one it has already. */
 function placeAsks({ is, posts, reads, adds }: PlacePiece) {
@@ -244,8 +253,8 @@ export function pieceNotes(t: TFunction, piece: WorkspaceAppReachPiece): string[
   if (piece.kind === "listener") return listenerNotes(t, piece);
   if (piece.kind === "place") return placeNotes(t, piece);
   if (piece.kind === "agent") return [t("workspaceApps.reach.agentLine")];
-  if (piece.kind === "view")
-    return [t("workspaceApps.reads.for", { label: fieldsSaid(t, [piece.label]) }), t("workspaceApps.reach.viewLine")];
+  if (piece.kind === "view" || piece.kind === "makes")
+    return [forLine(t, piece.label), t(`workspaceApps.reach.${piece.kind}Line`)];
   if (piece.kind === "audience") return piece.privately ? privatelyNotes(t, piece.privately) : [];
   if (piece.anywhere) return [t("workspaceApps.reach.anywhereLine")];
   return piece.kind === "host" && piece.postReads ? [t("workspaceApps.reach.postReads")] : [];

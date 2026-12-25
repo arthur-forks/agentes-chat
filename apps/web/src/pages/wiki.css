@@ -776,8 +776,6 @@ html:not([data-pointer]) .wiki-meta__when:focus-visible {
 }
 .wiki-by {
   display: inline-flex;
-  align-items: center;
-  gap: 8px;
 }
 .wiki-by b {
   color: var(--ink2);

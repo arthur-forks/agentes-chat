@@ -22597,12 +22597,20 @@ export const en = {
         bothApproved: "Let the Workspace app {{app}} read {{place}} and post in it",
         bothHistory: "Let the Workspace app {{app}} read {{place}} with its history and post in it",
         bothDeclined: "Did not let the Workspace app {{app}} read {{place}} and post in it",
+        /** `what`: `places.folder`, `pages` or `tasks` below. */
+        makesRequested: "Asked to let the Workspace app {{app}} create {{what}}",
+        makesApproved: "Let the Workspace app {{app}} create {{what}}",
+        makesDeclined: "Did not let the Workspace app {{app}} create {{what}}",
+        makesTakenBack: "Stopped letting the Workspace app {{app}} create {{what}}",
         places: {
           channel: "a channel",
           folder: "files of the Drive",
           wiki: "the wiki",
           /** Of each person who lets it, reading as them. */
           view: "what people can see, in their name",
+          /** What it makes, beside `folder`. */
+          pages: "wiki pages",
+          tasks: "tasks",
         },
         notifyRequested: "Asked to let the Workspace app {{app}} notify {{who}}",
         notifyApproved: "Let the Workspace app {{app}} notify {{who}}",
@@ -31308,6 +31316,7 @@ export const en = {
       time: "how long one call may take",
       rate: "too much in a short time",
       posts: "how often it can post in a day",
+      makes: "how much it can create in a day",
       executions: "how many executions may go on at the same time",
       /** Work it gave an agent of the workspace and that stands in line. */
       assignments: "how much work may wait for an agent",
@@ -32222,6 +32231,9 @@ export const en = {
       /** The app may ask people to let it read as themselves. `total`: how many do. */
       lent: "People who let it: {{total}}",
       lentAsk: "Stop {{name}} reading in people's names?",
+      /** The dialog before one of `reach.makesFiles` to `makesTasks` is taken back. `name`: the app's. */
+      makesAsk: "Take this away from {{name}}?",
+      makesLine: "What it created stays, and it can no longer edit or delete it.",
     },
     /**
      * What an agent's manager lets an app that gives it work do: a card in the agent's settings, with a switch for each app.
@@ -32481,6 +32493,12 @@ export const en = {
       agentLine:
         "The agent reads what the app writes and hands in one answer. Whoever manages the agent switches this on.",
       pickAgent: "Pick an agent",
+      /** What it may make in the workspace, in a request, on its manage page and among what a Version changes. */
+      makesFiles: "It can create files in the Drive",
+      makesPages: "It can create wiki pages",
+      makesTasks: "It can create tasks",
+      makesLine:
+        "Whoever may use the app sees them, and they carry its name. It can only edit and delete what it created.",
       pickChannel: "Pick a channel",
       pickFolder: "Pick a folder",
       everyoneFiles: "Files shared with everyone",

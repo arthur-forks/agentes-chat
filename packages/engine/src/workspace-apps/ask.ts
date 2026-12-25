@@ -25,6 +25,8 @@ import type { HandlerRef } from "./handlers";
 import type { AppHost } from "./hosts";
 import { answerListeners } from "./listeners/ask";
 import { requireCopy } from "./listeners/holds";
+import type { MakesAsk } from "./made/approved";
+import { answerMakes } from "./made/ask";
 import { answerNotice, isNoticeAsk, NOTICE_ASK_BYTES } from "./notices/ask";
 import type { AppOutbound } from "./outbound";
 import type { PlaceNeed } from "./places/approved";
@@ -74,6 +76,8 @@ export interface AppAsking extends AccountsAsking {
   asksViews: boolean;
   /** The agents it declares, by their Needs. Left out: what asks is no Step, which alone gives them work. */
   agents?: AssignAsking["agents"];
+  /** What it makes in the workspace, as it declares. */
+  makes: readonly MakesAsk[];
   /** The try of a Step that asks: what it writes and starts is done once, whichever try gets there (ADR 0405 §2). */
   step?: AskingStep;
   /** What the handler that asks was given: how what it starts ends says how that did. */
@@ -117,16 +121,20 @@ export function answerApp(deps: AppAskDeps, app: AppRef, asking: AppAsking): App
     db && blobs && deps.places
       ? answerPlaces(deps.places, { db, blobs, appDatabases }, app, { ...asking, refTo })
       : null;
-  const posts =
-    db && blobs && deps.places ? answerPosts({ ...deps.places, accounts: deps.accounts }, app, asking) : null;
+  const writes = db && blobs && deps.places ? { ...deps.places, accounts: deps.accounts } : null;
+  const inPlaces = {
+    places,
+    posts: writes && answerPosts(writes, app, asking),
+    makes: writes && answerMakes(writes, app, asking),
+  };
   return async (request, whole) => {
     const { origin, pathname } = new URL(request.url);
     if (app.copy && db) await requireCopy(db, app);
     if (origin !== PLATFORM_URL) return outside(request);
-    const [, of, place = ""] = /^\/(places|posts)\/([\w-]+)$/.exec(pathname) ?? [];
+    const [, of, place = ""] = /^\/(places|posts|makes)\/([\w-]+)$/.exec(pathname) ?? [];
     if (request.method === "POST" && place) {
       if (asking.pause) throw new AppRefusal({ code: "paused", reason: asking.pause, retryable: false });
-      const answers = of === "posts" ? posts : places;
+      const answers = inPlaces[of as keyof typeof inPlaces];
       if (!answers) throw new AppRefusal({ code: "unreachable", reason: "server", retryable: true });
       return (await answers(place, request, whole)) ?? new Response(null, { status: 404 });
     }

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { WorkspaceAppReachRequest } from "@agenteschat/client";
 import { ENG_ID, GENERAL_ID } from "../../../web/test/fake-api";
-import { fakeAppHere, fakePlacePiece, fakeReadPlace } from "../../../web/test/fakes/workspace-app-places";
+import { fakeAppHere, fakeMakes, fakePlacePiece, fakeReadPlace } from "../../../web/test/fakes/workspace-app-places";
 import {
   type FakeAppAccess,
   fakeAppAccess,
@@ -144,6 +144,19 @@ describe("the places an app was given, on the phone's Reach screen (ADR 0409 §1
     expect(sent(state, "changeAccess")).toEqual([
       ["app-orders", { viewOut: true }],
       ["app-orders", { viewAgain: true }],
+    ]);
+  });
+
+  test("what it makes in the workspace is a row for each kind, and what becomes of it is said before it is taken back", async () => {
+    const state = await open({ places: [], makes: [fakeMakes("files"), fakeMakes("tasks")] });
+    expect(words()).toContain("It can create files in the Drive");
+    await on("It can create tasks", "Take back It can create tasks");
+    expect(words()).toContain("What it created stays");
+    await press("Take back");
+    await on("It can create tasks", "Ask for approval: It can create tasks");
+    expect(sent(state, "changeAccess")).toEqual([
+      ["app-orders", { makesOut: ["tasks"] }],
+      ["app-orders", { makesAgain: ["tasks"] }],
     ]);
   });
 });
