@@ -363,6 +363,7 @@ export const RESET_ERASES = [
   "workspace_app_agents",
   "workspace_app_assignments",
   "workspace_app_visits",
+  "workspace_app_browser_removals",
   "workspace_app_browsers",
   "workspace_app_audience",
   "workspace_app_version_files",

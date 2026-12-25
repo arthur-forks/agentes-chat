@@ -1288,6 +1288,12 @@ beforeAll(async () => {
     ...{ ...ofApp, host: "tripwire-host.example.com", openedIn: "listener", openedBy: "tripwireListener" },
     ...{ closedAt: new Date(), reason: "tripwire closing", closedBy: "service" },
   });
+  // A Visit that is open on the workspace's own computer (ADR 0411): it counts as work there.
+  await db.insert(schema.workspaceAppVisits).values({
+    ...{ ...ofApp, executionId, stepId, claim: crypto.randomUUID(), need: "tripwireBrowser", machineId },
+    ...{ sites: ["tripwire-site.example.com"], account: "tripwireAccount", accountPerson: ownerId },
+    ...{ isThere: true, usedAt: new Date() },
+  });
   await db.insert(schema.storageConfigs).values({
     ...sealed,
     orgId,
