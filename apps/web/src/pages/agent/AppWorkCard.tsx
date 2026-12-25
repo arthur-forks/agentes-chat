@@ -10,6 +10,7 @@ import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { AppMark, Card, Meter, Select, SettingNote, SettingRow, SettingRows, Switch } from "@agenteschat/ui";
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
+import { ErrorState } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { useToast } from "@/lib/toast";
 import { CardHead, useAgentEdit } from "./context";
@@ -24,10 +25,18 @@ export function AppWorkCard() {
   const { org } = useOrg();
   const { agent } = useAgentEdit();
   const toast = useToast();
-  const { data } = useAgentAppWork(org.id, agent.id);
+  const work = useAgentAppWork(org.id, agent.id);
   const { mutate, isPending } = useChangeAgentAppWork(org.id, agent.id);
-  if (!data || data.apps.length === 0) return null;
+  const { data } = work;
   const title = t("settings.workspaceApps.title");
+  if (!data && work.isError)
+    return (
+      <Card as="section" className="agp-card" aria-labelledby="agp-app-work">
+        <CardHead id="agp-app-work" icon="apps" title={title} />
+        <ErrorState error={work.error} onRetry={() => void work.refetch()} />
+      </Card>
+    );
+  if (!data || data.apps.length === 0) return null;
   const locked = !data.manages || isPending;
   const save = (app: string, change: AgentAppWorkChange) =>
     mutate({ app, ...change }, { onError: (error) => toast.show(errorText(t, error), "error") });

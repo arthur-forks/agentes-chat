@@ -51,6 +51,8 @@ async function endingOf(
     return { state: "failed", why: "confidential" };
   const text = end.text.trim();
   if (!text) return { state: "failed", why: "no_answer" };
+  // As JSON it is longer still, and it is matched only where it could be taken.
+  if (Buffer.byteLength(text) > APP_ASSIGNMENT_ANSWER_BYTES) return { state: "failed", why: "answer_does_not_fit" };
   // It said its answer instead of handing it in, which is one all the same where it fits.
   const answer = answerSchema === null ? JSON.stringify(text) : await fitting(answerSchema, text);
   if (answer === null) return { state: "failed", why: "no_answer" };

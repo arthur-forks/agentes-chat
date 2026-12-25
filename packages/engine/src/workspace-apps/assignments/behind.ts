@@ -3,6 +3,7 @@
  * how far the run may go in it. It imports nothing of the engine: who is behind a run is read through it (`authority.ts`).
  */
 import { and, type Executor, eq, type SQL, schema, sql } from "@agenteschat/db";
+import { stricter } from "./approved";
 
 const {
   workspaceAppAssignments: assignments,
@@ -61,6 +62,6 @@ export async function assignedWork(db: Executor, orgId: string, mark: Assignment
     .leftJoin(shares, and(eq(shares.appId, given.appId), eq(shares.agentId, given.agentId)))
     .where(and(eq(assignments.id, mark.id), eq(assignments.orgId, orgId)));
   const takes = row?.state === "running" && row.approved !== null && row.isOn;
-  const level = !takes ? null : row.approved === "act" && row.level === "act" ? "act" : "look";
+  const level = !takes ? null : stricter(row.approved ?? "look", row.level ?? "look");
   return { ...mark, level, ownerId: row?.ownerId ?? null };
 }

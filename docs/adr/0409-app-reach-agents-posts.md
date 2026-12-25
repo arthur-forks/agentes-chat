@@ -465,7 +465,7 @@ An app never calls a model provider (ADR 0401). It gives an agent work as an Ass
 
 - Per named agent, in two layers. A holder of `manage_apps` approves "this app may give work to this agent" and
   chooses its level, "Only look and tell" or "May act".
-- Then whoever manages the agent switches it on, on the agent's Work tab: a card per app with a switch, the share of
+- Then whoever manages the agent switches it on, in the agent's Settings: a card per app with a switch, the share of
   the agent's monthly budget the app may spend, and the level. The manager can make the level stricter, never
   looser. A freshly approved app arrives switched off and says it waits.
 - The share is a choice of 5, 10, 25, 50 or 100%, and 10% is the default. They are starting values (ADR 0413). 100%
@@ -483,7 +483,7 @@ An app never calls a model provider (ADR 0401). It gives an agent work as an Ass
 - **Each Assignment starts fresh.** The agent sees this brief and its files, nothing of the app's earlier
   Assignments and none of the app's other files. It can read its own memory and the workspace's wiki, and learns
   nothing lasting from an Assignment. If it was granted the app's tools it can call them like any other tool.
-- **The authority it carries.** A person's, marked relayed, if a person was behind the Durable execution, and
+- **The authority it carries** (changed as it was built, see the end of this ADR: it acts for nobody). A person's, marked relayed, if a person was behind the Durable execution, and
   "unattended, started by an app" otherwise. It is never upgraded, and the rule above holds for both. An app's
   words never teach an agent or grant anything (ADR 0250).
 - **The run serves that one Assignment** and nothing else joins it (ADR 0053, addendum of 2026-12-10). Another
@@ -517,7 +517,7 @@ An app never calls a model provider (ADR 0401). It gives an agent work as an Ass
   with a reason; `stopped`, when a person stopped that run; `out_of_budget`; or `unavailable`, when the agent was
   taken back, held, switched off or deleted, before or during.
 - A wait that runs out returns nothing. When it does, or when its Durable execution is cancelled, the Assignment is
-  stopped and the agent is told.
+  stopped, and the agent's run with it.
 
 ### 13. When something is taken back or changes
 
@@ -708,11 +708,15 @@ These are recommendations, still to be confirmed.
   sees would hand it to the app, which is what a Lent view asks for. The person behind is carried beside it. They are asked
   what the run may not do by itself, they are told, and the audit log names them.
 - **Who is asked.** The person behind the execution while they are a member, else the app's owner, else whoever looks after the
-  agent. The card is in that person's conversation with the agent and in their inbox. An administrator may decide it too.
+  agent. Whoever may not know of a private agent is passed over. The card is in that person's conversation with the agent and in their inbox. An administrator may decide it too.
 - **What it may do is a list of tools by name.** A new tool of ours that changes something is refused in an Assignment until its
   name is on the list. "Only look and tell" also makes a file for the answer, which nobody else sees. With "May act" the agent
-  also changes what people here can undo. Whatever is asked is asked each time, also of an agent that never asks and for a kind
-  of action somebody approved for good, for the brief may be anybody's words.
+  also changes what people here can undo: files, documents and wiki pages. What it does in its browser asks, for the browser
+  keeps its sign-ins. Whatever is asked is asked each time, also of an agent that never asks and for a kind
+  of action somebody approved for good, for the brief may be anybody's words. An agent that always asks does so for every
+  change here too.
+- **It makes and changes no task**, at either level. The people of a task are told of it, and one that is done starts the
+  agent of the next, so it would message people and set agents to work. The answer says what should be done.
 - **The card is in the agent's Settings**, beside what it does that nobody asked for, since an agent's page has no Work tab. It is
   there only once an app was approved for the agent. The share and the level change only while the app is on.
 - **No agent switches an app on**, by a tool or through a person's connected AI app. It is a hand of whoever manages the agent.
@@ -733,8 +737,13 @@ These are recommendations, still to be confirmed.
 - **Up to 1,000 of an app's Assignments stand in line for one agent.** One more is refused with `limit_reached`, which a Step tries
   again.
 - **An agent on a plan spends nothing of the share**, which is an amount of money. Its plan's own pauses hold it, and the card says
-  so.
-- **The agent isn't told of a stop.** Its run ends there and it starts fresh the next time, so there is nobody to tell.
+  so. An Assignment's own `maxCostUsd` holds nothing there either, which the guide says.
+- **A schema that asks for what the platform doesn't check is refused** as the work is given, by the word that asks for it. So
+  no answer passes unlooked at.
+- **Still open: a public page it opens may carry out what it read.** An Assignment reads the web unasked, as a routine does. The
+  brief may hold a stranger's words, and those of a routine that a webhook feeds ask a person for each public page (ADR 0106).
+  Asking here from the moment the run read something of the workspace is what we recommend, before apps are on by default.
+- **The agent isn't told of a stop**, as §12 had it. Its run ends there and it starts fresh the next time, so there is nobody to tell.
 - **The app's owner sees the run in the task manager** with the tools it uses by name, and not what the agent read or wrote. To whoever
   may not know of a private agent, a Step calls it by the app's own name for it and the app's audit list doesn't name it.
 - **The right hand can't be given work.** It belongs to one person and reads what they read.

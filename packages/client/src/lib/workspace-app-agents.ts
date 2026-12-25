@@ -72,6 +72,8 @@ export const missingAgents = (
 
 /** The shares of its monthly budget an agent's manager may let an app spend, of a hundred. */
 export { APP_AGENT_SHARES as WORK_SHARES } from "@agenteschat/adapters/app-guards";
+/** How far an agent may go in an app's work, the closest first. */
+export const WORK_LEVELS: readonly AppAgentLevel[] = ["look", "act"];
 
 export interface AppWorkRow {
   id: string;
@@ -104,7 +106,7 @@ export const appWorkRows = (
         ...{ id, handle, name, share, level },
         isOn: isOn === true,
         waits: isOn === null,
-        levels: approved === "act" ? (["look", "act"] as const).slice() : ["look" as const],
+        levels: WORK_LEVELS.filter((one) => one === "look" || approved === "act"),
         percent: onPlan ? null : Math.round(used),
         line: onPlan ? null : [spent, money].filter(Boolean).join(" · "),
       };

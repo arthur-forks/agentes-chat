@@ -151,6 +151,17 @@ describe("the apps that give an agent work, in its settings", () => {
     expect(card().getByText(/valem os limites do próprio plano/)).toBeTruthy();
   });
 
+  test("that they couldn't be read is said, with a way to try again, and not that there are none", async () => {
+    const api = createFakeApi(seedState({ agentAppWork: { [ADA_ID]: fakeAppWork([fakeAppOfAgent()]) } }));
+    const { agentWork } = api.workspaceApps;
+    api.workspaceApps.agentWork = async () => Promise.reject(new TypeError("Failed to fetch"));
+    await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}?tab=settings&sec=brakes`, { api });
+    await settle(8);
+    api.workspaceApps.agentWork = agentWork;
+    await press("Tentar de novo", "button", card());
+    expect(card().getAllByRole("switch")).toHaveLength(1);
+  });
+
   test("an agent no app may give work to has no such card", async () => {
     await settings(fakeAppWork([]));
     expect(screen().queryByRole("region", { name: "Apps do workspace" })).toBeNull();

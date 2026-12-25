@@ -13,6 +13,8 @@ type Asked = { pattern: string; text: string };
 
 /** Schemas looked at for one answer: far more than any answer of a size that is taken needs. */
 const LOOKS = 200_000;
+/** Characters matched against patterns for one answer: a text counts for each pattern it is held to. */
+const MATCHED = 4_000_000;
 /** Lines an agent is told at once. */
 const TOLD = 10;
 
@@ -33,6 +35,8 @@ const TYPES: Record<string, { is: (value: unknown) => boolean; said: string }> =
   array: { is: Array.isArray, said: "an array" },
   object: { is: isJsonObject, said: "an object" },
 };
+/** The app wrote the word, and may have written any. */
+const typeOf = (type: string) => (Object.hasOwn(TYPES, type) ? TYPES[type] : undefined);
 const same = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stringify(other);
 const shown = (value: unknown) => {
   const text = JSON.stringify(value);
@@ -48,20 +52,21 @@ const isMultiple = (value: number, step: number) => {
 
 class TooMuch extends Error {}
 
+/** What a `$ref` names, in the schema itself. */
+const targetOf = (root: Schema, ref: string): unknown =>
+  ref === "#"
+    ? root
+    : ref
+        .replace(/^#\//, "")
+        .split("/")
+        .reduce<unknown>((at, part) => {
+          const name = part.replaceAll("~1", "/").replaceAll("~0", "~");
+          return isJsonObject(at) && Object.hasOwn(at, name) ? at[name] : undefined;
+        }, root);
+
 /** One look over the answer. `matched` says whether a text matches a pattern: the first look only hears which it asks. */
 function lookOver(root: Schema, answer: unknown, matched: (asked: Asked) => boolean): string[] {
   let looks = 0;
-  const targetOf = (ref: string): unknown =>
-    ref === "#"
-      ? root
-      : ref
-          .replace(/^#\//, "")
-          .split("/")
-          .reduce<unknown>(
-            (at, part) => (isJsonObject(at) ? at[part.replaceAll("~1", "/").replaceAll("~0", "~")] : undefined),
-            root,
-          );
-
   const check = (given: unknown, value: unknown, at: string): string[] => {
     if (++looks > LOOKS) throw new TooMuch();
     if (given === false) return [`${at} takes nothing`];
@@ -69,10 +74,10 @@ function lookOver(root: Schema, answer: unknown, matched: (asked: Asked) => bool
     const schema = given;
     const where = at || "the answer";
     const wrong: string[] = [];
-    if (typeof schema.$ref === "string") wrong.push(...check(targetOf(schema.$ref), value, at));
+    if (typeof schema.$ref === "string") wrong.push(...check(targetOf(root, schema.$ref), value, at));
     const types = [schema.type].flat().filter((type) => typeof type === "string");
-    if (types.length > 0 && !types.some((type) => TYPES[type]?.is(value))) {
-      return [`${where} is ${types.map((type) => TYPES[type]?.said ?? type).join(" or ")}, and got ${kindOf(value)}`];
+    if (types.length > 0 && !types.some((type) => typeOf(type)?.is(value))) {
+      return [`${where} is ${types.map((type) => typeOf(type)?.said ?? type).join(" or ")}, and got ${kindOf(value)}`];
     }
     if ("const" in schema && !same(schema.const, value)) return [`${where} is ${shown(schema.const)}`];
     const choices = listOf(schema.enum);
@@ -142,14 +147,18 @@ function lookOver(root: Schema, answer: unknown, matched: (asked: Asked) => bool
   const ofObject = (schema: Schema, value: Record<string, unknown>, at: string): string[] => {
     const under = (name: string) => (at ? `${at}.${name}` : name);
     const properties = isJsonObject(schema.properties) ? schema.properties : {};
+    const byPattern = Object.entries(isJsonObject(schema.patternProperties) ? schema.patternProperties : {});
     const wrong: string[] = [];
     for (const name of listOf(schema.required) ?? [])
       if (typeof name === "string" && !Object.hasOwn(value, name)) wrong.push(`${under(name)} is missing`);
     for (const [name, one] of Object.entries(value)) {
       if (schema.propertyNames !== undefined && check(schema.propertyNames, name, "").length > 0)
         wrong.push(`${under(name)}: no such field`);
-      else if (Object.hasOwn(properties, name)) wrong.push(...check(properties[name], one, under(name)));
-      else if (schema.additionalProperties === false) wrong.push(`${under(name)}: no such field`);
+      const its = byPattern.filter(([pattern]) => matched({ pattern, text: name })).map(([, form]) => form);
+      if (Object.hasOwn(properties, name)) its.push(properties[name]);
+      for (const form of its) wrong.push(...check(form, one, under(name)));
+      if (its.length > 0) continue;
+      if (schema.additionalProperties === false) wrong.push(`${under(name)}: no such field`);
       else if (schema.additionalProperties !== undefined)
         wrong.push(...check(schema.additionalProperties, one, under(name)));
     }
@@ -161,16 +170,21 @@ function lookOver(root: Schema, answer: unknown, matched: (asked: Asked) => bool
 /** What of an answer doesn't fit, a line each. Empty: it does. `schema` was weighed before. */
 export async function misfitsOf(schema: Schema, answer: unknown): Promise<string[]> {
   try {
-    const asked = new Map<string, Asked>();
-    const keyOf = ({ pattern, text }: Asked) => JSON.stringify([pattern, text]);
-    lookOver(schema, answer, (one) => {
-      asked.set(keyOf(one), one);
+    const asked = new Map<string, Map<string, boolean>>();
+    let length = 0;
+    lookOver(schema, answer, ({ pattern, text }) => {
+      const texts = asked.get(pattern) ?? new Map<string, boolean>();
+      asked.set(pattern, texts);
+      if (!texts.has(text)) length += pattern.length + text.length;
+      if (length > MATCHED) throw new TooMuch();
+      texts.set(text, false);
       return true;
     });
-    const matched = await matchPatterns([...asked.values()]);
+    const all = [...asked].flatMap(([pattern, texts]) => [...texts.keys()].map((text) => ({ pattern, text })));
+    const matched = await matchPatterns(all);
     if (!matched) return ["a text in the answer takes too long to check against its pattern: write it shorter"];
-    const found = new Map([...asked.keys()].map((key, i) => [key, matched[i] === true]));
-    return lookOver(schema, answer, (one) => found.get(keyOf(one)) === true).slice(0, TOLD);
+    for (const [i, { pattern, text }] of all.entries()) asked.get(pattern)?.set(text, matched[i] === true);
+    return lookOver(schema, answer, ({ pattern, text }) => asked.get(pattern)?.get(text) === true).slice(0, TOLD);
   } catch (error) {
     // Too deep a nest ends as a range error.
     if (error instanceof TooMuch || error instanceof RangeError)
@@ -179,16 +193,46 @@ export async function misfitsOf(schema: Schema, answer: unknown): Promise<string
   }
 }
 
+/** What JSON Schema can ask of a value and `lookOver` doesn't look at. The app's `z` writes none of them. */
+const NOT_CHECKED = new Set([
+  ...["if", "then", "else", "contains", "minContains", "maxContains", "minProperties", "maxProperties"],
+  ...["dependencies", "dependentRequired", "dependentSchemas", "additionalItems", "unevaluatedItems"],
+  ...["unevaluatedProperties", "$dynamicRef", "$recursiveRef"],
+]);
+/** The first thing in it that an answer would pass unlooked at, so that the app hears of it as it asks. Adds its patterns. */
+function unchecked(root: Schema, given: unknown, patterns: Set<string>): string | null {
+  if (!isJsonObject(given)) return null;
+  const type = [given.type].flat().find((one) => typeof one === "string" && !typeOf(one));
+  if (type !== undefined) return `type ${JSON.stringify(type)}`;
+  const word = Object.keys(given).find(
+    (one) => NOT_CHECKED.has(one) || (one === "items" && Array.isArray(given.items)),
+  );
+  if (word) return word;
+  if (typeof given.$ref === "string" && targetOf(root, given.$ref) === undefined) return `$ref ${given.$ref}`;
+  if (typeof given.pattern === "string") patterns.add(given.pattern);
+  const named = [given.properties, given.patternProperties, given.$defs, given.definitions].filter(isJsonObject);
+  for (const pattern of Object.keys(isJsonObject(given.patternProperties) ? given.patternProperties : {}))
+    patterns.add(pattern);
+  const under = [
+    ...[given.items, given.not, given.additionalProperties, given.propertyNames],
+    ...[given.allOf, given.anyOf, given.oneOf, given.prefixItems].flatMap((list) => listOf(list) ?? []),
+    ...named.flatMap((of) => Object.values(of)),
+  ];
+  for (const one of under) {
+    const wrong = unchecked(root, one, patterns);
+    if (wrong) return wrong;
+  }
+  return null;
+}
+
 /** The schema an app asks an answer by, as it is kept. */
 export async function weighSchema(schema: Schema): Promise<string> {
   const text = JSON.stringify(schema);
   if (Buffer.byteLength(text) > APP_ASSIGNMENT_SCHEMA_BYTES)
     throw new NotTaken(`answer: its schema is longer than ${APP_ASSIGNMENT_SCHEMA_BYTES / 1024} KiB`);
   const patterns = new Set<string>();
-  JSON.stringify(schema, (name, value) => {
-    if (name === "pattern" && typeof value === "string") patterns.add(value);
-    return value;
-  });
+  const wrong = unchecked(schema, schema, patterns);
+  if (wrong) throw new NotTaken(`answer: its schema says ${wrong}, which can't be checked here`);
   if (!(await matchPatterns([...patterns].map((pattern) => ({ pattern, text: "" })))))
     throw new NotTaken("answer: one of its patterns can't be used");
   return text;

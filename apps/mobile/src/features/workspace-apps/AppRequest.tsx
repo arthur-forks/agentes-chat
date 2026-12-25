@@ -12,7 +12,7 @@ import {
   type WorkspaceAppReachRequest,
 } from "@agenteschat/client";
 import { errorText, isGone } from "@agenteschat/client/lib/errors";
-import { workerChoices } from "@agenteschat/client/lib/workspace-app-agents";
+import { WORK_LEVELS, workerChoices } from "@agenteschat/client/lib/workspace-app-agents";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import {
   channelChoices,
@@ -518,7 +518,7 @@ function WhatItMayDo({ piece, hand }: { piece: AgentPiece; hand: Hand }) {
     const picked = await pickOne({
       title,
       value: level,
-      options: (["look", "act"] as const).map((key) => ({ key, label: t(`workspaceApps.work.${key}`) })),
+      options: WORK_LEVELS.map((key) => ({ key, label: t(`workspaceApps.work.${key}`) })),
     });
     if (picked) hand.setLevel(piece.id, picked === "act" ? "act" : "look");
   };

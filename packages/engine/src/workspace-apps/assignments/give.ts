@@ -47,7 +47,7 @@ export interface Giving {
 
 type Agent = typeof agents.$inferSelect;
 /** An agent that isn't held, put away or gone. What the workspace's own standing says is another matter. */
-export const works = (agent: Pick<Agent, "archivedAt" | "deletedAt" | "operatorHoldAt">): boolean =>
+const isAround = (agent: Pick<Agent, "archivedAt" | "deletedAt" | "operatorHoldAt">): boolean =>
   !agent.archivedAt && !agent.deletedAt && !agent.operatorHoldAt;
 
 /**
@@ -70,7 +70,7 @@ async function takerOf(tx: Executor, app: AppRef, need: string): Promise<Agent |
     .select()
     .from(agents)
     .where(and(eq(agents.id, stands.agentId), eq(agents.orgId, app.orgId), isNull(agents.deletedAt)));
-  return said?.isOn && agent && works(agent) ? agent : null;
+  return said?.isOn && agent && isAround(agent) ? agent : null;
 }
 
 /** Answers with the Assignment's id. Throws the `AppRefusal` the app's code meets. */
@@ -167,12 +167,12 @@ async function auditGiven(
   agent: Agent | null,
   { id, need, files, by, takes }: { id: string; need: string; files: number; by: string | null; takes: boolean },
 ) {
+  // Nothing was given to anybody.
+  if (!agent || !takes) return;
   const [its] = await tx
     .select({ name: workspaceApps.name, handle: workspaceApps.handle })
     .from(workspaceApps)
     .where(eq(workspaceApps.id, app.id));
-  // Nothing was given to anybody.
-  if (!agent || !takes) return;
   await recordAudit(tx, {
     orgId: app.orgId,
     actor: { type: "app", id: app.id },

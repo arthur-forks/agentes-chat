@@ -30,6 +30,7 @@ import {
   canTalkTo,
   isPrivateAgent,
   knowsPrivateAgent,
+  listsAgentTo,
   onOwnersPlanOnly,
   speakerFor,
   unreachableWhy,
@@ -3476,7 +3477,7 @@ export async function strangerCardReader(
 
 /**
  * Whom what a run asks goes to in work a Workspace app gave (ADR 0409 §12): whoever was behind the app's code, else the app's
- * owner, while they are here; else whoever answers for the agent. Undefined for any other run.
+ * owner, while they are here and may know of the agent; else whoever answers for the agent. Undefined for any other run.
  */
 export async function assignedCardReader(
   db: Executor,
@@ -3485,7 +3486,10 @@ export async function assignedCardReader(
 ): Promise<string | undefined> {
   const work = assignedTo(authority);
   if (!work) return undefined;
-  for (const id of [work.personId, work.ownerId]) if (id && (await getMembership(db, id, agent.orgId))) return id;
+  for (const id of [work.personId, work.ownerId]) {
+    const membership = id && (await getMembership(db, id, agent.orgId));
+    if (id && membership && listsAgentTo(agent, id, membership)) return id;
+  }
   return strangerCardReader(db, agent.orgId, agent);
 }
 

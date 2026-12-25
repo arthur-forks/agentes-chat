@@ -4,6 +4,7 @@ import { type AppWorkRow, appWorkRows, WORK_SHARES } from "@agenteschat/client/l
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { useTranslation } from "react-i18next";
 import { AppMark, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, ROW_TILE, useToast } from "@/ui";
+import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
 
@@ -15,10 +16,18 @@ export function AppWorkSection({ agent }: { agent: Agent }) {
   const { t, i18n } = useTranslation();
   const orgId = useOrgId();
   const toast = useToast();
-  const { data } = useAgentAppWork(orgId, agent.id);
+  const work = useAgentAppWork(orgId, agent.id);
   const { mutate, isPending } = useChangeAgentAppWork(orgId, agent.id);
-  if (!data || data.apps.length === 0) return null;
+  const { data } = work;
   const title = t("settings.workspaceApps.title");
+  if (!data && work.isError)
+    return (
+      <>
+        <GroupedHeader>{title}</GroupedHeader>
+        <LoadFailed busy={work.isFetching} onRetry={() => void work.refetch()} />
+      </>
+    );
+  if (!data || data.apps.length === 0) return null;
   const share = t("workspaceApps.work.share");
   const level = t("workspaceApps.work.level");
   const off = !data.manages || isPending;

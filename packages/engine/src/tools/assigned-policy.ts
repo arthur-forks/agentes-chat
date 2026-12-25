@@ -27,11 +27,12 @@ const LOOKS = new Set([
   "create_artifact",
 ]);
 
-/** Our tools whose change people here can undo. */
+/**
+ * Our tools whose change people here can undo, and which tell nobody. A task isn't among them: its people and followers
+ * hear of it, and one that is done sets the next one's agent to work.
+ */
 const CHANGES = new Set([
-  "browser_do",
   "create_canvas",
-  "create_issue",
   "create_presentation",
   "create_spreadsheet",
   "create_wiki_page",
@@ -48,14 +49,13 @@ const CHANGES = new Set([
   "organize_folder",
   "restore_files",
   "update_artifact",
-  "update_issue",
   "update_wiki_page",
   "upload_file",
   "write_file",
 ]);
 
-/** Our tools that a person says yes to, each time: what they do can leave the workspace. */
-const ASKED = new Set(["run_code", "run_skill_script", "desktop_do", "git_clone", "open_pull_request"]);
+/** Our tools that a person says yes to, each time: what they do can leave the workspace, by the browser's sign-ins too. */
+const ASKED = new Set(["browser_do", "run_code", "run_skill_script", "desktop_do", "git_clone", "open_pull_request"]);
 
 /** Reads that look over the shoulder of a person, who gave the app nothing. */
 const PEOPLES = new Set(["apps_list", "apps_read", "look_at_shared_screen", "read_coding_session"]);
@@ -72,8 +72,15 @@ const refuse = (reason: string): PolicyDecision => ({ action: "refuse", reason }
 const ALLOW: PolicyDecision = { action: "allow" };
 const APPROVE: PolicyDecision = { action: "approve" };
 
-export function assignedPolicy({ level }: AssignedWork, tool: PolicyTool, what: ToolKind): PolicyDecision {
+export function assignedPolicy(
+  { level }: AssignedWork,
+  tool: PolicyTool,
+  what: ToolKind,
+  /** The agent asks for every change, and this is one. */
+  asks: boolean,
+): PolicyDecision {
   if (level === null) return refuse(ASSIGNED_REFUSALS.over);
+  const change = level !== "act" ? refuse(ASSIGNED_REFUSALS.looks) : asks ? APPROVE : ALLOW;
   switch (what.kind) {
     case "directory":
     case "answer":
@@ -85,7 +92,7 @@ export function assignedPolicy({ level }: AssignedWork, tool: PolicyTool, what: 
     case "external":
       return level === "act" ? APPROVE : refuse(ASSIGNED_REFUSALS.looks);
     case "internal":
-      if (tool.workspaceApp) return level === "act" ? ALLOW : refuse(ASSIGNED_REFUSALS.looks);
+      if (tool.workspaceApp) return change;
       if (LOOKS.has(tool.name)) return ALLOW;
       if (what.area === "memory" || what.area === "skills") return refuse(ASSIGNED_REFUSALS.keeps);
       // A connected app's tool that opens a pull request, under whatever name.
@@ -93,7 +100,7 @@ export function assignedPolicy({ level }: AssignedWork, tool: PolicyTool, what: 
         return level === "act" ? APPROVE : refuse(ASSIGNED_REFUSALS.looks);
       }
       if (!CHANGES.has(tool.name)) return refuse(ASSIGNED_REFUSALS.other);
-      return level === "act" ? ALLOW : refuse(ASSIGNED_REFUSALS.looks);
+      return change;
     case "here":
     case "elsewhere":
     case "hand_off":

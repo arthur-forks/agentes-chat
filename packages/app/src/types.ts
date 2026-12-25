@@ -85,7 +85,10 @@ export interface WorkGiven {
   brief: string;
   /** Of the app's own files, 10 at most of 50 MiB each. The agent reads them for as long as it works on this. */
   files?: (string | FileRef)[];
-  /** The most it may cost, in US dollars, under the share of its budget that the agent's manager lets the app spend. */
+  /**
+   * The most it may cost, in US dollars, under the share of its budget that the agent's manager lets the app spend. An
+   * agent on a plan costs nothing by the call: its plan's own limits hold, and this one doesn't.
+   */
   maxCostUsd?: number;
 }
 export interface AgentHandle {

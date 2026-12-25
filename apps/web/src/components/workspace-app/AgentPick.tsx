@@ -1,5 +1,5 @@
 import { useAgents } from "@agenteschat/client";
-import { workerChoices } from "@agenteschat/client/lib/workspace-app-agents";
+import { WORK_LEVELS, workerChoices } from "@agenteschat/client/lib/workspace-app-agents";
 import type { AgentPiece, useReachTicks } from "@agenteschat/client/lib/workspace-app-reach";
 import { Button, SearchSelect, Select } from "@agenteschat/ui";
 import { useTranslation } from "react-i18next";
@@ -45,7 +45,7 @@ export function AgentPick({ piece, hand }: { piece: AgentPiece; hand: ReturnType
           aria-label={`${t("workspaceApps.work.level")}: ${piece.label}`}
           value={level}
           disabled={!picked}
-          options={(["look", "act"] as const).map((value) => ({ value, label: t(`workspaceApps.work.${value}`) }))}
+          options={WORK_LEVELS.map((value) => ({ value, label: t(`workspaceApps.work.${value}`) }))}
           onValueChange={(value) => hand.setLevel(piece.id, value)}
         />
       </div>

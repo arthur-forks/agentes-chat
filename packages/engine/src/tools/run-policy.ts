@@ -677,7 +677,7 @@ export function toolPolicy(
   // The asker's DM copy of a held answer: only the run where they asked acts, so one request never runs twice.
   if (authority.kind === "person" && authority.answerOnly) return answerOnlyPolicy(what, tool);
   const assigned = assignedTo(authority);
-  if (assigned) return assignedPolicy(assigned, tool, what);
+  if (assigned) return assignedPolicy(assigned, tool, what, asks);
   if (what.kind === "answer") return refuse(REFUSALS.answerToolOnly);
   if (what.kind === "widget") return refuse(REFUSALS.widgetToolOnly);
   if (what.kind === "app") {

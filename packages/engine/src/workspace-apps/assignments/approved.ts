@@ -5,7 +5,6 @@ import type { AppVersion } from "../versions";
 const { agents, workspaceAppAgents: given } = schema;
 
 export type AppAgentLevel = schema.WorkspaceAppAgentLevel;
-export const APP_AGENT_LEVELS: readonly AppAgentLevel[] = ["look", "act"];
 /** The one that lets it do less. */
 export const stricter = (one: AppAgentLevel, other: AppAgentLevel): AppAgentLevel =>
   one === "act" && other === "act" ? "act" : "look";

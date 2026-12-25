@@ -125,17 +125,26 @@ async function weigh(
   given: unknown,
 ): Promise<{ answer: string } | { said: ToolOutput }> {
   const said = (content: string) => ({ said: refused(content) });
+  const tooLong = () =>
+    said(
+      `Not handed in: an answer is at most ${formatBytes(APP_ASSIGNMENT_ANSWER_BYTES)}. Put the long part in a file and hand that in with it.`,
+    );
+  // Before it is held against the form: what can't be taken isn't worth the work.
+  const isTooLong = (text: string) => Buffer.byteLength(text) > APP_ASSIGNMENT_ANSWER_BYTES;
+  if (isTooLong(typeof given === "string" ? given : (JSON.stringify(given) ?? ""))) return tooLong();
+  // Given again meanwhile, it is another run's.
+  const itsOwn = and(byId(row.id), eq(assignments.runId, row.runId as string));
   const answer = await fitting(row, given);
   if (Array.isArray(answer)) {
     const [told] = await ctx.db
       .update(assignments)
       .set({ misfits: sql`${assignments.misfits} + 1` })
-      .where(and(byId(row.id), eq(assignments.state, "running"), eq(assignments.runId, row.runId as string)))
+      .where(and(itsOwn, eq(assignments.state, "running")))
       .returning({ misfits: assignments.misfits });
     if (!told) return { said: over() };
     if (told.misfits > APP_ASSIGNMENT_MISFITS) {
       await ctx.db.transaction((tx) =>
-        endAssignments(tx, byId(row.id), { state: "failed", why: "answer_does_not_fit" }, new Date()),
+        endAssignments(tx, itsOwn, { state: "failed", why: "answer_does_not_fit" }, new Date()),
       );
       return said("Not handed in: it still doesn't fit, and the work is over. The app is told so. End your turn now.");
     }
@@ -144,11 +153,8 @@ async function weigh(
       `Not handed in: the answer doesn't fit what the app asked for.\n${answer.map((one) => `- ${one}`).join("\n")}\nCorrect it and hand it in again, whole: ${left === 1 ? "one try is left" : `${left} tries are left`}.`,
     );
   }
-  if (Buffer.byteLength(answer.json) > APP_ASSIGNMENT_ANSWER_BYTES)
-    return said(
-      `Not handed in: an answer is at most ${formatBytes(APP_ASSIGNMENT_ANSWER_BYTES)}. Put the long part in a file and hand that in with it.`,
-    );
-  return { answer: answer.json };
+  // A text is longer as JSON.
+  return isTooLong(answer.json) ? tooLong() : { answer: answer.json };
 }
 
 /** It as JSON where it fits, else what is wrong with it. A text that holds the JSON asked for counts as that. */

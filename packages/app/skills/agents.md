@@ -87,7 +87,10 @@ Two people decide, and you can do neither for them. Say both to the person.
 - The agent posts nowhere, asks nobody and remembers nothing of it. If something has to be posted, the app does that
   (`posts.md`).
 - Where it may act, a person approves each write to a connected app and whatever else is sensitive. The card goes to
-  whoever started the execution, or to the app's owner, so give the wait time for that.
+  whoever started the execution, or to the app's owner, so give the wait time for that. Tasks it never touches, since
+  their people would hear of it: take what is to be done from the answer.
+- `maxCostUsd` stops one that costs more. An agent that thinks on a plan costs nothing by the call, so there it holds
+  nothing: its plan's own limits do.
 
 ## What comes back
 

@@ -23,6 +23,7 @@ const invoice = z.object({
   tags: z.record(z.string(), z.boolean()).optional(),
   at: z.tuple([z.number(), z.number()]).optional(),
   site: z.url().optional(),
+  counts: z.looseRecord(z.string().regex(/^n_/), z.number()).optional(),
 });
 const good = {
   supplier: "Acme",
@@ -52,6 +53,8 @@ test("an answer that its app's z takes fits, and what that refuses doesn't, fiel
     { ...good, at: [1, 2, 3] },
     { ...good, at: [1] },
     { ...good, site: "not an address" },
+    { ...good, counts: { n_a: 1, other: "any" } },
+    { ...good, counts: { n_a: "one" } },
     { ...good, more: true },
     Object.fromEntries(Object.entries(good).filter(([name]) => name !== "code")),
     [good],
@@ -111,7 +114,21 @@ test("a schema made to take for ever holds nobody up", async () => {
   expect(performance.now() - began).toBeLessThan(3000);
 });
 
+test("a long answer under many patterns is let go of before it fills the memory", async () => {
+  const patterns = { allOf: Array.from({ length: 700 }, (_, i) => ({ pattern: `^a{1,${i + 1}}` })) };
+  const before = process.memoryUsage().rss;
+  expect(await misfitsOf(patterns, "a".repeat(250_000))).toEqual(["the answer is too much to check: make it smaller"]);
+  expect(process.memoryUsage().rss - before).toBeLessThan(100 * 1024 * 1024);
+});
+
 test("a schema that can't be used is refused as the work is given", async () => {
   expect(weighSchema({ type: "string", pattern: "(" })).rejects.toThrow("one of its patterns can't be used");
   expect(weighSchema({ type: "string", description: "x".repeat(40_000) })).rejects.toThrow("longer than 32 KiB");
+  // What nobody here would check is said to the app, and not let through.
+  expect(weighSchema({ type: "object", minProperties: 2 })).rejects.toThrow("minProperties");
+  expect(weighSchema({ properties: { of: { type: "toString" } } })).rejects.toThrow("toString");
+  // A field of the answer may have any name.
+  expect(
+    await weighSchema({ properties: { minProperties: { type: "number", default: { minProperties: 1 } } } }),
+  ).toContain("minProperties");
 });
