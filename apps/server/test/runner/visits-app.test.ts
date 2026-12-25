@@ -3,16 +3,24 @@
  * the runner that a computer has, a real Chrome and a site over TLS. Only the socket between server and runner isn't there.
  */
 import { afterAll, afterEach, expect, setDefaultTimeout, test } from "bun:test";
+import { readdirSync } from "node:fs";
 import path from "node:path";
 import type { RunnerAccess } from "@agenteschat/adapters/machine-protocol";
 import { schema } from "@agenteschat/db";
-import { connectAppAccount, type MachineCaller, MachineRequestError } from "@agenteschat/engine";
+import {
+  connectAppAccount,
+  type MachineCaller,
+  MachineRequestError,
+  openFilePull,
+  takeVisitPart,
+} from "@agenteschat/engine";
 import { executionsSandbox } from "../../../../packages/engine/test/executions-app";
 import { visitsApp } from "../../../../packages/engine/test/visits-app";
 import { BrowserManager } from "../../runner/browser";
 import type { RunnerError } from "../../runner/errors";
 import { handleRequest } from "../../runner/handlers";
 import { Visits } from "../../runner/visits";
+import { readBytes } from "../../src/http/read-bytes";
 import { removeDirs, tempDir } from "./helpers";
 import { CHROME, canVisit, html, serveSites } from "./visit-sites";
 
@@ -23,6 +31,9 @@ const PAID = [
   { id: "42", what: "Two chairs", total: "R$ 310,00" },
 ];
 const asked: string[] = [];
+const INVOICE = "%PDF-1.7\nForty lamps, R$ 1.912,00\n%%EOF";
+/** Each that a client sent. */
+const receipts: string[] = [];
 /** The password of each sign-in. */
 const signIns: string[] = [];
 const sites = canVisit
@@ -46,6 +57,16 @@ const sites = canVisit
         const said = `Hello ${form.get("user")}, your password is ${form.get("password")}`;
         return html(`<p id="statement">${said}</p>`, { "set-cookie": "in=ana; Path=/; Secure; Max-Age=86400" });
       },
+      "/months/2026-11": () =>
+        html(`<h1>November</h1><a href="/invoice?of=2026-11">Invoice</a><form method="post" action="/receipts"
+          enctype="multipart/form-data"><input type="file" name="receipt"><button>Send</button></form>`),
+      // The site shows it, as a PDF is.
+      "/invoice": () => new Response(INVOICE, { headers: { "content-type": "application/pdf" } }),
+      "/receipts": async (request) => {
+        const receipt = (await request.formData()).get("receipt") as unknown as File;
+        receipts.push(`${receipt.name}: ${await receipt.text()}`);
+        return html(`<p id="received">Thank you</p>`);
+      },
     })
   : null;
 const sandbox = executionsSandbox();
@@ -55,14 +76,30 @@ afterEach(async () => {
 });
 afterAll(() => Promise.all([sites?.stop(), sandbox.close()]));
 
-/** A computer's runner, called as the server's hub does it. */
-function computer(): Pick<MachineCaller, "call"> {
+type App = Awaited<ReturnType<typeof visitsApp>>;
+/** The server's two addresses for a Visit's files, as its routes answer them (`routes/machines.ts`). */
+async function served(app: App, request: Request): Promise<Response> {
+  const [deps, machineId] = [{ db: app.f.db, blobs: app.deps.blobs }, app.machine.id];
+  const [, what, id = "", number] =
+    new URL(request.url).pathname.match(/^\/api\/machines\/(visit-files|pulls)\/([^/]+)(?:\/parts\/(\d+))?$/) ?? [];
+  expect(request.headers.get("authorization")).toBe("Bearer agm_x");
+  if (what === "pulls") return new Response((await openFilePull(deps, id, machineId)).body as ReadableStream);
+  await takeVisitPart(deps, { machineId, id, number: Number(number) }, (bytes) => readBytes(request, bytes));
+  return new Response(null, { status: 204 });
+}
+
+/** A computer's runner, called as the server's hub does it. `appOf`: the app whose server it is paired with. */
+function computer(appOf?: () => App): Pick<MachineCaller, "call"> & { filesLeft(): string[] } {
   const [home, ws] = [tempDir("runner-home-"), tempDir()];
   const browsers = new BrowserManager({
     ...{ home, log: () => {}, send: () => true, secret: async () => null, chrome: () => CHROME, maxSessions: 4 },
     startChrome: sites?.startChrome(),
   });
-  const visits = new Visits({ home, log: () => {}, browsers, lookup: async () => [], isPublic: () => true });
+  const fetch = async (url: string, init: RequestInit) => served(appOf?.() as App, new Request(url, init));
+  const visits = new Visits({
+    ...{ home, log: () => {}, browsers, lookup: async () => [], isPublic: () => true },
+    server: { url: "https://chat.example.com", token: "agm_x", fetch },
+  });
   browsers.visits = visits;
   over.push(async () => {
     await Promise.all([visits.shutDown(), browsers.close()]);
@@ -74,6 +111,7 @@ function computer(): Pick<MachineCaller, "call"> {
     ...{ browser: browsers, visits, access: () => ({ tools, folders: [] }) as RunnerAccess, paused: () => false },
   };
   return {
+    filesLeft: () => readdirSync(path.join(home, "visits")),
     call: async (_machine, request) =>
       handleRequest(context, request, { signal: new AbortController().signal, output: () => {} }).catch((error) => {
         throw new MachineRequestError((error as RunnerError).code, String(error));
@@ -154,5 +192,50 @@ export default defineApp({
       app.f.db.select().from(schema.auditLog),
     ]);
     expect(JSON.stringify(everything)).not.toContain(PASSWORD);
+  },
+);
+
+test.skipIf(!canVisit)(
+  "the guide's papers of a month go from the site to the app's files, and one of the app's to the site",
+  async () => {
+    const guide = await Bun.file(new URL("../../../../packages/app/skills/visits.md", import.meta.url)).text();
+    const [, month = ""] = [...guide.matchAll(/```ts\n([\s\S]*?)```/g)][2] ?? [];
+    const index = `import { defineApp, durable, mutation, need, z } from "@agenteschat/app";
+${month}
+const asked = z.object({ client: z.string(), month: z.string() });
+export default defineApp({
+  name: "Papers", description: "Sends each month's papers.", language: "en",
+  needs: { shop: need.browser({ label: "Sends each month's papers", sites: ["shop.example.com"] }) },
+  durable: { month },
+  tools: {
+    begin: mutation({ description: "Sends a month's", input: asked }, async (ctx, { client, month }) => {
+      await ctx.files.write(client + "/" + month + "/receipt.pdf", "paid");
+      return (await ctx.durable.month.start({ client, month })).id;
+    }),
+    kept: mutation({ description: "What there is", input: z.object({}) }, async (ctx) =>
+      Promise.all((await ctx.files.list("")).files.map(async ({ path, type }) =>
+        [path, type, type === "application/pdf" ? await (await ctx.files.read(path)).text() : ""]))),
+  },
+});
+`;
+    const its = computer(() => app);
+    const app: App = await visitsApp(sandbox, { files: { "index.ts": index }, computer: its });
+    over.push(app.close);
+    const id = (await app.call("begin", { client: "ana", month: "2026-11" })) as string;
+    await app.settle();
+    await app.visits.settled();
+    const { state, result, halt } = await app.row(id);
+    expect([state, halt]).toEqual(["done", null]);
+    expect(result).toEqual([
+      { path: "ana/2026-11/invoice.pdf", size: INVOICE.length },
+      { path: "ana/2026-11/proof.png", size: expect.any(Number) },
+    ]);
+    expect(receipts).toEqual(["receipt.pdf: paid"]);
+    expect(await app.call("kept")).toEqual([
+      ["ana/2026-11/invoice.pdf", "application/pdf", INVOICE],
+      ["ana/2026-11/proof.png", "image/png", ""],
+      ["ana/2026-11/receipt.pdf", expect.any(String), expect.any(String)],
+    ]);
+    expect(its.filesLeft()).toEqual([]);
   },
 );

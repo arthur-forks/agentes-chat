@@ -5,6 +5,7 @@ import {
   VISITS_PROTOCOL,
   type VisitAnswer,
   type VisitCommand,
+  type VisitFileTo,
   type VisitProfile,
   type VisitTarget,
 } from "@agenteschat/adapters";
@@ -16,7 +17,9 @@ import {
   type MachineCaller,
   MachineOfflineError,
   MachineRequestError,
+  openFilePull,
   type ReachApproval,
+  takeVisitPart,
 } from "../src/index";
 import { type executionsApp as App, executionsApp, type executionsSandbox, PRELUDE, TABLES } from "./executions-app";
 import type { Fixture } from "./fixtures";
@@ -131,6 +134,25 @@ export function standInComputer() {
     refuses: null as MachineErrorCode | null,
     asked: 0,
     does: (_: VisitCommand): Handled => ({ value: null }),
+    /** The files that wait in its Visits' folders, and those the server had it send or let go of. */
+    waiting: new Map<string, Uint8Array>(),
+    sent: [] as { file: string; to?: VisitFileTo }[],
+    /** Puts a part of one where the server's own address for it does, and fetches what it was offered. */
+    put: (_: string, __: number, ___: Uint8Array): Promise<void> => Promise.reject(new Error("no server")),
+    fetches: (_: string): Promise<Uint8Array> => Promise.reject(new Error("no server")),
+    /** What it does with a file it is to send: all of its parts, unless a test says something else. */
+    async sends(bytes: Uint8Array, { id, partSize }: VisitFileTo): Promise<unknown> {
+      for (let at = 0; at < bytes.byteLength; at += partSize)
+        await it.put(id, at / partSize + 1, bytes.slice(at, at + partSize));
+      return { sent: true };
+    },
+    /** A file made there, as the command that made it answers. */
+    makes(name: string, bytes: Uint8Array | string): VisitAnswer {
+      const its = typeof bytes === "string" ? new TextEncoder().encode(bytes) : bytes;
+      const file = crypto.randomUUID();
+      it.waiting.set(file, its);
+      return { value: { file, name, size: its.byteLength } };
+    },
     /** Its runner starts again, and knows no Visit of before. */
     restart: () => open.clear(),
   };
@@ -161,6 +183,13 @@ export function standInComputer() {
       open.set(request.visit, request.sites);
       it.profiles.push(request.key);
       return { opened: true } as never;
+    }
+    if (request.op === "visit.send") {
+      const { file, to } = request;
+      it.sent.push({ file, ...(to && { to }) });
+      const bytes = it.waiting.get(file);
+      it.waiting.delete(file);
+      return (bytes && to ? await it.sends(bytes, to) : { sent: false }) as never;
     }
     if (request.op !== "visit.do") throw new Error(`not asked of an app: ${request.op}`);
     const answer: VisitAnswer = open.has(request.visit)
@@ -204,7 +233,12 @@ export async function visitsApp(
     computer = standInComputer(),
     approves = true,
     againMs = 5,
-  }: { files?: Record<string, string>; computer?: Pick<StandIn, "call">; approves?: boolean; againMs?: number } = {},
+  }: {
+    files?: Record<string, string>;
+    computer?: Pick<StandIn, "call"> & Partial<StandIn>;
+    approves?: boolean;
+    againMs?: number;
+  } = {},
 ) {
   let visits: AppVisits | undefined;
   let machine: typeof schema.machines.$inferSelect | undefined;
@@ -223,8 +257,14 @@ export async function visitsApp(
       : null,
     undefined,
     undefined,
-    (f, now, accounts) => {
-      visits = createAppVisits({ db: f.db, machines: computer, accounts, now, againMs });
+    (f, now, parts) => {
+      visits = createAppVisits({ db: f.db, machines: computer, ...parts, now, againMs });
+      const { blobs } = parts;
+      const [db, machineId] = [f.db, () => machine?.id ?? ""];
+      computer.put = (id, number, bytes) =>
+        takeVisitPart({ db, blobs }, { machineId: machineId(), id, number }, async () => bytes);
+      computer.fetches = async (pull) =>
+        new Uint8Array(await new Response((await openFilePull({ db, blobs }, pull, machineId())).body).arrayBuffer());
       return visits;
     },
   );

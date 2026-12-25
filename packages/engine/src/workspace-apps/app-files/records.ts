@@ -3,6 +3,7 @@
  * written, each changed in the transaction that changes the other. The bytes are `bytes.ts`'s.
  */
 import {
+  APP_FILE_BYTES,
   APP_FILE_DATABASE_BYTES,
   APP_FILE_DELETED_MS,
   APP_FILE_OLD_BYTES_MS,
@@ -10,6 +11,7 @@ import {
   APP_FILES_LISTED,
   APP_FILES_WRITTEN_A_DAY_BYTES,
   APP_PICKED_OPEN,
+  type BlobStore,
   type BlobStoreResolver,
 } from "@agenteschat/adapters";
 import {
@@ -103,6 +105,9 @@ export const oneFileIsAtMost = (most: number) =>
   Object.assign(refusal("message_too_large", { what: `a file is at most ${formatBytes(most)} here` }), {
     cause: new ValidationError("This file is too large", "workspace_app.file_too_large", { limitBytes: most }),
   });
+/** What one file may be in this store. */
+export const mostIn = ({ kind }: Pick<BlobStore, "kind">) =>
+  kind === "postgres" ? APP_FILE_DATABASE_BYTES : APP_FILE_BYTES;
 /** A write that was given up meanwhile: by the call's end, or as one nobody was at any more. */
 export const givenUp = () => refusal("unreachable", { reason: "server", retryable: true });
 
@@ -209,7 +214,7 @@ export interface Reserved {
 
 /**
  * Keeps the room for a file before any byte of it is taken. `size`: null where nobody can say. `most`: what it may be
- * where the store takes files that large. `pickedBy`: the person who sends it, and no code.
+ * where the store takes files that large. `pickedBy`: the person who sends it, and no code. `visit`: whose computer does.
  */
 export async function reserve(
   deps: AppFileDeps,
@@ -220,11 +225,12 @@ export async function reserve(
     type,
     most,
     pickedBy,
-  }: { path: string; size: number | null; type: string; most: number; pickedBy?: string },
+    visit,
+  }: { path: string; size: number | null; type: string; most: number; pickedBy?: string; visit?: string },
 ): Promise<Reserved> {
   const { store, prefix, storageConfigId } = await deps.blobs.forOrg(app.orgId);
   const inDatabase = store.kind === "postgres";
-  const its = inDatabase ? Math.min(most, APP_FILE_DATABASE_BYTES) : most;
+  const its = Math.min(most, mostIn(store));
   if ((size ?? 0) > its) throw oneFileIsAtMost(its);
   const now = nowOf(deps);
   const id = Bun.randomUUIDv7();
@@ -246,6 +252,7 @@ export async function reserve(
         ...{ sha256: "", crc: 0, storageConfigId, blobKey: keyOf(prefix, app, id) },
         ...{ partSize: inDatabase ? DATABASE_PART_BYTES : UPLOAD_PART_BYTES, createdAt: now, beatAt: now },
         pickedByUserId: pickedBy ?? null,
+        visitId: visit ?? null,
       })
       .returning();
     if (!made) throw new Error("a file's insert returned nothing");
@@ -379,7 +386,7 @@ export async function putInPlace(
     if (!isAnother && many >= APP_FILES) throw refusal("store_full", { what: "app" });
     const [live] = await tx
       .update(files)
-      .set({ ...written, path, state: "live", createdAt: now })
+      .set({ ...written, path, state: "live", createdAt: now, visitId: null })
       .where(and(eq(files.id, row.id), isWriting))
       .returning();
     if (!live) throw givenUp();

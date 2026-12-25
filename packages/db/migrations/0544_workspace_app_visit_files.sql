@@ -1,0 +1,3 @@
+ALTER TABLE "workspace_app_stored_files" ADD COLUMN "visit_id" uuid;--> statement-breakpoint
+ALTER TABLE "workspace_app_stored_files" ADD CONSTRAINT "workspace_app_stored_files_visit_fk" FOREIGN KEY ("visit_id") REFERENCES "public"."workspace_app_visits"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "workspace_app_stored_files_visit" ON "workspace_app_stored_files" USING btree ("visit_id") WHERE "workspace_app_stored_files"."visit_id" is not null;

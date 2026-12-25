@@ -92,7 +92,7 @@ const HANDLES: Record<Need["need"], (need: string, nthOf: Counted) => object> = 
   folder: (need, nthOf) => ({ ...listed(need, "files"), ...files({ need }, nthOf) }),
   wiki: (need) => ({ ...listed(need, "pages"), read: (page: string) => ask("page", { need, page }) }),
   agent: assigning,
-  browser: (need, nthOf) => browserOf(need, nthOf !== undefined),
+  browser: (need, nthOf) => browserOf(need, nthOf),
   directory: (need) => ({ list: notServed(`ctx.needs.${need}.list`) }),
   person: (need) => Object.defineProperty({}, "id", { get: notServed(`ctx.needs.${need}.id`), enumerable: false }),
 };

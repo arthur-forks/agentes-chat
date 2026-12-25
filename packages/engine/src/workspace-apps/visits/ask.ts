@@ -7,15 +7,17 @@ import {
   APP_VISIT_TEXT_CHARS,
   APP_VISIT_URL_CHARS,
   AppRefusal,
+  isOfServer,
   readVisitCommand,
   readVisitTarget,
   type VisitCommand,
+  type VisitFileCommand,
   type VisitTarget,
 } from "@agenteschat/adapters";
 import { readCapped } from "@agenteschat/adapters/read-capped";
 import type { schema } from "@agenteschat/db";
 import { z } from "zod";
-import { NotTaken } from "../app-files/path";
+import { NoSuchFile, NotTaken } from "../app-files/path";
 import type { AppRef } from "../database";
 import { refusal } from "../database/answers";
 import type { AskingStep } from "../executions/ask";
@@ -28,6 +30,11 @@ interface Asked extends VisitOptions {
   command: unknown;
   target: unknown;
   field: string;
+  verb: VisitFileCommand["verb"];
+  from: unknown;
+  timeoutMs: unknown;
+  path?: string;
+  nth: number;
 }
 const A_KEY = `a browser profile is named by a text of 1 to ${APP_VISIT_PROFILE_KEY_CHARS} characters, such as a client's id`;
 const need = z.string().max(100);
@@ -42,6 +49,11 @@ const ASKS = {
   resume: z.object({ need, handle: id }),
   do: z.object({ visit: id, command: z.unknown() }),
   secret: z.object({ visit: id, target: z.unknown(), field: id }),
+  file: z.object({
+    ...{ visit: id, verb: z.enum(["screenshot", "pdf", "download"]), path: z.string().optional() },
+    ...{ from: z.unknown().optional(), timeoutMs: z.unknown().optional(), nth: z.number().int().min(0) },
+  }),
+  upload: z.object({ visit: id, target: z.unknown(), path: z.string() }),
   forget: z.object({ key: z.string().min(1).max(APP_VISIT_PROFILE_KEY_CHARS) }),
   keep: z.object({ visit: id }),
   close: z.object({ visit: id }),
@@ -66,14 +78,18 @@ const said = (target: VisitTarget) =>
   typeof target === "string" ? target : `${target.role} ${JSON.stringify(target.name)}`;
 /** What the log says a command was done on: an element, or the host it went to, whose address may carry a client's name. */
 function onWhat(command: VisitCommand): string | undefined {
-  if (command.verb !== "goto") return "target" in command ? said(command.target) : undefined;
-  return URL.canParse(command.url) ? new URL(command.url).host || undefined : undefined;
+  const from = command.verb === "download" ? command.from : command.verb === "goto" ? command : null;
+  if (from && typeof from !== "string" && "url" in from)
+    return URL.canParse(from.url) ? new URL(from.url).host || undefined : undefined;
+  const target = from ?? ("target" in command ? command.target : undefined);
+  return target && said(target);
 }
 /** What a selector or a field that can't be used is told as, for the code that names it. */
 const NOT_TAKEN: Record<string, string> = {
   selector: "is no CSS selector",
   not_a_field: "is no field that takes a text",
   not_a_list: "is no list to choose from",
+  not_a_file_field: "is no field that takes a file",
 };
 
 const A_TARGET = 'a target is a CSS selector, or { role: "button", name: "Its exact name" }';
@@ -87,6 +103,8 @@ function howOf(command: unknown): string {
     return `waitFor takes a timeout of at most ${APP_VISIT_ELEMENT_MAX_MS / 60_000} minutes, and ${A_TARGET}`;
   if (verb === "fill") return `fill takes a text of at most ${APP_VISIT_TEXT_CHARS} characters, and ${A_TARGET}`;
   if (verb === "all") return `all takes at most ${APP_VISIT_ATTRIBUTES} names of attributes, and ${A_TARGET}`;
+  if (verb === "download")
+    return `download takes what to press, or { url }, and a timeout of at most ${APP_VISIT_ELEMENT_MAX_MS / 60_000} minutes; ${A_TARGET}`;
   return A_TARGET;
 }
 
@@ -165,9 +183,24 @@ export async function answerVisits(
       await taken(said(target), () => noted("fillSecret", said(target), types));
       return Response.json(null);
     }
+    if (what === "upload") {
+      const target = readVisitTarget(asked.target);
+      if (target === null) throw new NotTaken(A_TARGET);
+      const { visit, path = "" } = asked;
+      const gives = () => visits.upload(app, of, visit, target, path);
+      await taken(said(target), () => noted(what, said(target), gives));
+      return Response.json(null);
+    }
+    if (what === "file") {
+      const { verb, from, timeoutMs, path, nth } = asked;
+      const command = readVisitCommand({ verb, from, timeoutMs, most: 1 });
+      if (command?.verb !== verb) throw new NotTaken(howOf(asked));
+      const { most: _, ...make } = command;
+      const makes = () => visits.makeFile(app, of, asked.visit, { make, path, nth });
+      return new Response(await taken(onWhat(command) ?? verb, () => noted(verb, onWhat(command), makes)));
+    }
     const command = readVisitCommand(asked.command);
-    // The platform alone makes one that types a secret.
-    if (!command || command.verb === "fillSecret") throw new NotTaken(howOf(asked.command));
+    if (!command || isOfServer(command)) throw new NotTaken(howOf(asked.command));
     return await taken("target" in command ? said(command.target) : "", () =>
       noted(command.verb, onWhat(command), () =>
         whole(async () => JSON.stringify(await visits.do(app, of, asked.visit, command))),
@@ -176,6 +209,8 @@ export async function answerVisits(
   } catch (error) {
     if (error instanceof NotTaken)
       return Response.json({ why: error.message }, { status: 400, headers: { [OURS]: "1" } });
+    if (error instanceof NoSuchFile)
+      return Response.json({ missing: error.path }, { status: 404, headers: { [OURS]: "1" } });
     throw error;
   }
 }

@@ -9,9 +9,10 @@ import {
   APP_VISIT_SECRET_LEAST,
   APP_VISIT_WAIT_MS,
   type AppFailure,
-  type AppRefusal,
+  AppRefusal,
   VISIT_ENDS,
   type VisitCommand,
+  type VisitFile,
   type VisitRefusal,
   type VisitTarget,
   type VisitValue,
@@ -22,15 +23,17 @@ import { UUID } from "../../authority";
 import { type MachineCaller, MachineRequestError } from "../../machine-hub";
 import { MachineDroppedError, MachineOfflineError, MachinePausedError } from "../../machines";
 import type { AccountsAsking, AppAccounts } from "../accounts/service";
-import { NotTaken } from "../app-files/path";
+import { NotTaken, weighPath } from "../app-files/path";
+import { type AppFileDeps, doneBefore, oneFileIsAtMost } from "../app-files/records";
 import type { AppRef } from "../database";
 import { refusal, superseded } from "../database/answers";
-import type { AskingStep } from "../executions/ask";
+import { type AskingStep, writeOf } from "../executions/ask";
 import { actsSql, pauseReason, stateColumns, stateOf } from "../standing";
 import { requireApproved } from "../tests/reach";
 import { addUse, dayOf } from "../usage/store";
 import { approvedBrowsers, type BrowserNeed, sitesOf } from "./approved";
 import { type NoAppsWhy, switchedOffSql, whyNoApps } from "./bind";
+import { lendFile, mostFor, takeFile, type VisitMake } from "./files";
 import { createProfileRemovals, oweRemoval, profileDigest } from "./profiles";
 import {
   browsers,
@@ -46,7 +49,8 @@ import {
 
 const { machines, organizations, workspaceAppExecutions, workspaceAppExecutionWork: work, workspaceApps } = schema;
 
-export interface AppVisitsDeps {
+/** With the store of the apps' files, which what a page downloads becomes. */
+export interface AppVisitsDeps extends Pick<AppFileDeps, "blobs" | "appDatabases"> {
   db: Database;
   machines: Pick<MachineCaller, "call">;
   /** Null, or left out: this server keeps no App accounts, and types nothing of one. */
@@ -81,6 +85,18 @@ export interface AppVisits {
   do(app: AppRef, asking: VisitAsking, visit: string, command: VisitCommand): Promise<VisitValue>;
   /** Has the computer type a field of the Visit's account: sealed there, and masked in all the Visit answers from then on. */
   fillSecret(app: AppRef, asking: VisitAsking, visit: string, target: VisitTarget, field: string): Promise<void>;
+  /**
+   * Has the computer make a file, a picture of the page or what its site sends, and keeps it among the app's: as JSON, and
+   * the same one however often its Step is tried. `nth`: which one of these the Step asks for.
+   */
+  makeFile(
+    app: AppRef,
+    asking: VisitAsking,
+    visit: string,
+    asked: { make: VisitMake; path?: string; nth: number },
+  ): Promise<string>;
+  /** Puts one of the app's files in a field of the page. */
+  upload(app: AppRef, asking: VisitAsking, visit: string, target: VisitTarget, path: string): Promise<void>;
   /** Deletes a browser profile by the app's key. Its computer away, it goes once that is back. */
   deleteProfile(app: AppRef, key: string): Promise<void>;
   keep(app: AppRef, asking: VisitAsking, visit: string): Promise<void>;
@@ -130,10 +146,13 @@ export function createAppVisits({
   db,
   machines: hub,
   accounts,
+  blobs,
+  appDatabases,
   log,
   now = () => new Date(),
   againMs = AGAIN_MS,
 }: AppVisitsDeps): AppVisits {
+  const files: AppFileDeps = { db, blobs, appDatabases, now };
   const closing = new Map<string, Promise<void>>();
   const removals = createProfileRemovals({ db, machines: hub, log });
 
@@ -233,16 +252,19 @@ export function createAppVisits({
     throw refusal("unreachable", { reason: "computer" });
   }
 
+  /** Its idle time runs from here, as its computer counts it. */
+  const used = (id: string) =>
+    db
+      .update(visits)
+      .set({ usedAt: now() })
+      .where(and(eq(visits.id, id), isOpen));
+
   /** Has the computer do one, and hears what it came to. */
   async function send({ id, machineId }: VisitRow, command: VisitCommand): Promise<VisitValue> {
     const answer = await hub
       .call(machineId, { op: "visit.do", visit: id, command })
       .catch((error: unknown) => unheard(id, command.verb, error));
-    // Its idle time runs from here, as its computer counts it.
-    await db
-      .update(visits)
-      .set({ usedAt: now() })
-      .where(and(eq(visits.id, id), isOpen));
+    await used(id);
     if ("value" in answer) return answer.value;
     const { refused } = answer;
     if (refused.code === "visit_expired") {
@@ -384,6 +406,47 @@ export function createAppVisits({
       const box = await sealSecret(publicKey, value, visitSecretAad({ keyId, visit: id, hosts }));
       const host = await send(row, { verb: "fillSecret", target, hosts, keyId, box });
       if (itemId) await accounts.noteUse(app, [itemId], typeof host === "string" ? host : null);
+    },
+
+    async makeFile(app, asking, visit, { make, path, nth }) {
+      const { verb } = make;
+      const at = path === undefined ? null : weighPath(path);
+      const once = writeOf(asking.step, ["visits", verb, at], nth);
+      // The page that made it is another by now, and it isn't pressed again.
+      const before = await doneBefore(files, once);
+      if (before !== null) return before;
+      const row = await takeUp(app, asking, idOf(visit));
+      const { id, machineId } = row;
+      const most = await mostFor(files, app);
+      const made = (await send(row, { ...make, most }).catch((error: unknown) => {
+        const isTooLarge = error instanceof AppRefusal && error.failure.code === "message_too_large";
+        throw isTooLarge ? oneFileIsAtMost(most) : error;
+      })) as VisitFile;
+      const asked = { op: "visit.send" as const, visit: id, file: made.file };
+      let isAsked = false;
+      try {
+        return await takeFile(files, app, row, { made, verb, path: at, once }, async (to) => {
+          isAsked = true;
+          const { sent } = await hub.call(machineId, { ...asked, to }).catch(async (error: unknown) => {
+            // It ended with its file on the way.
+            const now = await rowOf(app, id);
+            if (now?.endedAt) throw expired(now);
+            return unheard(id, verb, error);
+          });
+          await used(id);
+          return sent;
+        });
+      } finally {
+        // Refused before any of it moved, or nothing to move: the computer lets go of it.
+        if (!isAsked) await hub.call(machineId, asked).catch(() => {});
+      }
+    },
+
+    async upload(app, asking, visit, target, path) {
+      const at = weighPath(path);
+      const row = await takeUp(app, asking, idOf(visit));
+      const { machineId } = row;
+      await lendFile(files, app, { machineId, path: at }, (file) => send(row, { verb: "upload", target, file }));
     },
 
     async deleteProfile(app, key) {

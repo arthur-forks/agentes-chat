@@ -425,7 +425,7 @@ describe("how long one lasts", () => {
     await open();
     const id = await resting();
     // The one that opened it is gone: this one knows the rows alone.
-    const other = createAppVisits({ db: app.f.db, machines: computer, now: app.now });
+    const other = createAppVisits({ db: app.f.db, blobs: app.deps.blobs, machines: computer, now: app.now });
     await other.tick();
     expect(computer.open.size).toBe(1);
     app.executions.deps.visits = other;

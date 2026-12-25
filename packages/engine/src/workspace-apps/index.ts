@@ -151,6 +151,7 @@ export {
   browserComputers,
   type NoAppsWhy,
 } from "./visits/bind";
+export { takeVisitPart } from "./visits/files";
 export { type AppProfiles, appProfilesOn, deleteAppProfiles } from "./visits/kept";
 export { type AppVisits, createAppVisits } from "./visits/service";
 export { type AppWatchers, createAppWatchers, type FollowedPage, type HeldWatch } from "./watchers";

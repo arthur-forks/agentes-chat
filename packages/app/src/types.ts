@@ -270,10 +270,18 @@ export interface Visit {
    * code never sees the value: the field can't be read from then on, and the value is `•••` in all this Visit answers.
    */
   fillSecret(target: Target, field: string): Promise<void>;
-  screenshot: NotServedYet;
-  pdf: NotServedYet;
-  upload: NotServedYet;
-  download: NotServedYet;
+  /** What the window shows now, as a PNG. A field that `fillSecret` typed in shows dots. */
+  screenshot(options?: { path?: string }): Promise<FileRef>;
+  /** The page printed, as a PDF. */
+  pdf(options?: { path?: string }): Promise<FileRef>;
+  /**
+   * What the site sends once `from` is pressed, or its address opened, is a file of the app's from then on. `path`: where
+   * it goes, in the place of what is there. Left out, a new one under `visits/` with the site's own name for it.
+   * `timeout`: until it begins to come, at most 5 minutes. It has 5 more to come.
+   */
+  download(from: Target | { url: string }, options?: { path?: string; timeout?: Duration }): Promise<FileRef>;
+  /** Puts the app's file at `path` in a field of the page that takes files, or in the one its label is for. */
+  upload(target: Target, path: string): Promise<void>;
   handTo: NotServedYet;
 }
 /** A browser on the computer that whoever approved the app chose, for a Step of a Durable function. */

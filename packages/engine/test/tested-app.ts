@@ -138,7 +138,7 @@ export async function testedApp(
   const l = await listenersApp(sandbox, everything(), {
     ...{ outside, workspace },
     blobsOf: (f) => f.artifactDeps.blobs,
-    visitsOf: (f, now) => createAppVisits({ db: f.db, machines: computer, now }),
+    visitsOf: (f, now, { blobs }) => createAppVisits({ db: f.db, blobs, machines: computer, now }),
     async approves(f, pieces) {
       made.desk = (await channel(f, { name: "desk" })).id;
       made.papers = (await folder(f, "Papers")).id;
