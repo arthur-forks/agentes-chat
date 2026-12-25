@@ -18994,6 +18994,11 @@
       "versionUnfit": "O Sürüm bunu sürdüremez. Başka bir Sürümle yeniden deneyin.",
       "needsApproval": "Sürüm {{version}} yayına girmeden önce içindeki bir şeyin onaylanması gerekiyor.",
       "notRebuilt": "Sürüm {{version}} yeniden derlenemedi, bu yüzden hiçbir şey değişmedi. Ondan yola çıkan yeni bir Sürüm isteyin.",
+      "notTester": "Uygulamanın Sürümlerini test olarak yalnızca sahibi ve uygulamayı değiştirebilenler açar.",
+      "isLive": "Sürüm {{version}} yayında. Uygulamanın kendisini açın.",
+      "testRefused": "Test bunu şu anda yapamıyor. Biraz sonra yeniden deneyin.",
+      "testNotMade": "Bu Sürüm test edilemiyor. Uygulamanın tablolarında yaptığı değişiklik başarısız oluyor. Uygulamayı yapan kişiye sorun.",
+      "testNotMadeNow": "Sunucu şu anda bir testin verilerini oluşturamıyor. Uygulamada sorun yok: daha sonra yeniden deneyin.",
       "filesLost": "Bu uygulamanın bazı dosyaları depolamada yok. Yedekleri tutan kişi geri yükleyebilir.",
       "notOwner": "Bunu yalnızca uygulamanın sahibi veya uygulamaları yöneten biri yapabilir.",
       "audienceFull": "Bir uygulama en çok {{max}} kişi ve rol belirtebilir. Bir rolde istediğiniz kadar kişi olabilir.",
@@ -29474,6 +29479,108 @@
       "opens": "Artık Sürüm {{version}} yayında ve bununla açılan da o.",
       "next": "Yeni isteği gör",
       "asked": "Ne istemişti"
+    },
+    "test": {
+      "open": "Test olarak aç",
+      "title": "Sürüm {{version}} testi",
+      "line": "Bu, test verileriyle çalışan bir Sürüm {{version}} testidir. Dış hizmetlere yapılan çağrılar gerçektir.",
+      "seeRuns": "Testlerini gör",
+      "shown": "Nasıl gösterilsin",
+      "who": "Kim bakıyor",
+      "width": "Genişlik",
+      "fits": "Sığdır",
+      "languageHint": "agentes.chat'in sayfaya verdiği sözcükleri ve tarihleri değiştirir. Uygulamanın yazdıkları olduğu gibi kalır.",
+      "state": "Durum",
+      "states": {
+        "as_is": "Olduğu gibi",
+        "paused": "Duraklatıldı",
+        "not_lent": "Hiçbir şey ödünç verilmedi",
+        "slow_reads": "Yavaş okuma",
+        "failing_reads": "Okuma başarısız",
+        "failing_writes": "Değişiklikler başarısız"
+      },
+      "stateHint": "Sayfaya bu yanıtı agentes.chat kendisi verir. Uygulamaya da test verilerine de bir şey olmaz.",
+      "anew": "Baştan başla",
+      "anewAsking": "Bu teste baştan başlansın mı?",
+      "anewLine": "Test verileri ve dosyaları silinir, içinde eşleştirilenlerin bağlantısı kesilir.",
+      "over": {
+        "ended": "Bitti",
+        "said": "Sürüm {{version}} testi bitti.",
+        "title": "Gösterecek bir şey kalmadı",
+        "line": "Bu test bitti. Test verileri artık yok ya da Sürümü yayına alındı.",
+        "open": "Yeni test aç"
+      },
+      "pairing": {
+        "only": "Burada eşleştirilen numara yalnızca bu test içindir.",
+        "left_one": "Burada eşleştirilen numara yalnızca bu test içindir. {{count}} dakika daha bağlı kalır.",
+        "left_other": "Burada eşleştirilen numara yalnızca bu test içindir. {{count}} dakika daha bağlı kalır.",
+        "ended": "Burada eşleştirilen numara yalnızca bu test içindir. Şu anda bağlı değil.",
+        "stop": "Şimdi bitir",
+        "start_one": "{{count}} dakikalığına başlat",
+        "start_other": "{{count}} dakikalığına başlat"
+      },
+      "askBuilder": "Düzeltmesini iste: {{name}}",
+      "askDraft": "{{app}} uygulamasının Sürüm {{version}} sayfası daha bir şey göstermeden hata veriyor. Hata şu:\n\n{{error}}",
+      "runs": {
+        "live": "Yayında",
+        "title": "Testler",
+        "switch": "Hangi etkinlik",
+        "ofVersion": "Sürüm {{version}} testleri",
+        "none": "Henüz test yok",
+        "noneLine": "Bir Sürümün yayına alınmadan önce denenen yanları burada görünür.",
+        "older": "Daha eski testleri göster",
+        "one": "Test",
+        "gone": "Bu uygulamada böyle bir test yok.",
+        "does": {
+          "page": "Sayfasını açtı",
+          "tool": "{{name}} çağrıldı",
+          "schedule": "{{name}} zamanlaması çalıştırıldı",
+          "webhook": "{{name}} webhook'u çağrıldı",
+          "message": "Mesaj gönderildi",
+          "listener": "{{name}} Listener'ı kullanıldı",
+          "execution": "Bir yürütme ilerletildi"
+        },
+        "failed": "Başarısız",
+        "notDelivered": "Teslim edilmedi",
+        "notDeliveredHint": "Bunun paylaşacağı, bildireceği ya da oluşturacağı şeyler. Hiç kimseye bir şey ulaşmadı.",
+        "nothingToDeliver": "Kimseye ulaşmazdı.",
+        "notDeliveredCount_one": "{{count}} teslim edilmedi",
+        "notDeliveredCount_other": "{{count}} teslim edilmedi",
+        "real": "Gerçekte ne oldu",
+        "noCalls": "Hiçbir dış hizmet çağrılmadı.",
+        "realCount_one": "{{count}} gerçek dış çağrı",
+        "realCount_other": "{{count}} gerçek dış çağrı",
+        "what": {
+          "post": "Mesaj",
+          "postIn": "{{place}} içinde mesaj",
+          "post_edit": "Düzenlenen mesaj",
+          "post_delete": "Silinen mesaj",
+          "notice": "Bildirim",
+          "notice_resolve": "Sonuçlanan bildirim",
+          "files": {
+            "make": "Yeni dosya",
+            "make_change": "Değiştirilen dosya",
+            "make_delete": "Silinen dosya"
+          },
+          "pages": {
+            "make": "Yeni wiki sayfası",
+            "make_change": "Değiştirilen wiki sayfası",
+            "make_delete": "Silinen wiki sayfası"
+          },
+          "tasks": {
+            "make": "Yeni görev",
+            "make_change": "Değiştirilen görev",
+            "make_delete": "Silinen görev"
+          }
+        },
+        "to": {
+          "audience": "Uygulamayı kullanabilen herkese",
+          "use": "“Kullanabilir” erişimi olanlara",
+          "edit": "Uygulamayı değiştirebilenlere",
+          "people": "Alıcı: {{names}}"
+        },
+        "waits": "Yanıt bekliyor"
+      }
     },
     "versions": {
       "title": "Sürümler",

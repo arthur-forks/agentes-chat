@@ -46467,6 +46467,21 @@
   "errors.workspaceApps.notRebuilt": {
     "value": "Version {{version}} couldn't be built again, so nothing changed. Ask for a new Version made from it."
   },
+  "errors.workspaceApps.notTester": {
+    "value": "Only the app's owner and whoever can change it open its Versions as tests."
+  },
+  "errors.workspaceApps.isLive": {
+    "value": "Version {{version}} is live. Open the app itself."
+  },
+  "errors.workspaceApps.testRefused": {
+    "value": "The test can't do this right now. Try again in a little while."
+  },
+  "errors.workspaceApps.testNotMade": {
+    "value": "This Version can't be tested. What it changes in the app's tables fails. Ask whoever builds it."
+  },
+  "errors.workspaceApps.testNotMadeNow": {
+    "value": "The server can't make the data of a test right now. Nothing is wrong with the app: try again later."
+  },
   "errors.workspaceApps.filesLost": {
     "value": "Some of this app's files are missing from the storage. Whoever keeps the backups can restore them."
   },
@@ -71984,6 +71999,246 @@
   },
   "workspaceApps.reach.asked": {
     "value": "What it asked for"
+  },
+  "workspaceApps.test.open": {
+    "value": "Open as a test"
+  },
+  "workspaceApps.test.title": {
+    "value": "Test of Version {{version}}"
+  },
+  "workspaceApps.test.line": {
+    "value": "This is a test of Version {{version}}, on test data. Calls to outside services are real."
+  },
+  "workspaceApps.test.seeRuns": {
+    "value": "See its test runs"
+  },
+  "workspaceApps.test.shown": {
+    "value": "How it is shown"
+  },
+  "workspaceApps.test.who": {
+    "value": "Who is looking"
+  },
+  "workspaceApps.test.width": {
+    "value": "Width"
+  },
+  "workspaceApps.test.fits": {
+    "value": "Fit"
+  },
+  "workspaceApps.test.languageHint": {
+    "value": "Changes the words and dates that agentes.chat gives the page. What the app wrote stays as it is."
+  },
+  "workspaceApps.test.state": {
+    "value": "State"
+  },
+  "workspaceApps.test.states.as_is": {
+    "value": "As it is"
+  },
+  "workspaceApps.test.states.paused": {
+    "value": "Paused"
+  },
+  "workspaceApps.test.states.not_lent": {
+    "value": "Nothing lent to it"
+  },
+  "workspaceApps.test.states.slow_reads": {
+    "value": "Slow reads"
+  },
+  "workspaceApps.test.states.failing_reads": {
+    "value": "Reads fail"
+  },
+  "workspaceApps.test.states.failing_writes": {
+    "value": "Changes fail"
+  },
+  "workspaceApps.test.stateHint": {
+    "value": "agentes.chat answers the page this way by itself. Nothing happens to the app or to the test data."
+  },
+  "workspaceApps.test.anew": {
+    "value": "Start over"
+  },
+  "workspaceApps.test.anewAsking": {
+    "value": "Start this test over?"
+  },
+  "workspaceApps.test.anewLine": {
+    "value": "Its test data and files are deleted, and whatever was paired in it is disconnected."
+  },
+  "workspaceApps.test.over.ended": {
+    "value": "Ended"
+  },
+  "workspaceApps.test.over.said": {
+    "value": "The test of Version {{version}} ended."
+  },
+  "workspaceApps.test.over.title": {
+    "value": "Nothing is left to show"
+  },
+  "workspaceApps.test.over.line": {
+    "value": "This test ended. Its test data is gone, or its Version went live."
+  },
+  "workspaceApps.test.over.open": {
+    "value": "Open a new test"
+  },
+  "workspaceApps.test.pairing.only": {
+    "value": "A number paired here is for this test only."
+  },
+  "workspaceApps.test.pairing.left": {
+    "value": {
+      "one": "A number paired here is for this test only. It stays connected for {{count}} more minute.",
+      "other": "A number paired here is for this test only. It stays connected for {{count}} more minutes."
+    }
+  },
+  "workspaceApps.test.pairing.ended": {
+    "value": "A number paired here is for this test only. It isn't connected now."
+  },
+  "workspaceApps.test.pairing.stop": {
+    "value": "End it now"
+  },
+  "workspaceApps.test.pairing.start": {
+    "value": {
+      "one": "Start it for {{count}} minute",
+      "other": "Start it for {{count}} minutes"
+    }
+  },
+  "workspaceApps.test.askBuilder": {
+    "value": "Ask {{name}} to fix it"
+  },
+  "workspaceApps.test.askDraft": {
+    "value": "The page of Version {{version}} of {{app}} fails before it shows anything. This is the error:\n\n{{error}}"
+  },
+  "workspaceApps.test.runs.live": {
+    "value": "Live"
+  },
+  "workspaceApps.test.runs.title": {
+    "value": "Test runs"
+  },
+  "workspaceApps.test.runs.switch": {
+    "value": "Which activity"
+  },
+  "workspaceApps.test.runs.ofVersion": {
+    "value": "Test runs of Version {{version}}"
+  },
+  "workspaceApps.test.runs.none": {
+    "value": "No test run yet"
+  },
+  "workspaceApps.test.runs.noneLine": {
+    "value": "What is tried of a Version before it goes live shows here."
+  },
+  "workspaceApps.test.runs.older": {
+    "value": "Show older test runs"
+  },
+  "workspaceApps.test.runs.one": {
+    "value": "Test run"
+  },
+  "workspaceApps.test.runs.gone": {
+    "value": "This app has no such test run."
+  },
+  "workspaceApps.test.runs.does.page": {
+    "value": "Opened its page"
+  },
+  "workspaceApps.test.runs.does.tool": {
+    "value": "Called {{name}}"
+  },
+  "workspaceApps.test.runs.does.schedule": {
+    "value": "Ran the schedule {{name}}"
+  },
+  "workspaceApps.test.runs.does.webhook": {
+    "value": "Called the webhook {{name}}"
+  },
+  "workspaceApps.test.runs.does.message": {
+    "value": "Sent it a message"
+  },
+  "workspaceApps.test.runs.does.listener": {
+    "value": "Used the Listener {{name}}"
+  },
+  "workspaceApps.test.runs.does.execution": {
+    "value": "Moved an execution on"
+  },
+  "workspaceApps.test.runs.failed": {
+    "value": "Failed"
+  },
+  "workspaceApps.test.runs.notDelivered": {
+    "value": "Not delivered"
+  },
+  "workspaceApps.test.runs.notDeliveredHint": {
+    "value": "What this would have posted, told people or made. Nobody got any of it."
+  },
+  "workspaceApps.test.runs.nothingToDeliver": {
+    "value": "It would have reached nobody."
+  },
+  "workspaceApps.test.runs.notDeliveredCount": {
+    "value": {
+      "one": "{{count}} not delivered",
+      "other": "{{count}} not delivered"
+    }
+  },
+  "workspaceApps.test.runs.real": {
+    "value": "What really happened"
+  },
+  "workspaceApps.test.runs.noCalls": {
+    "value": "It called no outside service."
+  },
+  "workspaceApps.test.runs.realCount": {
+    "value": {
+      "one": "{{count}} real outside call",
+      "other": "{{count}} real outside calls"
+    }
+  },
+  "workspaceApps.test.runs.what.post": {
+    "value": "Message"
+  },
+  "workspaceApps.test.runs.what.postIn": {
+    "value": "Message in {{place}}"
+  },
+  "workspaceApps.test.runs.what.post_edit": {
+    "value": "Edited message"
+  },
+  "workspaceApps.test.runs.what.post_delete": {
+    "value": "Deleted message"
+  },
+  "workspaceApps.test.runs.what.notice": {
+    "value": "Notification"
+  },
+  "workspaceApps.test.runs.what.notice_resolve": {
+    "value": "Settled notification"
+  },
+  "workspaceApps.test.runs.what.files.make": {
+    "value": "New file"
+  },
+  "workspaceApps.test.runs.what.files.make_change": {
+    "value": "Changed file"
+  },
+  "workspaceApps.test.runs.what.files.make_delete": {
+    "value": "Deleted file"
+  },
+  "workspaceApps.test.runs.what.pages.make": {
+    "value": "New wiki page"
+  },
+  "workspaceApps.test.runs.what.pages.make_change": {
+    "value": "Changed wiki page"
+  },
+  "workspaceApps.test.runs.what.pages.make_delete": {
+    "value": "Deleted wiki page"
+  },
+  "workspaceApps.test.runs.what.tasks.make": {
+    "value": "New task"
+  },
+  "workspaceApps.test.runs.what.tasks.make_change": {
+    "value": "Changed task"
+  },
+  "workspaceApps.test.runs.what.tasks.make_delete": {
+    "value": "Deleted task"
+  },
+  "workspaceApps.test.runs.to.audience": {
+    "value": "To everyone who can use the app"
+  },
+  "workspaceApps.test.runs.to.use": {
+    "value": "To those who can use the app"
+  },
+  "workspaceApps.test.runs.to.edit": {
+    "value": "To those who can change the app"
+  },
+  "workspaceApps.test.runs.to.people": {
+    "value": "To {{names}}"
+  },
+  "workspaceApps.test.runs.waits": {
+    "value": "Waits for them"
   },
   "workspaceApps.versions.title": {
     "value": "Versions"

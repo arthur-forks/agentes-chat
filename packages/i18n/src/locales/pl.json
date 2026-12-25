@@ -20364,6 +20364,11 @@
       "versionUnfit": "Ta Wersja nie może tego kontynuować. Spróbuj ponownie z inną.",
       "needsApproval": "Coś w Wersji {{version}} trzeba zatwierdzić, zanim będzie można ją aktywować.",
       "notRebuilt": "Nie udało się ponownie zbudować Wersji {{version}}, więc nic się nie zmieniło. Poproś o nową Wersję opartą na niej.",
+      "notTester": "Wersje aplikacji mogą otwierać jako test tylko jej właściciel i osoby, które mogą ją zmieniać.",
+      "isLive": "Wersja {{version}} jest aktywna. Otwórz samą aplikację.",
+      "testRefused": "Test nie może teraz tego zrobić. Spróbuj ponownie za chwilę.",
+      "testNotMade": "Tej Wersji nie da się przetestować. Zmiany, które wprowadza w tabelach aplikacji, kończą się błędem. Zapytaj osobę, która ją buduje.",
+      "testNotMadeNow": "Serwer nie może teraz utworzyć danych testu. Z aplikacją wszystko w porządku: spróbuj ponownie później.",
       "filesLost": "Brakuje części plików tej aplikacji w magazynie. Może je przywrócić osoba, która zajmuje się kopiami zapasowymi.",
       "notOwner": "Może to zrobić tylko właściciel aplikacji lub osoba, która zarządza aplikacjami.",
       "audienceFull": "Aplikacja może wskazać najwyżej {{max}} osób i ról. Rola może obejmować dowolną liczbę osób.",
@@ -31368,6 +31373,116 @@
       "opens": "Teraz aktywna jest Wersja {{version}} i to ją otwiera ta prośba.",
       "next": "Zobacz nową prośbę",
       "asked": "O co prosiła"
+    },
+    "test": {
+      "open": "Otwórz jako test",
+      "title": "Test Wersji {{version}}",
+      "line": "To jest test Wersji {{version}} na danych testowych. Wywołania usług zewnętrznych są prawdziwe.",
+      "seeRuns": "Zobacz jej testy",
+      "shown": "Sposób wyświetlania",
+      "who": "Kto patrzy",
+      "width": "Szerokość",
+      "fits": "Dopasowana",
+      "languageHint": "Zmienia słowa i daty, które agentes.chat przekazuje stronie. To, co napisała aplikacja, zostaje bez zmian.",
+      "state": "Stan",
+      "states": {
+        "as_is": "Bez zmian",
+        "paused": "Wstrzymana",
+        "not_lent": "Nic nie użyczono",
+        "slow_reads": "Wolne odczyty",
+        "failing_reads": "Błędy odczytu",
+        "failing_writes": "Błędy zmian"
+      },
+      "stateHint": "agentes.chat sam odpowiada stronie w ten sposób. Z aplikacją i danymi testowymi nic się nie dzieje.",
+      "anew": "Zacznij od nowa",
+      "anewAsking": "Zacząć ten test od nowa?",
+      "anewLine": "Dane testowe i pliki zostaną usunięte, a to, co w nim sparowano, zostanie rozłączone.",
+      "over": {
+        "ended": "Zakończony",
+        "said": "Test Wersji {{version}} się zakończył.",
+        "title": "Nie ma już nic do pokazania",
+        "line": "Ten test się zakończył. Jego danych testowych już nie ma albo jego Wersja została aktywowana.",
+        "open": "Otwórz nowy test"
+      },
+      "pairing": {
+        "only": "Numer sparowany tutaj służy tylko do tego testu.",
+        "left_one": "Numer sparowany tutaj służy tylko do tego testu. Pozostanie połączony jeszcze przez {{count}} minutę.",
+        "left_few": "Numer sparowany tutaj służy tylko do tego testu. Pozostanie połączony jeszcze przez {{count}} minuty.",
+        "left_many": "Numer sparowany tutaj służy tylko do tego testu. Pozostanie połączony jeszcze przez {{count}} minut.",
+        "left_other": "Numer sparowany tutaj służy tylko do tego testu. Pozostanie połączony jeszcze przez {{count}} minuty.",
+        "ended": "Numer sparowany tutaj służy tylko do tego testu. Teraz nie jest połączony.",
+        "stop": "Zakończ teraz",
+        "start_one": "Uruchom na {{count}} minutę",
+        "start_few": "Uruchom na {{count}} minuty",
+        "start_many": "Uruchom na {{count}} minut",
+        "start_other": "Uruchom na {{count}} minuty"
+      },
+      "askBuilder": "Poproś o naprawę: {{name}}",
+      "askDraft": "Strona Wersji {{version}} aplikacji {{app}} przestaje działać, zanim cokolwiek pokaże. Oto błąd:\n\n{{error}}",
+      "runs": {
+        "live": "Na żywo",
+        "title": "Testy",
+        "switch": "Która aktywność",
+        "ofVersion": "Testy Wersji {{version}}",
+        "none": "Nie ma jeszcze testów",
+        "noneLine": "Tutaj widać, co wypróbowano w Wersji przed jej aktywowaniem.",
+        "older": "Pokaż starsze testy",
+        "one": "Test",
+        "gone": "Ta aplikacja nie ma takiego testu.",
+        "does": {
+          "page": "Otwarcie strony",
+          "tool": "Wywołanie {{name}}",
+          "schedule": "Uruchomienie harmonogramu {{name}}",
+          "webhook": "Wywołanie webhooka {{name}}",
+          "message": "Wysłanie wiadomości",
+          "listener": "Użycie Listenera {{name}}",
+          "execution": "Kontynuacja wykonania"
+        },
+        "failed": "Błąd",
+        "notDelivered": "Niedostarczone",
+        "notDeliveredHint": "To, co zostałoby opublikowane, przekazane lub utworzone. Nikt niczego nie dostał.",
+        "nothingToDeliver": "Nie dotarłoby to do nikogo.",
+        "notDeliveredCount_one": "{{count}} niedostarczone",
+        "notDeliveredCount_few": "{{count}} niedostarczone",
+        "notDeliveredCount_many": "{{count}} niedostarczonych",
+        "notDeliveredCount_other": "{{count}} niedostarczonych",
+        "real": "Co naprawdę się stało",
+        "noCalls": "Nie wywołano żadnej usługi zewnętrznej.",
+        "realCount_one": "{{count}} prawdziwe wywołanie na zewnątrz",
+        "realCount_few": "{{count}} prawdziwe wywołania na zewnątrz",
+        "realCount_many": "{{count}} prawdziwych wywołań na zewnątrz",
+        "realCount_other": "{{count}} prawdziwego wywołania na zewnątrz",
+        "what": {
+          "post": "Wiadomość",
+          "postIn": "Wiadomość w {{place}}",
+          "post_edit": "Edytowana wiadomość",
+          "post_delete": "Usunięta wiadomość",
+          "notice": "Powiadomienie",
+          "notice_resolve": "Załatwione powiadomienie",
+          "files": {
+            "make": "Nowy plik",
+            "make_change": "Zmieniony plik",
+            "make_delete": "Usunięty plik"
+          },
+          "pages": {
+            "make": "Nowa strona wiki",
+            "make_change": "Zmieniona strona wiki",
+            "make_delete": "Usunięta strona wiki"
+          },
+          "tasks": {
+            "make": "Nowe zadanie",
+            "make_change": "Zmienione zadanie",
+            "make_delete": "Usunięte zadanie"
+          }
+        },
+        "to": {
+          "audience": "Do wszystkich, którzy mogą używać aplikacji",
+          "use": "Do osób z dostępem „Może używać”",
+          "edit": "Do osób, które mogą zmieniać aplikację",
+          "people": "Do: {{names}}"
+        },
+        "waits": "Czeka na odpowiedź"
+      }
     },
     "versions": {
       "title": "Wersje",

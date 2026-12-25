@@ -18373,6 +18373,11 @@
       "versionUnfit": "그 버전으로는 이어갈 수 없어요. 다른 버전으로 다시 시도하세요.",
       "needsApproval": "버전 {{version}}에는 실행 전에 승인이 필요한 것이 있습니다.",
       "notRebuilt": "버전 {{version}}을(를) 다시 빌드하지 못해 아무것도 바뀌지 않았습니다. 이 버전을 바탕으로 만든 새 버전을 요청하세요.",
+      "notTester": "앱 소유자와 앱을 변경할 수 있는 사람만 앱의 버전을 테스트로 열 수 있어요.",
+      "isLive": "버전 {{version}}은(는) 실행 중이에요. 앱을 직접 여세요.",
+      "testRefused": "지금은 테스트에서 이 작업을 할 수 없어요. 잠시 후 다시 시도하세요.",
+      "testNotMade": "이 버전은 테스트할 수 없어요. 앱의 표를 바꾸는 작업이 실패해요. 앱을 만드는 사람에게 물어보세요.",
+      "testNotMadeNow": "지금은 서버가 테스트 데이터를 만들 수 없어요. 앱에는 문제가 없으니 나중에 다시 시도하세요.",
       "filesLost": "저장소에 이 앱의 일부 파일이 없습니다. 백업을 관리하는 사람이 복원할 수 있습니다.",
       "notOwner": "앱 소유자나 앱을 관리하는 사람만 할 수 있습니다.",
       "audienceFull": "앱 하나에는 사람과 역할을 합쳐 최대 {{max}}개까지 지정할 수 있습니다. 역할에는 원하는 만큼 사람을 둘 수 있습니다.",
@@ -28642,6 +28647,104 @@
       "opens": "지금은 버전 {{version}}이(가) 실행 중이고, 이 요청으로 열리는 것도 그 버전이에요.",
       "next": "새 요청 보기",
       "asked": "요청한 내용"
+    },
+    "test": {
+      "open": "테스트로 열기",
+      "title": "버전 {{version}} 테스트",
+      "line": "테스트 데이터를 쓰는 버전 {{version}} 테스트예요. 외부 서비스 호출은 실제로 이루어져요.",
+      "seeRuns": "테스트 기록 보기",
+      "shown": "표시 방식",
+      "who": "보는 사람",
+      "width": "너비",
+      "fits": "맞춤",
+      "languageHint": "agentes.chat이 페이지에 주는 단어와 날짜가 바뀌어요. 앱이 쓴 내용은 그대로예요.",
+      "state": "상태",
+      "states": {
+        "as_is": "있는 그대로",
+        "paused": "일시중지됨",
+        "not_lent": "빌려준 것 없음",
+        "slow_reads": "느린 읽기",
+        "failing_reads": "읽기 실패",
+        "failing_writes": "변경 실패"
+      },
+      "stateHint": "agentes.chat이 직접 페이지에 이렇게 응답해요. 앱과 테스트 데이터에는 아무 일도 일어나지 않아요.",
+      "anew": "처음부터 다시",
+      "anewAsking": "이 테스트를 처음부터 다시 할까요?",
+      "anewLine": "테스트 데이터와 파일이 삭제되고, 테스트에서 연결한 기기는 연결이 끊겨요.",
+      "over": {
+        "ended": "종료됨",
+        "said": "버전 {{version}} 테스트가 끝났어요.",
+        "title": "더 보여 줄 것이 없어요",
+        "line": "이 테스트는 끝났어요. 테스트 데이터가 사라졌거나 버전이 실행되기 시작했어요.",
+        "open": "새 테스트 열기"
+      },
+      "pairing": {
+        "only": "여기서 연결한 번호는 이 테스트에서만 쓰여요.",
+        "left_other": "여기서 연결한 번호는 이 테스트에서만 쓰여요. 앞으로 {{count}}분 동안 연결돼 있어요.",
+        "ended": "여기서 연결한 번호는 이 테스트에서만 쓰여요. 지금은 연결돼 있지 않아요.",
+        "stop": "지금 끝내기",
+        "start_other": "{{count}}분 동안 시작"
+      },
+      "askBuilder": "{{name}}에게 수정 요청",
+      "askDraft": "{{app}} 버전 {{version}}의 페이지가 아무것도 보여 주기 전에 실패해요. 오류는 다음과 같아요.\n\n{{error}}",
+      "runs": {
+        "live": "실행 중",
+        "title": "테스트",
+        "switch": "표시할 활동",
+        "ofVersion": "버전 {{version}} 테스트",
+        "none": "아직 테스트가 없어요",
+        "noneLine": "버전을 실행하기 전에 시험해 본 내용이 여기에 표시돼요.",
+        "older": "이전 테스트 보기",
+        "one": "테스트",
+        "gone": "이 앱에는 그 테스트가 없어요.",
+        "does": {
+          "page": "페이지를 열었어요",
+          "tool": "{{name}} 호출",
+          "schedule": "스케줄 {{name}} 실행",
+          "webhook": "웹훅 {{name}} 호출",
+          "message": "메시지를 보냈어요",
+          "listener": "Listener {{name}} 사용",
+          "execution": "실행을 이어서 진행했어요"
+        },
+        "failed": "실패",
+        "notDelivered": "전달되지 않음",
+        "notDeliveredHint": "원래라면 게시하거나 알리거나 만들었을 내용이에요. 아무도 받지 않았어요.",
+        "nothingToDeliver": "아무에게도 전달되지 않았을 거예요.",
+        "notDeliveredCount_other": "{{count}}건 전달되지 않음",
+        "real": "실제로 일어난 일",
+        "noCalls": "외부 서비스를 호출하지 않았어요.",
+        "realCount_other": "실제 외부 호출 {{count}}건",
+        "what": {
+          "post": "메시지",
+          "postIn": "{{place}}의 메시지",
+          "post_edit": "수정된 메시지",
+          "post_delete": "삭제된 메시지",
+          "notice": "알림",
+          "notice_resolve": "처리된 알림",
+          "files": {
+            "make": "새 파일",
+            "make_change": "변경된 파일",
+            "make_delete": "삭제된 파일"
+          },
+          "pages": {
+            "make": "새 위키 페이지",
+            "make_change": "변경된 위키 페이지",
+            "make_delete": "삭제된 위키 페이지"
+          },
+          "tasks": {
+            "make": "새 작업",
+            "make_change": "변경된 작업",
+            "make_delete": "삭제된 작업"
+          }
+        },
+        "to": {
+          "audience": "앱을 쓸 수 있는 모든 사람에게",
+          "use": "‘사용 가능’인 사람에게",
+          "edit": "앱을 변경할 수 있는 사람에게",
+          "people": "{{names}}에게"
+        },
+        "waits": "응답을 기다려요"
+      }
     },
     "versions": {
       "title": "버전",

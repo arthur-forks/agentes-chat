@@ -18434,6 +18434,11 @@
       "versionUnfit": "Versi itu tidak bisa melanjutkannya. Coba lagi dengan Versi lain.",
       "needsApproval": "Ada sesuatu di Versi {{version}} yang harus disetujui sebelum bisa aktif.",
       "notRebuilt": "Versi {{version}} tidak bisa dibangun ulang, jadi tidak ada yang berubah. Minta Versi baru yang dibuat dari Versi ini.",
+      "notTester": "Hanya pemilik aplikasi dan orang yang bisa mengubahnya yang membuka Versinya sebagai uji coba.",
+      "isLive": "Versi {{version}} sudah aktif. Buka aplikasinya langsung.",
+      "testRefused": "Uji coba tidak bisa melakukan ini sekarang. Coba lagi sebentar lagi.",
+      "testNotMade": "Versi ini tidak bisa diuji. Perubahannya pada tabel aplikasi gagal. Tanyakan kepada pembuatnya.",
+      "testNotMadeNow": "Server tidak bisa membuat data uji coba sekarang. Aplikasinya tidak bermasalah: coba lagi nanti.",
       "filesLost": "Sebagian berkas aplikasi ini hilang dari penyimpanan. Orang yang menyimpan cadangannya bisa memulihkannya.",
       "notOwner": "Hanya pemilik aplikasi atau orang yang mengelola aplikasi yang bisa melakukan ini.",
       "audienceFull": "Satu aplikasi bisa menyebut paling banyak {{max}} orang dan peran. Satu peran bisa berisi orang sebanyak yang kamu mau.",
@@ -28752,6 +28757,104 @@
       "opens": "Versi {{version}} sekarang sudah aktif, dan itulah yang dibuka oleh ini.",
       "next": "Lihat permintaan baru",
       "asked": "Yang diminta"
+    },
+    "test": {
+      "open": "Buka sebagai uji coba",
+      "title": "Uji coba Versi {{version}}",
+      "line": "Ini uji coba Versi {{version}}, dengan data uji coba. Panggilan ke layanan luar adalah sungguhan.",
+      "seeRuns": "Lihat uji cobanya",
+      "shown": "Tampilannya",
+      "who": "Siapa yang melihat",
+      "width": "Lebar",
+      "fits": "Pas",
+      "languageHint": "Mengubah kata dan tanggal yang diberikan agentes.chat kepada halaman. Yang ditulis aplikasi tetap sama.",
+      "state": "Keadaan",
+      "states": {
+        "as_is": "Apa adanya",
+        "paused": "Dijeda",
+        "not_lent": "Tidak dipinjami apa pun",
+        "slow_reads": "Pembacaan lambat",
+        "failing_reads": "Pembacaan gagal",
+        "failing_writes": "Perubahan gagal"
+      },
+      "stateHint": "agentes.chat sendiri yang menjawab halaman seperti ini. Tidak ada yang terjadi pada aplikasi atau data uji coba.",
+      "anew": "Mulai dari awal",
+      "anewAsking": "Mulai uji coba ini dari awal?",
+      "anewLine": "Data uji coba dan filenya dihapus, dan yang ditautkan di dalamnya diputuskan.",
+      "over": {
+        "ended": "Berakhir",
+        "said": "Uji coba Versi {{version}} berakhir.",
+        "title": "Tidak ada lagi yang bisa ditampilkan",
+        "line": "Uji coba ini berakhir. Data uji cobanya sudah tidak ada, atau Versinya sudah aktif.",
+        "open": "Buka uji coba baru"
+      },
+      "pairing": {
+        "only": "Nomor yang ditautkan di sini hanya untuk uji coba ini.",
+        "left_other": "Nomor yang ditautkan di sini hanya untuk uji coba ini. Nomor itu tetap terhubung {{count}} menit lagi.",
+        "ended": "Nomor yang ditautkan di sini hanya untuk uji coba ini. Sekarang nomor itu tidak terhubung.",
+        "stop": "Akhiri sekarang",
+        "start_other": "Mulai selama {{count}} menit"
+      },
+      "askBuilder": "Minta {{name}} memperbaikinya",
+      "askDraft": "Halaman Versi {{version}} dari {{app}} gagal sebelum menampilkan apa pun. Ini kesalahannya:\n\n{{error}}",
+      "runs": {
+        "live": "Aktif",
+        "title": "Uji coba",
+        "switch": "Aktivitas yang mana",
+        "ofVersion": "Uji coba Versi {{version}}",
+        "none": "Belum ada uji coba",
+        "noneLine": "Yang dicoba dari sebuah Versi sebelum diaktifkan muncul di sini.",
+        "older": "Tampilkan uji coba yang lebih lama",
+        "one": "Uji coba",
+        "gone": "Aplikasi ini tidak punya uji coba itu.",
+        "does": {
+          "page": "Membuka halamannya",
+          "tool": "Memanggil {{name}}",
+          "schedule": "Menjalankan jadwal {{name}}",
+          "webhook": "Memanggil webhook {{name}}",
+          "message": "Mengiriminya pesan",
+          "listener": "Memakai Listener {{name}}",
+          "execution": "Melanjutkan sebuah eksekusi"
+        },
+        "failed": "Gagal",
+        "notDelivered": "Tidak dikirim",
+        "notDeliveredHint": "Yang seharusnya diposting, diberitahukan, atau dibuat. Tidak ada yang menerimanya.",
+        "nothingToDeliver": "Ini tidak akan sampai ke siapa pun.",
+        "notDeliveredCount_other": "{{count}} tidak dikirim",
+        "real": "Yang benar-benar terjadi",
+        "noCalls": "Tidak ada layanan luar yang dipanggil.",
+        "realCount_other": "{{count}} panggilan ke luar sungguhan",
+        "what": {
+          "post": "Pesan",
+          "postIn": "Pesan di {{place}}",
+          "post_edit": "Pesan yang diedit",
+          "post_delete": "Pesan yang dihapus",
+          "notice": "Notifikasi",
+          "notice_resolve": "Notifikasi yang diselesaikan",
+          "files": {
+            "make": "File baru",
+            "make_change": "File yang diubah",
+            "make_delete": "File yang dihapus"
+          },
+          "pages": {
+            "make": "Halaman wiki baru",
+            "make_change": "Halaman wiki yang diubah",
+            "make_delete": "Halaman wiki yang dihapus"
+          },
+          "tasks": {
+            "make": "Tugas baru",
+            "make_change": "Tugas yang diubah",
+            "make_delete": "Tugas yang dihapus"
+          }
+        },
+        "to": {
+          "audience": "Untuk semua yang bisa memakai aplikasi",
+          "use": "Untuk yang punya akses “Bisa memakai”",
+          "edit": "Untuk yang bisa mengubah aplikasi",
+          "people": "Untuk {{names}}"
+        },
+        "waits": "Menunggu mereka"
+      }
     },
     "versions": {
       "title": "Versi",

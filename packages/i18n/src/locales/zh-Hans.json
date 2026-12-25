@@ -18446,6 +18446,11 @@
       "versionUnfit": "该版本无法继续执行。请用其他版本重试。",
       "needsApproval": "版本 {{version}} 中有内容需要先获得批准才能上线。",
       "notRebuilt": "无法重新构建版本 {{version}}，因此没有任何改动。请要求一个以它为基础的新版本。",
+      "notTester": "只有应用的所有者和可以修改它的人能把它的版本作为测试打开。",
+      "isLive": "版本 {{version}} 已上线。请直接打开应用。",
+      "testRefused": "测试现在无法执行此操作。请稍后再试。",
+      "testNotMade": "无法测试这个版本。它对应用表格的改动会失败。请询问构建它的人。",
+      "testNotMadeNow": "服务器现在无法创建测试数据。应用本身没有问题，请稍后再试。",
       "filesLost": "存储中缺少此应用的部分文件。管理备份的人可以恢复它们。",
       "notOwner": "只有应用的所有者或管理应用的人可以这样做。",
       "audienceFull": "一个应用最多可指定 {{max}} 个人和角色。一个角色可以包含任意多的人。",
@@ -28833,6 +28838,104 @@
       "opens": "现在上线的是版本 {{version}}，这里开放的就是它。",
       "next": "查看新请求",
       "asked": "它请求的内容"
+    },
+    "test": {
+      "open": "作为测试打开",
+      "title": "版本 {{version}} 的测试",
+      "line": "这是版本 {{version}} 的测试，使用测试数据。对外部服务的调用是真实的。",
+      "seeRuns": "查看测试记录",
+      "shown": "显示方式",
+      "who": "谁在查看",
+      "width": "宽度",
+      "fits": "自适应",
+      "languageHint": "改变 agentes.chat 提供给页面的文字和日期。应用自己写的内容保持不变。",
+      "state": "状态",
+      "states": {
+        "as_is": "保持原样",
+        "paused": "已暂停",
+        "not_lent": "未借给它任何内容",
+        "slow_reads": "读取缓慢",
+        "failing_reads": "读取失败",
+        "failing_writes": "修改失败"
+      },
+      "stateHint": "由 agentes.chat 自行这样回应页面。应用和测试数据都不会受影响。",
+      "anew": "重新开始",
+      "anewAsking": "要重新开始这个测试吗？",
+      "anewLine": "它的测试数据和文件会被删除，其中配对的内容会断开连接。",
+      "over": {
+        "ended": "已结束",
+        "said": "版本 {{version}} 的测试已结束。",
+        "title": "没有可显示的内容了",
+        "line": "这个测试已结束。它的测试数据已不存在，或者它的版本已上线。",
+        "open": "打开新测试"
+      },
+      "pairing": {
+        "only": "在这里配对的号码仅用于这个测试。",
+        "left_other": "在这里配对的号码仅用于这个测试。它还会保持连接 {{count}} 分钟。",
+        "ended": "在这里配对的号码仅用于这个测试。它现在没有连接。",
+        "stop": "立即结束",
+        "start_other": "启动 {{count}} 分钟"
+      },
+      "askBuilder": "请 {{name}} 修复",
+      "askDraft": "{{app}} 的版本 {{version}} 的页面在显示任何内容之前就失败了。错误如下：\n\n{{error}}",
+      "runs": {
+        "live": "线上",
+        "title": "测试",
+        "switch": "查看哪种活动",
+        "ofVersion": "版本 {{version}} 的测试",
+        "none": "还没有测试",
+        "noneLine": "版本上线前试过的内容会显示在这里。",
+        "older": "显示更早的测试",
+        "one": "测试",
+        "gone": "此应用没有这个测试。",
+        "does": {
+          "page": "打开了它的页面",
+          "tool": "调用了 {{name}}",
+          "schedule": "运行了定时计划 {{name}}",
+          "webhook": "调用了 Webhook {{name}}",
+          "message": "给它发送了消息",
+          "listener": "使用了 Listener {{name}}",
+          "execution": "推进了一次执行"
+        },
+        "failed": "失败",
+        "notDelivered": "未送达",
+        "notDeliveredHint": "本来会发布、通知或创建的内容。没有任何人收到。",
+        "nothingToDeliver": "本来就不会送达任何人。",
+        "notDeliveredCount_other": "{{count}} 项未送达",
+        "real": "实际发生的事",
+        "noCalls": "没有调用外部服务。",
+        "realCount_other": "{{count}} 次真实的外部调用",
+        "what": {
+          "post": "消息",
+          "postIn": "{{place}} 中的消息",
+          "post_edit": "编辑过的消息",
+          "post_delete": "已删除的消息",
+          "notice": "通知",
+          "notice_resolve": "已处理的通知",
+          "files": {
+            "make": "新文件",
+            "make_change": "修改过的文件",
+            "make_delete": "已删除的文件"
+          },
+          "pages": {
+            "make": "新的 Wiki 页面",
+            "make_change": "修改过的 Wiki 页面",
+            "make_delete": "已删除的 Wiki 页面"
+          },
+          "tasks": {
+            "make": "新任务",
+            "make_change": "修改过的任务",
+            "make_delete": "已删除的任务"
+          }
+        },
+        "to": {
+          "audience": "发给所有可以使用此应用的人",
+          "use": "发给权限为“可以使用”的人",
+          "edit": "发给可以修改此应用的人",
+          "people": "发给 {{names}}"
+        },
+        "waits": "等待他们处理"
+      }
     },
     "versions": {
       "title": "版本",

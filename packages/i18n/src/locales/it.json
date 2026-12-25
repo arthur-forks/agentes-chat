@@ -19720,6 +19720,11 @@
       "versionUnfit": "Quella Versione non può continuarla. Riprova con un'altra.",
       "needsApproval": "Qualcosa nella Versione {{version}} va approvato prima di attivarla.",
       "notRebuilt": "Non è stato possibile ricompilare la Versione {{version}}, quindi non è cambiato nulla. Chiedi una nuova Versione fatta a partire da questa.",
+      "notTester": "Solo la persona a cui appartiene l'app e chi può modificarla aprono le sue Versioni come prova.",
+      "isLive": "La Versione {{version}} è attiva. Apri l'app stessa.",
+      "testRefused": "La prova non può farlo in questo momento. Riprova tra poco.",
+      "testNotMade": "Questa Versione non si può provare. Quello che cambia nelle tabelle dell'app non riesce. Chiedi a chi la costruisce.",
+      "testNotMadeNow": "Il server non può creare i dati di una prova in questo momento. L'app non ha nessun problema: riprova più tardi.",
       "filesLost": "Mancano alcuni file di questa app nell'archiviazione. Chi gestisce i backup può ripristinarli.",
       "notOwner": "Può farlo solo la persona a cui appartiene l'app o chi gestisce le app.",
       "audienceFull": "Un'app può indicare al massimo {{max}} persone e ruoli. Un ruolo può avere quante persone vuoi.",
@@ -30526,6 +30531,112 @@
       "opens": "La Versione {{version}} ora è attiva, ed è quella che viene aperta da qui.",
       "next": "Vedi la nuova richiesta",
       "asked": "Che cosa ha chiesto"
+    },
+    "test": {
+      "open": "Apri come prova",
+      "title": "Prova della Versione {{version}}",
+      "line": "Questa è una prova della Versione {{version}}, con dati di prova. Le chiamate ai servizi esterni sono reali.",
+      "seeRuns": "Vedi le sue prove",
+      "shown": "Come viene mostrata",
+      "who": "Chi guarda",
+      "width": "Larghezza",
+      "fits": "Adattata",
+      "languageHint": "Cambia le parole e le date che agentes.chat dà alla pagina. Quello che ha scritto l'app resta com'è.",
+      "state": "Stato",
+      "states": {
+        "as_is": "Così com'è",
+        "paused": "In pausa",
+        "not_lent": "Niente in prestito",
+        "slow_reads": "Letture lente",
+        "failing_reads": "Le letture non riescono",
+        "failing_writes": "Le modifiche non riescono"
+      },
+      "stateHint": "agentes.chat risponde così alla pagina da sé. Non succede niente all'app né ai dati di prova.",
+      "anew": "Ricomincia",
+      "anewAsking": "Ricominciare questa prova?",
+      "anewLine": "I suoi dati di prova e i suoi file vengono eliminati, e quello che vi è stato associato viene scollegato.",
+      "over": {
+        "ended": "Finita",
+        "said": "La prova della Versione {{version}} è finita.",
+        "title": "Non c'è più niente da mostrare",
+        "line": "Questa prova è finita. I suoi dati di prova non ci sono più, oppure la sua Versione è stata attivata.",
+        "open": "Apri una nuova prova"
+      },
+      "pairing": {
+        "only": "Un numero associato qui vale solo per questa prova.",
+        "left_one": "Un numero associato qui vale solo per questa prova. Resta collegato ancora per {{count}} minuto.",
+        "left_many": "Un numero associato qui vale solo per questa prova. Resta collegato ancora per {{count}} di minuti.",
+        "left_other": "Un numero associato qui vale solo per questa prova. Resta collegato ancora per {{count}} minuti.",
+        "ended": "Un numero associato qui vale solo per questa prova. Ora non è collegato.",
+        "stop": "Termina ora",
+        "start_one": "Avvia per {{count}} minuto",
+        "start_many": "Avvia per {{count}} di minuti",
+        "start_other": "Avvia per {{count}} minuti"
+      },
+      "askBuilder": "Chiedi a {{name}} di correggerlo",
+      "askDraft": "La pagina della Versione {{version}} di {{app}} si blocca prima di mostrare qualcosa. Questo è l'errore:\n\n{{error}}",
+      "runs": {
+        "live": "In uso",
+        "title": "Prove",
+        "switch": "Quale attività",
+        "ofVersion": "Prove della Versione {{version}}",
+        "none": "Ancora nessuna prova",
+        "noneLine": "Quello che si prova di una Versione prima di attivarla appare qui.",
+        "older": "Mostra prove meno recenti",
+        "one": "Prova",
+        "gone": "Questa app non ha questa prova.",
+        "does": {
+          "page": "Ha aperto la sua pagina",
+          "tool": "Ha chiamato {{name}}",
+          "schedule": "Ha eseguito la pianificazione {{name}}",
+          "webhook": "Ha chiamato il webhook {{name}}",
+          "message": "Le ha inviato un messaggio",
+          "listener": "Ha usato il Listener {{name}}",
+          "execution": "Ha fatto avanzare un'esecuzione"
+        },
+        "failed": "Non riuscita",
+        "notDelivered": "Non consegnato",
+        "notDeliveredHint": "Quello che avrebbe pubblicato, notificato o creato. Nessuno ha ricevuto niente.",
+        "nothingToDeliver": "Non sarebbe arrivato a nessuno.",
+        "notDeliveredCount_one": "{{count}} non consegnato",
+        "notDeliveredCount_many": "{{count}} di non consegnati",
+        "notDeliveredCount_other": "{{count}} non consegnati",
+        "real": "Che cosa è successo davvero",
+        "noCalls": "Non ha chiamato nessun servizio esterno.",
+        "realCount_one": "{{count}} chiamata esterna reale",
+        "realCount_many": "{{count}} di chiamate esterne reali",
+        "realCount_other": "{{count}} chiamate esterne reali",
+        "what": {
+          "post": "Messaggio",
+          "postIn": "Messaggio in {{place}}",
+          "post_edit": "Messaggio modificato",
+          "post_delete": "Messaggio eliminato",
+          "notice": "Notifica",
+          "notice_resolve": "Notifica risolta",
+          "files": {
+            "make": "Nuovo file",
+            "make_change": "File modificato",
+            "make_delete": "File eliminato"
+          },
+          "pages": {
+            "make": "Nuova pagina del wiki",
+            "make_change": "Pagina del wiki modificata",
+            "make_delete": "Pagina del wiki eliminata"
+          },
+          "tasks": {
+            "make": "Nuova attività",
+            "make_change": "Attività modificata",
+            "make_delete": "Attività eliminata"
+          }
+        },
+        "to": {
+          "audience": "A tutti quelli che possono usare l'app",
+          "use": "A chi ha «Può usare»",
+          "edit": "A chi può modificare l'app",
+          "people": "A {{names}}"
+        },
+        "waits": "Aspetta loro"
+      }
     },
     "versions": {
       "title": "Versioni",

@@ -1368,7 +1368,9 @@
       "agentEmail.folder.spam",
       "agentEmail.date",
       "workspaceApps.reach.groups.tool",
-      "workspaceApps.versions.kind.agent"
+      "workspaceApps.versions.kind.agent",
+      "workspaceApps.test.runs.what.post",
+      "workspaceApps.test.runs.what.notice"
     ],
     "de": [
       "settings.workspaceApps.sandbox",
@@ -1967,7 +1969,8 @@
       "workspaceApps.versions.kind.wiki",
       "workspaceApps.posts.badge",
       "agentEmail.folder.spam",
-      "workspaceApps.versions.kind.agent"
+      "workspaceApps.versions.kind.agent",
+      "workspaceApps.test.runs.live"
     ],
     "it": [
       "settings.workspaceApps.sandbox",
@@ -3224,7 +3227,8 @@
       "agentEmail.folder.spam",
       "agentEmail.folder.inbox",
       "workspaceApps.reach.groups.tool",
-      "workspaceApps.versions.kind.agent"
+      "workspaceApps.versions.kind.agent",
+      "workspaceApps.test.runs.live"
     ],
     "ja": [
       "settings.workspaceApps.sandbox",
