@@ -71,7 +71,7 @@ export interface Relay {
   look(now: number, isStopped: boolean): void;
   /** Bytes that wait here, and of messages that haven't all come. */
   readonly held: number;
-  /** Of these the ones of messages that haven't all come. */
+  /** Of these the ones of messages that haven't all come, and that it goes on reading for. */
   readonly unfinished: number;
   readonly toApp: Readonly<Passed>;
   readonly toService: Readonly<Passed>;
@@ -270,6 +270,7 @@ export function createRelay(
               until: null,
               goodbyeMs: limits.deliverMs,
             });
+            service.end?.pause();
           }
           look(now, false);
         },
@@ -288,12 +289,12 @@ export function createRelay(
     close,
     look,
     get held() {
-      const its = (one: Side) => (one.isClosed || !one.end ? 0 : one.end.waiting);
-      return its(app) + its(service) + relay.unfinished;
+      const its = (one: Side) => (one.isClosed || !one.end ? 0 : one.end.waiting + one.end.unfinished);
+      return its(app) + its(service);
     },
     get unfinished() {
-      const its = (one: Side) => (one.isClosed || !one.end || isEnding() ? 0 : one.end.unfinished);
-      return its(app) + its(service);
+      const its = (one: Side) => (one.isClosed || !one.end ? 0 : one.end.unfinished);
+      return isEnding() ? 0 : its(app) + its(service);
     },
     toApp: app.passed,
     toService: service.passed,

@@ -116,16 +116,20 @@
   `apps/server/test/app-sandbox/sockets.test.ts` (`scripts/app-sandbox-test.sh sockets 2g`).
 - As built, of the sockets: every `new WebSocket` goes through the opener, also one without headers. So its refusals are
   typed, and `send` throws `message_too_large` there too, which §9 promises only of one with headers. Two words are
-  beside §10's: `broken`, a service that sent what no WebSocket may (the app reads 1006), and `server_ended`, written
-  by another server of one that was gone with its sockets. A socket is refused to code that may only read, as any request
+  beside §10's: `broken`, a service that sent what no WebSocket may (the app reads 1006), and `server_ended`, written by
+  another server of one that was gone with its sockets. A socket is refused to code that may only read, as any request
   but a `GET` is, unless its host was approved to be sent to by reads (`postReads`, §4): what a socket sends can't be
   told from a read. The limits on open sockets are counted in each server process, as a request's 100 are, a dial counts
-  from its start, and one that is refused leaves no line but the refusal's count. While a workspace is past its sum, one
-  of its unfinished messages at a time is still read to its end, or two that wait for each other would hold it for good:
-  a service that never finishes can keep that workspace's own sockets waiting until that one closes, and nobody else's.
-  The sum counts what the server's process holds, and not the few MB the kernel keeps of each connection. TLS ends at a
-  connection of the server's own, and Bun's `ws` speaks over a door on this computer that opens once for it: `ws` is
-  given no address, so nothing but the guard decides where a socket goes.
+  from its start, and one that is refused leaves no line but the refusal's count. A secret is put in at the handshake
+  alone, and what a service says over the socket afterwards isn't masked. A header's letters past ASCII go out as UTF-8
+  there, and as Latin-1 with a request. A socket that closed makes room for its app and its copy at once, and for its
+  workspace once the service has let go of it too: what it still holds counts meanwhile, so opening and closing again
+  and again gets nobody more than the limits. While a workspace is past its sum, one of its unfinished messages at a
+  time is still read to its end, or two that wait for each other would hold it for good: a service that never finishes
+  can keep that workspace's own sockets waiting until that one closes, and nobody else's. The sum counts what the
+  server's process holds, and not the few MB the kernel keeps of each connection. TLS ends at a connection of the
+  server's own, and Bun's `ws` speaks over a door on this computer that opens once for it: `ws` is given no address, so
+  nothing but the guard decides where a socket goes.
 - Not written: a Version that declares an account of any other kind (`isServed` in `approved.ts`: `many`,
   `held`, a certificate, `onChange`) is kept and can't go live; and everything of the other sections. Where
   the decision already names a place: `publicHostAddress` in `packages/engine/src/net-guard.ts`, the envelope encryption in

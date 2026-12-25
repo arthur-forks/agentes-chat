@@ -43,21 +43,27 @@ const STALLED_MS = 1000;
 export type SocketClosing = AppSocketReason | "by_app" | "by_service";
 export interface SocketNumbers {
   open: number;
+  /** Closed for the app's code, and not let go of by the service yet. */
+  ending: number;
   /** Bytes the relays hold now. */
   held: number;
   /** Closed since this server started, by why. */
   closed: Partial<Record<SocketClosing, number>>;
 }
 
-/** A place that is taken: from before the service is dialled until nothing of the socket is left. */
+/** A place that is taken, from before the service is dialled. */
 export interface Place {
+  /** The workspace's is taken until nothing of the relay is left: a service that won't let go of one holds room here. */
   give(relay: Relay): void;
+  /** It is closed, or never opened: its app, and its copy, may open another. */
   free(): void;
 }
 
 interface Org {
   places: Set<Relay>;
-  taken: number;
+  /** Being dialled. */
+  dialled: number;
+  open: number;
   held: number;
   isStopped: boolean;
   /** While it is stopped, the one that may finish a message, or messages that never all come would keep it so. */
@@ -65,6 +71,9 @@ interface Org {
   /** What it held as it was stopped. */
   heldThen: number;
 }
+
+/** Its places that are taken. */
+const taken = ({ dialled, places }: Org) => dialled + [...places].filter(({ isOver }) => !isOver).length;
 
 export interface Room {
   /** Throws `too_many_sockets`. */
@@ -141,7 +150,7 @@ export function createRoom({
     }
     for (const [id, org] of orgs) {
       for (const relay of org.places) if (relay.isOver) org.places.delete(relay);
-      if (org.taken === 0 && org.places.size === 0) orgs.delete(id);
+      if (org.dialled + org.places.size === 0) orgs.delete(id);
     }
     timer = undefined;
     keepLooking();
@@ -155,26 +164,30 @@ export function createRoom({
   return {
     take(app) {
       const org = orgs.get(app.orgId) ?? {
-        ...{ places: new Set<Relay>(), taken: 0, held: 0, isStopped: false, alone: null, heldThen: 0 },
+        ...{ places: new Set<Relay>(), dialled: 0, open: 0, held: 0, isStopped: false, alone: null, heldThen: 0 },
       };
       const names = [app.id, ...(app.copy ? [`${app.copy.id} ${app.copy.generation}`] : [])];
       const tooMany = (what: string) => refusal("too_many_sockets", { what, retryable: true });
       if (app.copy && (counts.get(names[1] as string) ?? 0) >= limits.openPerCopy) throw tooMany("listener_key");
       if ((counts.get(app.id) ?? 0) >= limits.open) throw tooMany("app");
-      if (org.taken >= limits.openPerOrg) throw tooMany("workspace");
+      if (taken(org) >= limits.openPerOrg) throw tooMany("workspace");
       orgs.set(app.orgId, org);
-      org.taken += 1;
+      org.dialled += 1;
+      org.open += 1;
       for (const name of names) count(name, 1);
-      let isFree = false;
+      let [isGiven, isFree] = [false, false];
       return {
         give(relay) {
+          isGiven = true;
+          org.dialled -= 1;
           org.places.add(relay);
           keepLooking();
         },
         free() {
           if (isFree) return;
           isFree = true;
-          org.taken -= 1;
+          org.open -= 1;
+          if (!isGiven) org.dialled -= 1;
           for (const name of names) count(name, -1);
           keepLooking();
         },
@@ -186,10 +199,11 @@ export function createRoom({
       closings.set(orgId, { ...its, [word]: (its[word] ?? 0) + 1 });
     },
     numbers(orgId) {
-      const sum: SocketNumbers = { open: 0, held: 0, closed: {} };
+      const sum: SocketNumbers = { open: 0, ending: 0, held: 0, closed: {} };
       for (const [id, org] of orgs) {
         if (orgId !== undefined && id !== orgId) continue;
-        sum.open += org.taken;
+        sum.open += org.open;
+        sum.ending += taken(org) - org.open;
         for (const relay of org.places) sum.held += relay.held;
       }
       for (const [id, its] of closings) {

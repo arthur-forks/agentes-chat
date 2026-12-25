@@ -385,7 +385,10 @@ test.skipIf(!LIMITS_URL)(
     expect(most).toBeLessThan(APP_SOCKETS_HELD_PER_ORG + 16 * MiB);
     expect(beside.middle).toBeLessThan(100);
     expect(beside.most).toBeLessThan(1000);
-    await until(() => outbound.sockets.numbers().open === 0 && outbound.sockets.numbers().held === 0);
+    await until(() => {
+      const { open, ending, held } = outbound.sockets.numbers();
+      return open + ending + held === 0;
+    });
   },
   60_000,
 );

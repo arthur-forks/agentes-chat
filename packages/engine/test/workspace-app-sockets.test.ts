@@ -244,8 +244,33 @@ describe("an opening", () => {
     await open("/", { through: few, of: second });
     expect(await over(second)).toEqual(many("workspace"));
     end.heard.closed(1000, "");
+    // Its app has room at once, and the workspace as the service has let go of it too.
+    expect(few.sockets.numbers(f.org.id).open).toBe(3);
+    await until(() => few.sockets.numbers(f.org.id).ending === 0);
     await open("/", { through: few, of: second });
     expect(few.sockets.numbers(f.org.id).open).toBe(4);
+    await few.settled();
+  });
+
+  test("and closing again and again a socket that its service won't let go of holds no more than that", async () => {
+    const few = make({ limits: { openPerOrg: 3, goodbyeMs: 300, deliverMs: 600 } });
+    const unfinished = Buffer.concat([frameHead(2, 4 * MiB), new Uint8Array(3 * MiB)]);
+    const deaf = async () => {
+      const { end, served } = await open("/", { through: few });
+      served.socket.pause();
+      served.socket.write(unfinished);
+      const held = few.sockets.numbers().held;
+      await until(() => few.sockets.numbers().held > held + 2.9 * MiB);
+      end.heard.closed(1000, "");
+    };
+    for (let i = 0; i < 3; i++) await deaf();
+    expect(few.sockets.numbers()).toMatchObject({ open: 0, ending: 3 });
+    expect(few.sockets.numbers().held).toBeGreaterThan(8.9 * MiB);
+    const answer = refusedWith(few.answer(app, asking(), opening("/")));
+    expect(await answer).toMatchObject({ code: "too_many_sockets", what: "workspace" });
+    await until(() => few.sockets.numbers().ending === 0);
+    expect(few.sockets.numbers().held).toBe(0);
+    await deaf();
     await few.settled();
   });
 });
@@ -345,7 +370,10 @@ describe("a closing", () => {
       ["service", null, null],
       ["service", null, null],
     ]);
-    expect(outbound.sockets.numbers(f.org.id)).toEqual({ open: 0, held: 0, closed: { by_service: 3 } });
+    expect(outbound.sockets.numbers(f.org.id)).toEqual({
+      ...{ open: 0, ending: 0, held: 0 },
+      closed: { by_service: 3 },
+    });
   });
 
   test("of the app's reaches the service behind all that it sent, however slowly that is taken", async () => {

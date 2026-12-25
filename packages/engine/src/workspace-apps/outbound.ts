@@ -484,7 +484,8 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
       carries: () => carried.flatMap(({ id }) => id ?? []),
       cut: (why) => {
         wasCut = why;
-        endSocket?.(why.code === "host_not_approved" ? "host_removed" : "account_removed");
+        // An account taken back takes its hosts with it: what the code is told of is what it had.
+        endSocket?.(why.code === "host_not_approved" && carried.length === 0 ? "host_removed" : "account_removed");
         cut.abort(refusal(why.code, why));
       },
     });
