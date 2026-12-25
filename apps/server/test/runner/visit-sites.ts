@@ -32,8 +32,8 @@ function findChrome(): string | null {
 }
 export const CHROME = findChrome();
 export const canVisit = CHROME !== null && hasOpenssl;
-/** CI has the programs too that put a certificate where Chrome reads it. */
-export const canShowCertificates = canVisit && (!!process.env.CI || canKeepCertificates());
+/** With the programs too that put a certificate where Chrome reads it: `scripts/visit-certificates-test.sh` asks for them. */
+export const canShowCertificates = canVisit && canKeepCertificates();
 
 export const html = (body: string, headers: Record<string, string> = {}) =>
   new Response(`<!doctype html><title>t</title>${body}`, {

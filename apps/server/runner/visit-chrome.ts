@@ -19,7 +19,9 @@ const RESTORE = "--restore-last-session";
 export function visitChromeArgs(args: readonly string[]): string[] {
   const its = (flag: string) => args.find((arg) => arg.startsWith(flag))?.slice(flag.length);
   const proxy = its(PROXY) ?? "direct://";
-  const others = args.filter((arg) => ![OFF, PROXY, RESTORE, "--proxy-bypass-list="].some((flag) => arg.startsWith(flag)));
+  const others = args.filter(
+    (arg) => ![OFF, PROXY, RESTORE, "--proxy-bypass-list="].some((flag) => arg.startsWith(flag)),
+  );
   return [
     `${OFF}${[its(OFF), ...FEATURES_OFF].filter(Boolean).join(",")}`,
     `${PROXY}http=${NOWHERE};https=${proxy}`,
