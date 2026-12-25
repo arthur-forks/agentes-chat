@@ -746,6 +746,12 @@ export const APP_PICKS_A_MINUTE = 60;
 export const APP_RECORDING_MS = 5 * MINUTE;
 /** The largest sound that is read whole for its length, once: a longer one says it as it plays. Chosen. */
 export const APP_SOUND_READ_BYTES = 25 * MiB;
+/** Ids whose names a page asks for at once: people, channels, files, wiki pages and tasks. Chosen, not yet measured. */
+export const APP_PAGE_NAMES = 50;
+/** How often one person's pages of an app ask for names, or for the people a PersonPicker finds. Chosen. */
+export const APP_PAGE_LOOKUPS_A_MINUTE = 120;
+/** People a PersonPicker is handed at once: past that, what is typed asks for them. Chosen, not yet measured. */
+export const APP_PAGE_PEOPLE = 50;
 /** Sounds whose length one person's pages of an app ask for. Chosen, not yet measured. */
 export const APP_PAGE_SOUNDS_A_MINUTE = 300;
 

@@ -30550,6 +30550,10 @@
     "paused": "Cette app est en pause. Rien ne peut être modifié tant qu'elle n'a pas repris.",
     "crashed": "Le code de l'app a échoué.",
     "chooseFiles": "Choisir des fichiers",
+    "aChannel": "Un canal",
+    "aFile": "Un fichier",
+    "aWikiPage": "Une page wiki",
+    "aTask": "Une tâche",
     "execution": {
       "running": "En cours",
       "sleeping": "En sommeil",

@@ -123,6 +123,8 @@ export function appWithoutPage(
 /** What a page may ask to open in the product. */
 export const APP_OPENS = ["channel", "message", "file", "wiki", "task", "person"] as const;
 export type AppOpenKind = (typeof APP_OPENS)[number];
+/** What a page may ask the name of. A message has none. */
+export const APP_NAMED = ["person", "channel", "file", "wiki", "task"] as const satisfies AppOpenKind[];
 
 /**
  * The address in the product of a thing a page asks to open, or null where the person has no such thing: the server says

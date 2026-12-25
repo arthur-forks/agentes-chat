@@ -51,7 +51,9 @@
   notifications (`APP_NOTICE*`, `APP_NOTICES_*`) are held by `packages/engine/src/workspace-apps/notices/`, the days' counts
   and the minute in the database for each person and app. Those of App files (`APP_FILE_*`, `APP_FILES*`, `APP_PACK_*`, `APP_PICK*`) are
   held by `packages/engine/src/workspace-apps/app-files/` and `page-files.ts` beside it, with the two of a page's files
-  (`APP_PAGE_PICTURES_A_MINUTE`, `APP_PAGE_FILE_READS_A_MINUTE`). Those of what an app reads of the workspace (`APP_PLACES`,
+  (`APP_PAGE_PICTURES_A_MINUTE`, `APP_PAGE_FILE_READS_A_MINUTE`). Those of the names a page asks for (`APP_PAGE_NAMES`,
+  `APP_PAGE_LOOKUPS_A_MINUTE`, `APP_PAGE_PEOPLE`) are held by `page-lookup.ts` beside them, and what it reads of the workspace
+  counts as the app's reads. Those of what an app reads of the workspace (`APP_PLACES`,
   `APP_READS_*`, `APP_READ_ITEMS`, `APP_SEARCH_FOUND`, `APP_CHANGED_DAYS`) are held by `packages/engine/src/workspace-apps/places/`, a day's
   reads counted in the database for each place, and those in people's names among them. The 200 Lent views of an app
   (`APP_VIEWS`) and the 90 days that what was read in a person's name is kept (`APP_VIEW_READ_DAYS_KEPT`) are held by
@@ -608,6 +610,9 @@ typing's own today. Chosen and not yet measured: the Visit's time, the idle time
 | A reference handed to a page | 1 hour, then the page asks again. It ends on a step of 10 minutes, and a Watch that shows files is run again after 40 |
 | Files shown in one call | 500 of the app's own, 100 of a place's |
 | Small pictures a person's pages of one app draw | 600 a minute |
+| Names a page asks for at once | 50 |
+| Questions for names, or for people to pick, from a person's pages of one app | 120 a minute |
+| People a picker is given at once | 50, and what is typed finds the rest |
 | Files a person opens or downloads from one app | 300 requests a minute, each part of a video being one |
 | Uploads a person starts for one app | 60 a minute, 30 open at a time, each kept 6 hours to finish |
 | A deleted file | kept 7 days |

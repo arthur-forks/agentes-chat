@@ -273,7 +273,7 @@ export const FilePicker: typeof Kit.FilePicker = ({ to, max = 10, title, disable
   const ask = async (files: globalThis.File[] = []) => {
     if (off || asking) return;
     setAsking(true);
-    const answer = await host.files({ type: "pick", to, most: max }, files);
+    const answer = await host.ask({ type: "pick", to, most: max }, files);
     setAsking(false);
     const added = answer.ok ? (answer.value as AddedFile[] | null) : null;
     if (added?.length) press(() => onAdd(added));
@@ -338,7 +338,7 @@ export const Recorder: typeof Kit.Recorder = ({ to, title, disabled, onAdd, clas
   const ask = async () => {
     if (to === null) return;
     setAsking(true);
-    const answer = await host.files({ type: "record", to });
+    const answer = await host.ask({ type: "record", to });
     setAsking(false);
     for (const file of (answer.ok && (answer.value as RecordedFile[] | null)) || []) press(() => onAdd(file));
   };

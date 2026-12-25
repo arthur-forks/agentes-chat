@@ -31136,6 +31136,10 @@ export const ptBR = {
     paused: "Este app está pausado. Nada pode ser alterado até ser retomado.",
     crashed: "O código do app falhou.",
     chooseFiles: "Escolher arquivos",
+    aChannel: "Um canal",
+    aFile: "Um arquivo",
+    aWikiPage: "Uma página da wiki",
+    aTask: "Uma tarefa",
     execution: {
       running: "Em execução",
       sleeping: "Dormindo",

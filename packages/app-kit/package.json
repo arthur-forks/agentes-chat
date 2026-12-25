@@ -20,6 +20,9 @@
     "./files": {
       "types": "./files.d.ts"
     },
+    "./things": {
+      "types": "./things.d.ts"
+    },
     "./package.json": "./package.json"
   },
   "types": "./index.d.ts",

@@ -31414,6 +31414,10 @@
     "paused": "Ta aplikacja jest wstrzymana. Do wznowienia nie można nic zmienić.",
     "crashed": "Kod aplikacji zawiódł.",
     "chooseFiles": "Wybierz pliki",
+    "aChannel": "Kanał",
+    "aFile": "Plik",
+    "aWikiPage": "Strona wiki",
+    "aTask": "Zadanie",
     "execution": {
       "running": "W toku",
       "sleeping": "Uśpione",

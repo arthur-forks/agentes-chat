@@ -19,7 +19,7 @@ import {
   retryInSeconds,
 } from "@agenteschat/adapters";
 import { and, type Database, desc, type Executor, eq, lt, notInArray, schema, sql } from "@agenteschat/db";
-import { ForbiddenError, NotFoundError } from "../errors";
+import { ConflictError, ForbiddenError, NotFoundError, TooManyError } from "../errors";
 import { requireActiveMembership } from "../organizations";
 import { type JsonSchema, validateJson } from "../tools/json-schema";
 import { type AppLendingAsk, holdsOf, lendingAsked } from "./accounts/own";
@@ -30,7 +30,7 @@ import { AppFilesLostError } from "./files";
 import { isUpdating, onceUpdated } from "./migrations";
 import { readyVersion } from "./publish";
 import { type AppLevel, appLevelSql, appNamed, asksSql, isDraftSql, managesApp } from "./seen";
-import { type AppState, isAppHeld, stateColumns, stateOf } from "./standing";
+import { type AppStanding, type AppState, appHeld, isAppHeld, stateColumns, stateOf } from "./standing";
 import { appVersionFiles, versionOf } from "./versions";
 import type { AppWatchers, HeldWatch } from "./watchers";
 import { whileAllowed } from "./while-allowed";
@@ -125,6 +125,22 @@ export async function openAppTo(db: Database, { orgId, userId, app }: AppPageAsk
     standing: stateOf(found),
     owner: found.ownerId === null ? null : { id: found.ownerId, name: found.ownerName ?? "" },
   };
+}
+
+/** Nothing is asked for a page that isn't drawn. */
+export function requireDrawn(standing: AppStanding) {
+  if (standing.state === "archived") throw new ConflictError("This app is archived", "workspace_app.archived");
+  if (isAppHeld(standing)) throw appHeld();
+}
+/** Counts one of what the person's pages of an app ask for in a minute, and refuses the one too many. */
+export async function countOfPage(
+  { rateLimiter }: Pick<AppPageDeps, "rateLimiter">,
+  { appId, userId }: { appId: string; userId: string },
+  [what, limit]: [string, number],
+) {
+  const { allowed, resetAt } = await rateLimiter.consume(`${what}:${appId}:${userId}`, { limit, windowMs: 60_000 });
+  if (!allowed)
+    throw new TooManyError("The page asked too often", "rate_limited", { seconds: retryInSeconds(resetAt) });
 }
 
 /** Why it isn't open to the person any more. Null: it is. */

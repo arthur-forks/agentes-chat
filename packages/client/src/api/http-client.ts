@@ -86,7 +86,9 @@ import type {
   AppConsent,
   AppNotification,
   AppPageAnswer,
+  AppPageName,
   AppPageNews,
+  AppPagePeople,
   Approval,
   ApprovalCovers,
   ApprovalRule,
@@ -2017,6 +2019,10 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
             query: { width },
           })
         ).webp,
+      names: async (orgId, app, things) =>
+        (await request<{ names: (AppPageName | null)[] }>(`${pagePath(orgId, app)}/lookup`, { json: { things } }))
+          .names,
+      people: (orgId, app, typed) => request<AppPagePeople>(`${pagePath(orgId, app)}/people`, { query: { q: typed } }),
       soundLength: async (orgId, app, ref) =>
         (await request<{ durationMs: number | null }>(`${pagePath(orgId, app)}/files/${enc(ref)}/length`)).durationMs,
       addFile: async (orgId, app, to, file, options) => {

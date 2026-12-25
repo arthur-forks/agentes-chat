@@ -157,6 +157,12 @@
 @agenteschat/app-kit/table has TableProps
 @agenteschat/app-kit/table has TableSelection
 @agenteschat/app-kit/table has TableSort
+@agenteschat/app-kit/things has Person
+@agenteschat/app-kit/things has PersonPicker
+@agenteschat/app-kit/things has PersonPickerProps
+@agenteschat/app-kit/things has PersonProps
+@agenteschat/app-kit/things has Thing
+@agenteschat/app-kit/things has ThingProps
 AddedFile.height is never null
 AddedFile.height: number
 AddedFile.name is always there
@@ -1232,6 +1238,40 @@ PageProps.width may be left out
 PageProps.width: "regular"
 PageProps.width: "wide"
 PageProps: an object
+Person(): ReactNode
+Person(0): PersonProps
+PersonPicker(): ReactNode
+PersonPicker(0): PersonPickerProps
+PersonPickerProps.className may be left out
+PersonPickerProps.className: string
+PersonPickerProps.disabled may be left out
+PersonPickerProps.disabled: boolean
+PersonPickerProps.label may be left out
+PersonPickerProps.label: string
+PersonPickerProps.onChange(): void
+PersonPickerProps.onChange(0) is always there
+PersonPickerProps.onChange(0) is never null
+PersonPickerProps.onChange(0): string
+PersonPickerProps.onChange: a function
+PersonPickerProps.placeholder may be left out
+PersonPickerProps.placeholder: string
+PersonPickerProps.size may be left out
+PersonPickerProps.size: "md"
+PersonPickerProps.size: "sm"
+PersonPickerProps.value: null
+PersonPickerProps.value: string
+PersonPickerProps: an object
+PersonProps.className may be left out
+PersonProps.className: string
+PersonProps.id: string
+PersonProps.opens is true when left out
+PersonProps.opens may be left out
+PersonProps.opens: boolean
+PersonProps.size is "sm" when left out
+PersonProps.size may be left out
+PersonProps.size: "md"
+PersonProps.size: "sm"
+PersonProps: an object
 Popover(): ReactNode
 Popover(0): PopoverProps
 PopoverProps.children may be left out
@@ -1735,6 +1775,19 @@ TextInputProps.placeholder may be left out
 TextInputProps.placeholder: string
 TextInputProps.value: string
 TextInputProps: an object
+Thing(): ReactNode
+Thing(0): ThingProps
+ThingProps.className may be left out
+ThingProps.className: string
+ThingProps.id: string
+ThingProps.kind: "channel"
+ThingProps.kind: "file"
+ThingProps.kind: "task"
+ThingProps.kind: "wiki"
+ThingProps.opens is true when left out
+ThingProps.opens may be left out
+ThingProps.opens: boolean
+ThingProps: an object
 TimeInput(): ReactNode
 TimeInput(0): TimeInputProps
 TimeInputProps.className may be left out

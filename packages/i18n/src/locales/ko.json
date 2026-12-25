@@ -28677,6 +28677,10 @@
     "paused": "이 앱은 일시중지되었어요. 다시 시작할 때까지 아무것도 바꿀 수 없어요.",
     "crashed": "앱의 코드에 문제가 생겼어요.",
     "chooseFiles": "파일 고르기",
+    "aChannel": "채널",
+    "aFile": "파일",
+    "aWikiPage": "Wiki 페이지",
+    "aTask": "작업",
     "execution": {
       "running": "실행 중",
       "sleeping": "쉬는 중",

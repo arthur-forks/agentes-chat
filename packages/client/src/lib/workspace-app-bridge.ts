@@ -7,6 +7,7 @@ import {
   APP_PAGE_ERROR_CHARS,
   APP_PAGE_MESSAGE_BYTES,
   APP_PAGE_MESSAGES_A_SECOND,
+  APP_PAGE_NAMES,
   APP_PAGE_REPORTS,
   APP_PAGE_STACK_CHARS,
   APP_PAGE_WATCH_EVERY_MS,
@@ -19,13 +20,14 @@ import type {
   AppPageAnswer,
   AppPageAsk,
   AppPageNews,
+  AppPageThing,
   AppPictureWidth,
   WorkspaceAppAddedFile,
   WorkspaceAppLevel,
 } from "../api/types";
 import type { AppPageLine, AppPageStale } from "../realtime/app-pages";
 import { appRoute } from "./workspace-app-address";
-import { APP_OPENS, type AppFailure, type AppOpenKind } from "./workspace-app-page";
+import { APP_NAMED, APP_OPENS, type AppFailure, type AppOpenKind } from "./workspace-app-page";
 
 /** What the page was last told of itself. */
 export interface AppPageTold {
@@ -73,6 +75,10 @@ export interface AppBridgeHost {
   pick(ask: AppPick): Promise<WorkspaceAppAddedFile[] | null>;
   /** How long a sound plays, in milliseconds. Throws where the server can't be reached. */
   length(ref: string): Promise<AppPageAnswer>;
+  /** What these are called, null for each that the app may not read. Throws where the server can't be reached. */
+  names(things: AppPageThing[]): Promise<AppPageAnswer>;
+  /** The people the app is open to, by any part of their name. Throws where the server can't be reached. */
+  people(typed: string): Promise<AppPageAnswer>;
   /** Plays or pauses a sound, one at a time: `AppBridge.sound` says how it goes. */
   sound(ask: Required<SoundAsk>): void;
   /**
@@ -121,7 +127,7 @@ const text = (value: unknown, max: number) => (typeof value === "string" ? value
 /** Refused before any code of the app's ran, so nothing it keeps can have changed. */
 const NEVER_RAN = new Set(["unknown_tool", "invalid_input", "message_too_large", "rate_limited", "paused"]);
 /** The kit writes a message's id right after its type, so it is known of one too large to read. */
-const HEAD = /^\{"agentes":1,"type":"(call|watch|picture|pick|length|record)","id":(\d{1,15}),/;
+const HEAD = /^\{"agentes":1,"type":"(call|watch|picture|pick|length|record|lookup)","id":(\d{1,15}),/;
 /** An id, or a wiki page's name in its folders. */
 const THING = /^(?=.{1,200}$)[\w-]+(\/[\w-]+)*$/;
 /** What an app may call an account of its own: a name in code. */
@@ -131,6 +137,11 @@ const REF = /^[\w-]{1,3900}\.[\w-]{1,100}$/;
 const WIDTHS: AppPictureWidth[] = [96, 480, 960];
 /** Small pictures asked of the server at a time: a page of hundreds leaves room for its calls. */
 const PICTURES_AT_ONCE = 4;
+/** Questions for names at a time, and those that wait: each is of up to `APP_PAGE_NAMES`. */
+const LOOKUPS_AT_ONCE = 2;
+const LOOKUPS_WAITING = 20;
+/** The longest text a PersonPicker looks for people by. */
+const TYPED_CHARS = 200;
 const SECOND = 1000;
 /** Codes that only say there is no room now: the page's last answer stands. */
 const NO_ROOM = new Set(["rate_limited", "limit_reached"]);
@@ -149,6 +160,76 @@ function past(value: string, most: number): boolean {
   return bytes > most;
 }
 
+interface Asked {
+  id: number;
+  ask: () => Promise<AppPageAnswer>;
+  tries: number;
+}
+/**
+ * What a page waits for that is no call of its app's, asked of the server a few at a time and in the page's order. Where
+ * the server has no room now they all wait, and one that can't be had is null: the page isn't told why.
+ */
+class AskLine {
+  private readonly line: Asked[] = [];
+  private going = 0;
+  private until = 0;
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  private closed = false;
+  constructor(
+    private readonly atOnce: number,
+    private readonly most: number,
+    private readonly answered: (id: number, value: unknown) => void,
+  ) {}
+
+  /** False: too many wait already. */
+  add(id: number, ask: Asked["ask"]): boolean {
+    if (this.line.length >= this.most) return false;
+    this.line.push({ id, ask, tries: 0 });
+    this.go();
+    return true;
+  }
+  close(): void {
+    this.closed = true;
+    clearTimeout(this.timer);
+  }
+
+  private go(): void {
+    while (!this.closed && this.going < this.atOnce) {
+      const [one] = this.line;
+      if (!one) return;
+      const wait = this.until - Date.now();
+      if (wait > 0) {
+        this.timer ??= setTimeout(() => {
+          this.timer = undefined;
+          this.go();
+        }, wait);
+        return;
+      }
+      this.line.shift();
+      this.going++;
+      void this.run(one).finally(() => {
+        this.going--;
+        this.go();
+      });
+    }
+  }
+  private async run(one: Asked): Promise<void> {
+    const answer = await one.ask().catch(
+      (): AppPageAnswer => ({
+        ok: false,
+        error: { code: "unreachable", retryable: true },
+      }),
+    );
+    if (!answer.ok && answer.error.retryable && one.tries < AGAIN_S.length) {
+      const seconds = answer.error.seconds ?? AGAIN_S[one.tries++] ?? 1;
+      this.until = Math.max(this.until, Date.now() + seconds * SECOND);
+      this.line.unshift(one);
+      return;
+    }
+    this.answered(one.id, answer.ok ? (answer.value ?? null) : null);
+  }
+}
+
 export class AppBridge {
   private readonly watches = new Map<number, Watch>();
   private readonly told: AppPageTold;
@@ -157,16 +238,15 @@ export class AppBridge {
   private reports = 0;
   private window = { from: 0, heard: 0 };
   /** Until then the server refuses this person's calls, or their Watches: asking it again would only add to them. */
-  private readonly wait = { call: 0, watch: 0, picture: 0 };
-  private waiting: ReturnType<typeof setTimeout> | undefined;
+  private readonly wait = { call: 0, watch: 0 };
   private line: AppPageLine | null = null;
   private lastHeld = 0;
   private visible = true;
   /** Calls of the page's that may change something and aren't answered yet. */
   private acting = 0;
-  /** Small pictures the page waits for, and with no `width`, the lengths of sounds. */
-  private readonly pictures: { id: number; ref: string; width?: AppPictureWidth; tries: number }[] = [];
-  private drawing = 0;
+  /** Small pictures the page waits for, and the lengths of sounds. */
+  private readonly pictures = new AskLine(PICTURES_AT_ONCE, APP_FILES_SHOWN, (id, value) => this.give(id, value));
+  private readonly lookups = new AskLine(LOOKUPS_AT_ONCE, LOOKUPS_WAITING, (id, value) => this.give(id, value));
   private picking = false;
 
   /** `now` is what the document was written with; `reads`, the tools that change nothing. */
@@ -265,16 +345,17 @@ export class AppBridge {
         break;
       case "picture":
       case "length": {
-        if (typeof m.id !== "number") return;
+        const { id, ref } = m;
+        if (typeof id !== "number") return;
         const width = m.type === "picture" ? WIDTHS.find((one) => one === m.width) : undefined;
-        if (typeof m.ref !== "string" || !REF.test(m.ref) || (m.type === "picture" && !width))
-          return void this.send({ type: "reply", id: m.id, ok: true, value: null });
-        if (this.pictures.length >= APP_FILES_SHOWN)
-          return void this.answer("reply", m.id, { code: "rate_limited", seconds: 1, retryable: true });
-        this.pictures.push({ id: m.id, ref: m.ref, width, tries: 0 });
-        this.draw();
+        if (typeof ref !== "string" || !REF.test(ref) || (m.type === "picture" && !width))
+          return void this.give(id, null);
+        this.asked(this.pictures, id, () => (width ? host.picture(ref, width) : host.length(ref)));
         break;
       }
+      case "lookup":
+        this.lookup(m);
+        break;
       case "file":
         if (typeof m.ref === "string" && REF.test(m.ref)) host.file(m.ref, m.to === "download" ? "download" : "open");
         break;
@@ -302,40 +383,34 @@ export class AppBridge {
     }
   }
 
-  /** Asks for the small pictures the page waits for, a few at a time, in the order it asked. */
-  private draw(): void {
-    while (!this.closed && this.drawing < PICTURES_AT_ONCE) {
-      const wait = this.wait.picture - Date.now();
-      const one = this.pictures[0];
-      if (!one) return;
-      if (wait > 0) {
-        this.waiting ??= setTimeout(() => {
-          this.waiting = undefined;
-          this.draw();
-        }, wait);
-        return;
-      }
-      this.pictures.shift();
-      this.drawing++;
-      void this.picture(one).finally(() => {
-        this.drawing--;
-        this.draw();
-      });
-    }
+  /** What the page asked for, or null where there is nothing to say: a picture is then its file's tile. */
+  private give(id: number, value: unknown): void {
+    this.send({ type: "reply", id, ok: true, value });
   }
-  private async picture(one: (typeof this.pictures)[number]): Promise<void> {
-    const { ref, width } = one;
-    const answer = await (width ? this.host.picture(ref, width) : this.host.length(ref)).catch(
-      (): AppPageAnswer => ({ ok: false, error: { code: "unreachable", retryable: true } }),
-    );
-    if (!answer.ok && answer.error.retryable && one.tries < AGAIN_S.length) {
-      const seconds = answer.error.seconds ?? AGAIN_S[one.tries++] ?? 1;
-      this.wait.picture = Math.max(this.wait.picture, Date.now() + seconds * SECOND);
-      this.pictures.unshift(one);
-      return;
-    }
-    // One that can't be drawn is its file's tile, and says nothing of why.
-    this.send({ type: "reply", id: one.id, ok: true, value: answer.ok ? (answer.value ?? null) : null });
+  private asked(line: AskLine, id: number, ask: () => Promise<AppPageAnswer>): void {
+    if (!line.add(id, ask)) this.answer("reply", id, { code: "rate_limited", seconds: 1, retryable: true });
+  }
+
+  /** The names of what the page holds the ids of, or the people whom something it typed is about. */
+  private lookup({ id, things, people }: Record<string, unknown>): void {
+    if (typeof id !== "number") return;
+    if (typeof people === "string")
+      return void this.asked(this.lookups, id, () => this.host.people(people.slice(0, TYPED_CHARS)));
+    if (!Array.isArray(things) || things.length === 0 || things.length > APP_PAGE_NAMES)
+      return void this.give(id, null);
+    // One that names nothing has no name, and doesn't cost the others theirs.
+    const its = things.map((thing: { kind?: unknown; id?: unknown } | null): AppPageThing | null => {
+      const kind = APP_NAMED.find((one) => one === thing?.kind);
+      return kind && typeof thing?.id === "string" && THING.test(thing.id) ? { kind, id: thing.id } : null;
+    });
+    const real = its.filter((one) => one !== null);
+    if (real.length === 0) return void this.give(id, its);
+    this.asked(this.lookups, id, async () => {
+      const answer = await this.host.names(real);
+      if (!answer.ok) return answer;
+      const names = [...(answer.value as unknown[])];
+      return { ok: true, value: its.map((one) => (one ? (names.shift() ?? null) : null)) };
+    });
   }
 
   private pick(m: Record<string, unknown>, files: File[]): void {
@@ -568,7 +643,8 @@ export class AppBridge {
   /** The page is gone: nothing it asked for is answered any more. */
   close(): void {
     this.closed = true;
-    clearTimeout(this.waiting);
+    this.pictures.close();
+    this.lookups.close();
     for (const { renewal } of this.watches.values()) clearTimeout(renewal);
     this.watches.clear();
     this.follow(null);

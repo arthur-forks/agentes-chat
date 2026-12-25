@@ -263,6 +263,22 @@ export interface WorkspaceAppAddedFile extends WorkspaceAppFileAbout {
   height?: number;
 }
 
+/** A thing of the workspace, or a person, that an app's page shows by its id (ADR 0410 §6). */
+export interface AppPageThing {
+  kind: "person" | "channel" | "file" | "wiki" | "task";
+  id: string;
+}
+export interface AppPageName {
+  name: string;
+  /** Of a person: their photo made small, a WebP in base64. */
+  picture?: string;
+}
+export interface AppPagePeople {
+  people: (AppPageName & { id: string; handle?: string })[];
+  /** There are others, which a search finds. */
+  more: boolean;
+}
+
 /** What an app answered its page, or the code it was refused with (ADR 0410 §4). */
 export type AppPageAnswer =
   | { ok: true; value?: unknown }

@@ -280,6 +280,35 @@ describe("a Workspace app on the phone", () => {
     expect(phone.copied).toEqual([{ secret: "Order 3" }]);
   });
 
+  test("a message opens at its place in the conversation, once touched", async () => {
+    const id = "00000000-0000-4000-8000-0000000000f1";
+    const place = { kind: "channel" as const, name: "eng", author: "Bia Lima" };
+    const about = (message: { id: string; channelId: string; threadId: string | null }) => ({
+      idRefs: { [id]: { kind: "message" as const, message: { ...place, ...message } } },
+    });
+    await open(fakeWorkspaceApp(), undefined, about({ id: "m-9", channelId: "c-eng", threadId: null }));
+    await say({ type: "open", kind: "message", id });
+    expect(phone.opened).toEqual([]);
+    await touch();
+    await say({ type: "open", kind: "message", id });
+    expect(phone.opened).toEqual(["/chat/c-eng?m=m-9"]);
+    await touch();
+    await say({ type: "open", kind: "message", id: "00000000-0000-4000-8000-0000000000f2" });
+    expect(phone.opened).toHaveLength(1);
+  });
+
+  test("its page is told the names that the server gives for the app", async () => {
+    await open(fakeWorkspaceApp({ names: { "channel c1": { name: "orders" }, "person u1": { name: "Bia Lima" } } }));
+    const things = [
+      { kind: "channel", id: "c1" },
+      { kind: "channel", id: "c2" },
+    ];
+    await say({ type: "lookup", id: 1, things });
+    expect(heard()).toMatchObject({ type: "reply", id: 1, value: [{ name: "orders" }, null] });
+    await say({ type: "lookup", id: 2, people: "" });
+    expect(heard()).toMatchObject({ type: "reply", id: 2, value: { people: [{ id: "u1", name: "Bia Lima" }] } });
+  });
+
   test("once open its document is all it shows: it goes nowhere, and is closed if it does", async () => {
     const state = await open(fakeWorkspaceApp());
     const { onShouldStartLoadWithRequest, onLoadStart } = given.get(page() as HTMLElement) as {

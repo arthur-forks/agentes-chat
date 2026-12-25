@@ -47,8 +47,9 @@ export default function BillPage() {
 
 ## What a page is made of
 
-- A page imports from `react`, from `@agenteschat/app-kit` and from its four pieces, `/table`, `/chart`, `/date`
-  and `/files` (`files.md` has the pictures, files, sounds, picker and recorder). Never from `react-dom`: the platform draws the component.
+- A page imports from `react`, from `@agenteschat/app-kit` and from its five pieces: `/table`, `/chart`, `/date`,
+  `/files` (`files.md` has the pictures, files, sounds, picker and recorder) and `/things` (people and things of the
+  workspace, below). Never from `react-dom`: the platform draws the component.
 - Use the kit's parts for everything it has: buttons, fields, tables, dialogs, empty and failed states. They follow the
   product's look, dark mode, the keyboard and the phone. Read `@agenteschat/app-kit/parts.d.ts` for each one's props.
 - A part takes `className` for its outer box's size and margin alone. None takes `style`.
@@ -74,6 +75,31 @@ export default function BillPage() {
 - A change can show before it is kept: `useCall("bills.settle", { update: (input, lay) => lay("bills.open", (bills) =>
   bills.filter((bill) => bill.id !== input.id)) })`. It is laid over the Watches of that tool at once, and taken back by
   itself when the call fails. Use it where the outcome is as good as sure, such as a tick or a move in a list.
+
+## People and things of the workspace
+
+Keep the **id** of a person, a channel, a file, a wiki page or a task, never its name. The page draws it by the name it
+has now, and a press opens it in the product:
+
+```tsx
+import { Person, PersonPicker, Thing } from "@agenteschat/app-kit/things";
+
+<Person id={order.baker} />
+<Thing kind="task" id={order.task} />
+<PersonPicker value={baker} onChange={setBaker} />
+```
+
+- `Thing` takes `channel`, `file`, `wiki` or `task`. The ids are the ones your app read in its places (`places.md`),
+  through a view it was lent (`views.md`), or from `ctx.caller` and `ctx.workspace`.
+- A name shows only where **the app** may know it: a person the app is open to, a thing in a place it was given or in the
+  view that whoever looks lent it. Everything else reads "Someone", "A channel", "A file", "A wiki page" or "A task", and
+  the page isn't told why. A press still opens it for whoever may see it. So never write a name of your own beside it,
+  and don't tell the person that something is wrong.
+- `PersonPicker` offers the people the app is open to. It gives an id, and the tool that keeps it checks it with
+  `ctx.workspace.people()`, as it checks any input.
+- Where the whole thing is already pressed, such as the first cell of a `Table` whose rows open, give `opens={false}`.
+- A message has no name to draw: give a button of your own `open("message", id)`. It opens at its place in the
+  conversation.
 
 ## Moving inside the page
 

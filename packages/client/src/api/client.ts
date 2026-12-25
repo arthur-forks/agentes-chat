@@ -116,7 +116,10 @@ import type {
   AppNotification,
   AppPageAnswer,
   AppPageAsk,
+  AppPageName,
   AppPageNews,
+  AppPagePeople,
+  AppPageThing,
   AppPictureWidth,
   Approval,
   ApprovalCoverInput,
@@ -1869,6 +1872,10 @@ export interface ApiClient {
     fileBlob(orgId: string, app: string, ref: string): Promise<Blob>;
     /** A small WebP of it in base64, or null where it is no picture that can be made small. */
     picture(orgId: string, app: string, ref: string, width: AppPictureWidth): Promise<string | null>;
+    /** The names of these, in their order: null for each that the app may not read, and for a person it isn't open to. */
+    names(orgId: string, app: string, things: AppPageThing[]): Promise<(AppPageName | null)[]>;
+    /** The people the app is open to, by any part of their name. */
+    people(orgId: string, app: string, typed: string): Promise<AppPagePeople>;
     /** How long a sound plays, in milliseconds, or null where its bytes don't say. */
     soundLength(orgId: string, app: string, ref: string): Promise<number | null>;
     /** Adds a file of mine to a folder of the app's, by what stands for that folder on its page. */

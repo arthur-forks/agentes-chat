@@ -2751,7 +2751,7 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
 /* An agent's small face at work leading a chip where no face of its says it (ADR 0084 §26): 16px in the 22px pill,
    3px from its edge, its aura reaching past the pill as it does past every face. */
 .ac-chip:has(> .ac-avatar:first-child) {
-  padding-left: 3px;
+  padding-inline-start: 3px;
 }
 .ac-chip > .ac-avatar:first-child {
   align-self: flex-start;
@@ -3456,6 +3456,14 @@ html:not([data-pointer]) .ac-menu__item:focus-visible,
 }
 :is(.ac-menu, .ac-palette__list):has(.ac-menu__leading > .ac-avatar) .ac-menu__label > :first-child {
   flex: none;
+}
+/* A name alone that is longer than its row wraps: cut, two people could read the same. */
+:is(.ac-menu, .ac-palette__list):has(.ac-menu__leading > .ac-avatar) .ac-menu__label > :only-child {
+  flex-shrink: 1;
+  min-width: 0;
+  /* With the row's own room, a one-line name is still the face's height, and more lines keep the room around them. */
+  padding-block: 2px;
+  overflow-wrap: anywhere;
 }
 :is(.ac-menu, .ac-palette__list):has(.ac-menu__leading > .ac-avatar) .ac-menu__desc {
   flex-shrink: 1;

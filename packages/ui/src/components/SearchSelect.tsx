@@ -29,6 +29,13 @@ export interface SearchSelectProps<V extends string = string, O extends SelectOp
   groupLabel?: (group: string) => string;
   /** Whether an option is among what was typed; default: every word in its label, value or group. */
   matches?: (option: O, query: string) => boolean;
+  /**
+   * For options that come from somewhere: told what is typed, and an empty text as the list opens. `options` is then what
+   * came so far, still searched here.
+   */
+  onSearch?: (query: string) => void;
+  /** What a list with no row shows in place of "Nothing found": they are on their way, or didn't come. */
+  none?: ReactNode;
   /** A row; default: its leading mark, label and description, as `Select` draws them. */
   renderOption?: (option: O) => ReactNode;
   /** What the trigger shows; default: the chosen option's face or logo and its label, as `Select`'s, else `placeholder`. */
@@ -89,6 +96,8 @@ export function SearchSelect<V extends string = string, O extends SelectOption<V
   labels,
   groupLabel = (group) => group,
   matches = defaultMatches,
+  onSearch,
+  none,
   renderOption,
   renderValue,
   placeholder,
@@ -128,6 +137,7 @@ export function SearchSelect<V extends string = string, O extends SelectOption<V
   useEffect(() => {
     if (!open) return;
     setQuery("");
+    onSearch?.("");
     setActive(
       Math.max(
         0,
@@ -220,13 +230,14 @@ export function SearchSelect<V extends string = string, O extends SelectOption<V
                 value={query}
                 onChange={(e) => {
                   setQuery(e.target.value);
+                  onSearch?.(e.target.value.trim());
                   setActive(0);
                 }}
                 onKeyDown={onKey}
               />
             </div>
             <div className="ac-tz__list ac-search__list" role="listbox" id={listId} aria-label={labels.list}>
-              {flat.length === 0 && <NoMatch query={query} empty={labels.empty} />}
+              {flat.length === 0 && (none ? <div>{none}</div> : <NoMatch query={query} empty={labels.empty} />)}
               {groups.map(([group, list], g) => {
                 const rows = list.map((o) => {
                   index += 1;

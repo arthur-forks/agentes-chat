@@ -29774,6 +29774,10 @@
     "paused": "Deze app is gepauzeerd. Er kan niets worden gewijzigd tot hij wordt hervat.",
     "crashed": "De code van de app is mislukt.",
     "chooseFiles": "Bestanden kiezen",
+    "aChannel": "Een kanaal",
+    "aFile": "Een bestand",
+    "aWikiPage": "Een wikipagina",
+    "aTask": "Een taak",
     "execution": {
       "running": "Actief",
       "sleeping": "In rust",

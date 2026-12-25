@@ -112,15 +112,18 @@ export async function channelsOfView(
 ): Promise<ViewChannel[]> {
   return rowsOf<ViewChannel>(
     await db.execute(sql`select c.id, c.name, c.visibility = 'private' as private from ${channels} c
-      where c.org_id = ${app.orgId}::uuid and ${isInSql(view)} and ${standing(view)}
+      where ${channelOfViewSql(app, { view })}
         ${after ? sql`and c.id > ${after}::uuid` : sql``} order by c.id limit ${limit}`),
   );
 }
+/** Over `channels` as `c`: one that a view covers. */
+export const channelOfViewSql = (app: AppRef, { view }: Pick<ViewPlace, "view">) =>
+  sql`(c.org_id = ${app.orgId}::uuid and ${isInSql(view)} and ${standing(view)})`;
 /** Whether it is one of them. */
 export async function isOfView(db: Executor, app: AppRef, { view, channelId }: ViewPlace): Promise<boolean> {
   const [found] = rowsOf(
-    await db.execute(sql`select 1 from ${channels} c where c.id = ${channelId}::uuid and c.org_id = ${app.orgId}::uuid
-      and ${isInSql(view)} and ${standing(view)}`),
+    await db.execute(sql`select 1 from ${channels} c where c.id = ${channelId}::uuid
+      and ${channelOfViewSql(app, { view })}`),
   );
   return found !== undefined;
 }

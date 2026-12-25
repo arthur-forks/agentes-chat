@@ -35,6 +35,8 @@ import {
   managedApps,
   openAppPage,
   openPageFile,
+  pageNames,
+  pagePeople,
   type StandingSandbox,
   setAppHold,
   snoozeNotification,
@@ -338,6 +340,21 @@ describe("a held app runs nothing and shows nothing, and goes on as it lifts", (
     expect(await why(bytes())).toBe("workspace_app.held");
     await hold(a, false);
     expect(await why(bytes())).toBe("done");
+  });
+
+  test("the names that its page asks for, and the people it is open to", async () => {
+    await open();
+    const things = [{ kind: "person" as const, id: a.f.owner.id }];
+    const asks = [
+      () => pageNames(a.pages as never, a.asking, things),
+      () => pagePeople(a.pages as never, a.asking, ""),
+    ];
+    for (const ask of asks) {
+      expect(await why(ask())).toBe("done");
+      await hold(a, true);
+      expect(await why(ask())).toBe("workspace_app.held");
+      await hold(a, false);
+    }
   });
 
   test("its row in lists stays, as one that is Paused, without what the app says of itself", async () => {

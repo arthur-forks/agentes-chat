@@ -29596,6 +29596,10 @@
     "paused": "Diese App ist pausiert. Bis sie fortgesetzt wird, lässt sich nichts ändern.",
     "crashed": "Der Code der App ist fehlgeschlagen.",
     "chooseFiles": "Dateien auswählen",
+    "aChannel": "Ein Kanal",
+    "aFile": "Eine Datei",
+    "aWikiPage": "Eine Wiki-Seite",
+    "aTask": "Eine Aufgabe",
     "execution": {
       "running": "Läuft",
       "sleeping": "Ruht",

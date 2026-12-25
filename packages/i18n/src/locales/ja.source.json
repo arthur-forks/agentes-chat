@@ -72132,6 +72132,18 @@
   "appKit.chooseFiles": {
     "value": "Choose files"
   },
+  "appKit.aChannel": {
+    "value": "A channel"
+  },
+  "appKit.aFile": {
+    "value": "A file"
+  },
+  "appKit.aWikiPage": {
+    "value": "A wiki page"
+  },
+  "appKit.aTask": {
+    "value": "A task"
+  },
   "appKit.execution.running": {
     "value": "Running"
   },

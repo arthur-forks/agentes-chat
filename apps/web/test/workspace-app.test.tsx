@@ -5,7 +5,7 @@ setupDom();
 
 import { ApiError } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
-import { createFakeApi, type FakeState, ORG_ID, seedState } from "./fake-api";
+import { createFakeApi, ENG_ID, type FakeState, ORG_ID, seedState } from "./fake-api";
 import { ARCHIVED, type FakeWorkspaceApp, fakePause, fakeWorkspaceApp, READY } from "./fakes/workspace-apps";
 import { renderApp, screen, settle } from "./render";
 
@@ -362,6 +362,68 @@ describe("what a page may do of the product", () => {
     await say(ask);
     await settle(6);
     expect(router.history.location.pathname).toBe(`/org/${ORG_ID}/c/00000000-0000-4000-8000-0000000000c1`);
+  });
+});
+
+describe("what it shows by its id", () => {
+  test("a message opens at its place in the conversation", async () => {
+    const id = "00000000-0000-4000-8000-0000000000f1";
+    const message = {
+      id: "m-1",
+      channelId: ENG_ID,
+      threadId: null,
+      kind: "channel" as const,
+      name: "eng",
+      author: "João",
+    };
+    const { router, say } = await opened("/orders", fakeWorkspaceApp(), {
+      idRefs: { [id]: { kind: "message", message } },
+    });
+    // The highlight lasts a couple of seconds.
+    let shown = false;
+    const watch = new MutationObserver(() => {
+      shown ||= document.querySelector('[data-message-id="m-1"][data-message-focus]') !== null;
+    });
+    watch.observe(document.body, { subtree: true, childList: true, attributes: true });
+    touches(true);
+    fireEvent.pointerOver(frame() as HTMLIFrameElement);
+    await say({ type: "open", kind: "message", id });
+    await settle(12);
+    watch.disconnect();
+    expect(router.history.location.href).toBe(`/org/${ORG_ID}/c/${ENG_ID}?m=m-1`);
+    expect(shown).toBe(true);
+  });
+
+  test("a message that the person may not see opens nothing", async () => {
+    const { say, at } = await opened();
+    touches(true);
+    fireEvent.pointerOver(frame() as HTMLIFrameElement);
+    await say({ type: "open", kind: "message", id: "00000000-0000-4000-8000-0000000000f2" });
+    await settle(6);
+    expect(at()).toBe("/orders");
+  });
+
+  test("the page is told the names that the server gives for the app, and who can be picked, with no press", async () => {
+    const names = { "person u1": { name: "Bia Lima", picture: "UklG" }, "channel c1": { name: "orders" } };
+    const { say, heard } = await opened("/orders", fakeWorkspaceApp({ names }));
+    touches(false);
+    const things = [
+      { kind: "channel", id: "c1" },
+      { kind: "channel", id: "c2" },
+      { kind: "person", id: "u1" },
+    ];
+    await say({ type: "lookup", id: 1, things });
+    await say({ type: "lookup", id: 2, people: "bia" });
+    expect(heard).toEqual([
+      {
+        ...{ agentes: 1, type: "reply", id: 1, ok: true },
+        value: [{ name: "orders" }, null, { name: "Bia Lima", picture: "UklG" }],
+      },
+      {
+        ...{ agentes: 1, type: "reply", id: 2, ok: true },
+        value: { people: [{ id: "u1", name: "Bia Lima", picture: "UklG" }], more: false },
+      },
+    ]);
   });
 });
 

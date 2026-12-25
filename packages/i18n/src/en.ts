@@ -32649,6 +32649,11 @@ export const en = {
     crashed: "The app's code failed.",
     /** The button that lets a person add files to an app. */
     chooseFiles: "Choose files",
+    /** In place of the name of something the app may not read. */
+    aChannel: "A channel",
+    aFile: "A file",
+    aWikiPage: "A wiki page",
+    aTask: "A task",
     /** Where a Durable execution stands. Halted: a Step kept failing, and it waits for a person. */
     execution: {
       running: "Running",

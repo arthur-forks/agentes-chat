@@ -8,6 +8,7 @@ import {
   ApiError,
   type AppPageAnswer,
   type AppPageAsk,
+  type AppPageName,
   type AppPageNews,
   type ManagedWorkspaceApp,
   type PartUploadOptions,
@@ -74,6 +75,8 @@ export interface FakeWorkspaceApp extends WorkspaceAppPage {
   newer?: number;
   /** Its files, by what stands for each on its page. Any other reference is over. */
   files?: Record<string, WorkspaceAppFileAbout & { url?: string; durationMs?: number }>;
+  /** What the things its page holds the ids of are called, by "channel c1". The people among them are its audience. */
+  names?: Record<string, AppPageName>;
   /** What becomes of a file a person adds. Unset: it is added at once. */
   takes?: (file: File, options: PartUploadOptions) => Promise<WorkspaceAppAddedFile>;
 }
@@ -909,6 +912,19 @@ export function createFakeWorkspaceApps(
     picture: async (orgId, app, ref, width) => {
       log("workspaceApps.picture", orgId, app, ref, width);
       return null;
+    },
+    names: async (orgId, app, things) => {
+      log("workspaceApps.names", orgId, app, things);
+      return things.map(({ kind, id }) => find(app).names?.[`${kind} ${id}`] ?? null);
+    },
+    people: async (orgId, app, typed) => {
+      log("workspaceApps.people", orgId, app, typed);
+      const all = Object.entries(find(app).names ?? {}).flatMap(([key, one]) =>
+        key.startsWith("person ") && one.name.toLowerCase().includes(typed.toLowerCase())
+          ? [{ id: key.slice("person ".length), ...one }]
+          : [],
+      );
+      return { people: all, more: false };
     },
     soundLength: async (orgId, app, ref) => {
       log("workspaceApps.soundLength", orgId, app, ref);

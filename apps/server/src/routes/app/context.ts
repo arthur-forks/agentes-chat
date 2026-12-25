@@ -299,7 +299,7 @@ export function agentDetailsGate(deps: Pick<AppDeps, "auth" | "db">) {
  * app's data taken out (ADR 0414).
  */
 const OPEN_WHILE_DELETING =
-  /\/organizations\/[^/]+\/(?:deletion(?:\/code)?|me(?:\/.*)?|notification-prefs|notifications\/.+|(?:channels|threads)\/[^/]+\/read|dms|billing-link|plan-move|workspace-apps\/[^/]+\/(?:page\/(?:call|opened)|(?:files\/)?download))$/;
+  /\/organizations\/[^/]+\/(?:deletion(?:\/code)?|me(?:\/.*)?|notification-prefs|notifications\/.+|(?:channels|threads)\/[^/]+\/read|dms|billing-link|plan-move|workspace-apps\/[^/]+\/(?:page\/(?:call|lookup|opened)|(?:files\/)?download))$/;
 
 /**
  * Before every route under a workspace: one being deleted reads as ever but changes nothing, so any write but leaving it

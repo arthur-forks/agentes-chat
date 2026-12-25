@@ -11,7 +11,6 @@ import {
   APP_PICKS_A_MINUTE,
   APP_SOUND_READ_BYTES,
   AppRefusal,
-  retryInSeconds,
 } from "@agenteschat/adapters";
 import { fileForApp } from "../artifacts";
 import { ConflictError, NotFoundError, TooManyError, UnavailableError, ValidationError } from "../errors";
@@ -23,36 +22,21 @@ import { nameOf } from "./app-files/path";
 import { cancelPicked, finishPicked, pickedSoFar, signPicked, startPicked, takePicked } from "./app-files/picked";
 import { type AppFileValue, fileNow, keepLength } from "./app-files/records";
 import type { RefOf } from "./app-files/refs";
-import { type AppPageAsking, type AppPageDeps, appClosedTo, openAppTo } from "./page";
+import { type AppPageAsking, type AppPageDeps, appClosedTo, countOfPage, openAppTo, requireDrawn } from "./page";
 import { declaredPlaces } from "./places/approved";
 import { readsItem } from "./places/read";
 import { placeFor } from "./places/readable";
 import { viewOf } from "./places/view";
-import { type AppStanding, appHeld, isAppHeld } from "./standing";
+import { appHeld, isAppHeld } from "./standing";
 import { piecesWhile } from "./while-allowed";
 
-/** Nobody opens or adds a file there: the page itself isn't drawn either. */
-function isDrawn(standing: AppStanding) {
-  if (standing.state === "archived") throw new ConflictError("This app is archived", "workspace_app.archived");
-  if (isAppHeld(standing)) throw appHeld();
-}
 const gone = () => new NotFoundError("This file isn't here any more", "workspace_app.file_gone");
-
-/** Counts one of the person's in the app, and refuses the one too many. */
-async function counted(
-  { rateLimiter }: AppPageDeps,
-  { appId, userId }: { appId: string; userId: string },
-  [what, limit]: [string, number],
-) {
-  const { allowed, resetAt } = await rateLimiter.consume(`${what}:${appId}:${userId}`, { limit, windowMs: 60_000 });
-  if (!allowed) throw new TooManyError("Too many files at once", "rate_limited", { seconds: retryInSeconds(resetAt) });
-}
 
 /** The app as it stands for the person, with what their reference is of. */
 async function opened(deps: AppPageDeps, asking: AppPageAsking, ref: string, rate: [string, number]) {
   const { app, version, standing, viewer } = await openAppTo(deps.db, asking);
-  await counted(deps, { appId: app.id, userId: viewer.id }, rate);
-  isDrawn(standing);
+  await countOfPage(deps, { appId: app.id, userId: viewer.id }, rate);
+  requireDrawn(standing);
   const found = deps.fileRefs?.open({ orgId: app.orgId, appId: app.id, userId: viewer.id }, ref);
   if (!found) throw gone();
   if (found.isOver)
@@ -185,7 +169,7 @@ function asPerson(error: unknown): never {
 /** Where a person may add files now: an app that acts, and that they may use. */
 async function taking(deps: AppPageDeps, asking: AppPageAsking) {
   const { app, standing, viewer } = await openAppTo(deps.db, asking);
-  isDrawn(standing);
+  requireDrawn(standing);
   if (standing.state === "paused") throw paused();
   return { app, userId: viewer.id };
 }
@@ -197,7 +181,7 @@ export async function startPageUpload(
   { to, ...file }: { to: string; name: string; size: number; type?: string },
 ): Promise<FileUploadView> {
   const { app, userId } = await taking(deps, asking);
-  await counted(deps, { appId: app.id, userId }, ["app-page-pick", APP_PICKS_A_MINUTE]);
+  await countOfPage(deps, { appId: app.id, userId }, ["app-page-pick", APP_PICKS_A_MINUTE]);
   const found = deps.fileRefs?.open({ orgId: app.orgId, appId: app.id, userId }, to);
   if (!found || !("folder" in found.of))
     throw new NotFoundError("This page has nowhere to put a file", "workspace_app.no_folder");

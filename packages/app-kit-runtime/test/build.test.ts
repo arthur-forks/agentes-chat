@@ -35,22 +35,24 @@ test("a page draws with the core and its pieces, one React and one page around t
         jsx(piece("table").Table, { key: 1, label: "Orders", columns, rows, rowId: (row: { id: string }) => row.id }),
         jsx(piece("chart").Chart, { key: 2, label: "Week", spec: { kind: "bars", labels: ["Mon"], values: [3] } }),
         jsx(piece("files").FilePicker, { key: 4, to: "folder", title: "Add photos", onAdd: () => {} }),
+        jsx(piece("things").Thing, { key: 5, kind: "channel", id: "c_1" }),
         jsx(piece("date").DateInput, { key: 3, label: "Pickup", value: "2026-11-10", onChange: () => {} }),
       ],
     });
   }
   const element = document.body.appendChild(document.createElement("div"));
   let end = () => {};
-  const host = fakeHost();
+  const host = fakeHost({ names: { "channel c_1": { name: "orders" } } });
   await act(async () => {
     end = mount(Orders, host, element);
   });
-  expect(host.asked).toEqual([]);
+  expect(host.asked).toEqual([["lookup", { things: [{ kind: "channel", id: "c_1" }] }]]);
   expect(element.querySelector("h1")?.textContent).toBe("Orders");
   expect(element.querySelector("table")?.textContent).toContain("Ana Souza");
   expect(element.querySelector("figure")?.getAttribute("aria-label")).toBe("Week");
   expect(element.querySelector('[aria-label^="Pickup"]')?.textContent).toContain("2026");
   expect(element.querySelector(".app-picker button")?.textContent).toBe("Add photos");
+  expect(element.querySelector(".app-thing")?.textContent).toBe("orders");
   await act(async () => end());
   expect(element.innerHTML).toBe("");
 });
@@ -67,7 +69,7 @@ test("no stylesheet asks for anything outside itself", () => {
 
 /** A side named by the screen and not by the line: it stays where it is on a page read right to left. */
 const SIDED =
-  /(?:^|;)\s*(?:(?:margin|padding|border)-(?:left|right)[\w-]*|left|right|text-align:\s*(?:left|right)|float)\s*:?/;
+  /(?:^|;)\s*(?:(?:margin|padding|border)-(?:left|right)[\w-]*|left|right|(?:text-align|float):\s*(?:left|right))\s*:?/;
 const sidedIn = (rules: readonly Rule[]): string[] =>
   rules.flatMap((r) =>
     r.body === null

@@ -29513,6 +29513,10 @@
     "paused": "Bu uygulama duraklatıldı. Devam ettirilene kadar hiçbir şey değiştirilemez.",
     "crashed": "Uygulamanın kodu hata verdi.",
     "chooseFiles": "Dosya seç",
+    "aChannel": "Bir kanal",
+    "aFile": "Bir dosya",
+    "aWikiPage": "Bir wiki sayfası",
+    "aTask": "Bir görev",
     "execution": {
       "running": "Çalışıyor",
       "sleeping": "Uykuda",

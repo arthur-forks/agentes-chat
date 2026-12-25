@@ -1,6 +1,7 @@
 /** A page as an app writes one, compiled by this package's own typecheck: what must be refused is marked so. */
 import { Button, Field, Form, List, ListRow, Page, TextInput, useCall, useRoute, useWatch, WatchView } from "../index";
 import { Table } from "../table";
+import { Person, PersonPicker, Thing } from "../things";
 
 interface Order {
   id: string;
@@ -36,9 +37,14 @@ export default function Orders({ id }: { id: string | null }) {
         )}
       </WatchView>
       <List>{order.data && <ListRow title={order.data.name} />}</List>
+      <Person id="u1" size="md" />
+      <Thing kind="wiki" id="w1" opens={false} />
       <Form submit="Save" call={rename} onSubmit={() => rename.run({ id: "1", name: "A" })}>
         <Field label="Name">
           <TextInput value="" onChange={(name) => name.trim()} />
+        </Field>
+        <Field label="Baker">
+          <PersonPicker value={null} onChange={(id) => id.trim()} />
         </Field>
       </Form>
     </Page>
@@ -61,6 +67,8 @@ export function Refused() {
       <Button style={{ color: "red" }}>Go</Button>
       {/* @ts-expect-error: a handler is handed no event */}
       <Button onPress={(e: MouseEvent) => e.preventDefault()}>Go</Button>
+      {/* @ts-expect-error: a message is no thing with a name */}
+      <Thing kind="message" id="m1" />
       {/* @ts-expect-error: the variants are three */}
       <Button variant="primary">Go</Button>
     </>
