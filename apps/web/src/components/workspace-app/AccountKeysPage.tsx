@@ -10,8 +10,10 @@ import { errorText, isGone } from "@agenteschat/client/lib/errors";
 import {
   ACCOUNT_KEYS_SEARCHED_FROM,
   accountEnding,
+  accountIs,
   accountKeyRow,
   accountLine,
+  isFilledMany,
   useAppAccount,
 } from "@agenteschat/client/lib/workspace-app-accounts";
 import { managedAppNamed } from "@agenteschat/client/lib/workspace-app-manage";
@@ -35,13 +37,15 @@ import { useOpenAppPage } from "@/hooks/useOpenAppPage";
 import { usePageTitle } from "@/lib/page-title";
 import { softBreaks } from "@/lib/soft-breaks";
 import { useToast } from "@/lib/toast";
+import { AddSeveral } from "./AddSeveral";
+import { ConnectAccount } from "./ConnectAccount";
 import { TakeBack } from "./manage/TakeBack";
 import "./connect-account.css";
 
 /**
- * Many accounts of one kind that an app keeps by keys of its own (ADR 0408 §7, §8), such as the team's phones, for whoever
- * looks after the app: those that need reconnecting first, each signed in to again on the app's page, or disconnected.
- * `app`: its handle or its id.
+ * Many accounts of one kind that an app keeps by keys of its own (ADR 0408 §7, §8), such as the team's phones or a
+ * company's clients at a portal, for whoever looks after the app: those that need reconnecting first, each filled in again
+ * here, or signed in to again on the app's page where its own code holds it, or disconnected. `app`: its handle or its id.
  */
 export function AccountKeysPage({ app, account: name }: { app: string; account: string }) {
   const { t } = useTranslation();
@@ -87,6 +91,9 @@ function Keys({ app, account }: { app: ManagedWorkspaceApp; account: WorkspaceAp
   const openPage = useOpenAppPage(org.id, app.id);
   const [typed, setTyped] = useState("");
   const [ending, setEnding] = useState<{ key: string; title: string } | null>(null);
+  /** The dialog that is open: one more, one of them anew, or several from a file. */
+  const [filling, setFilling] = useState<{ of?: string } | "several" | null>(null);
+  const isFilled = isFilledMany(account);
   // The list is asked for once the typing pauses.
   const find = useSettled(typed, 300).trim();
   const list = useAppAccountKeys(org.id, app.id, account.account, find);
@@ -94,7 +101,7 @@ function Keys({ app, account }: { app: ManagedWorkspaceApp; account: WorkspaceAp
   const keys = list.data?.pages.flatMap((page) => page.keys) ?? [];
   const searches = typed !== "" || find !== "";
   const search = t("workspaceApps.accounts.findMany");
-  const act = (what: "reconnect" | "disconnect", title: string, onClick: () => void) => {
+  const act = (what: "reconnect" | "replace" | "disconnect", title: string, onClick: () => void) => {
     const words = t(`workspaceApps.accounts.act.${what}`);
     return (
       <Button
@@ -113,13 +120,27 @@ function Keys({ app, account }: { app: ManagedWorkspaceApp; account: WorkspaceAp
         title={softBreaks(account.account, "._")}
         meta={softBreaks(accountLine(t, app.name, account), "._")}
         actions={
-          account.held &&
-          account.mayConnect && (
+          account.mayConnect &&
+          (isFilled ? (
+            <>
+              {account.many?.columns && (
+                <Button onClick={() => setFilling("several")}>{t("workspaceApps.accounts.several.open")}</Button>
+              )}
+              <Button variant="primary" onClick={() => setFilling({})}>
+                {t("workspaceApps.accounts.addOne")}
+              </Button>
+            </>
+          ) : (
             <Button onClick={() => openPage(account.held?.at ?? null)}>{t("workspaceApps.accounts.openPage")}</Button>
-          )
+          ))
         }
       />
       <div className="wa-account__many">
+        {(account.many?.total ?? 0) > 0 && (
+          <p className="wa-account__count" aria-live="polite">
+            {accountIs(t, account)}
+          </p>
+        )}
         {(searches || (account.many?.total ?? 0) > ACCOUNT_KEYS_SEARCHED_FROM) && (
           <SearchField
             aria-label={search}
@@ -157,7 +178,10 @@ function Keys({ app, account }: { app: ManagedWorkspaceApp; account: WorkspaceAp
                           </Fragment>
                         ))}
                       >
-                        {reconnects && act("reconnect", title, () => openPage(account.held?.at ?? null))}
+                        {isFilled
+                          ? one.mayConnect &&
+                            act(reconnects ? "reconnect" : "replace", title, () => setFilling({ of: one.key }))
+                          : reconnects && act("reconnect", title, () => openPage(account.held?.at ?? null))}
                         {one.mayDisconnect && act("disconnect", title, () => setEnding({ key: one.key, title }))}
                       </SettingRow>
                     );
@@ -177,6 +201,11 @@ function Keys({ app, account }: { app: ManagedWorkspaceApp; account: WorkspaceAp
           </Refreshing>
         )}
       </div>
+      {filling === "several" ? (
+        <AddSeveral app={app} account={account} onClose={() => setFilling(null)} />
+      ) : (
+        filling && <ConnectAccount app={app} account={account.account} {...filling} onClose={() => setFilling(null)} />
+      )}
       {ending && (
         <TakeBack
           title={softBreaks(t("workspaceApps.accounts.disconnecting", { account: ending.title }), "._")}

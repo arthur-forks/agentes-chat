@@ -169,6 +169,26 @@ const KNOWN = {
   "workspace_app.no_made_secret": "errors.said.changed",
   "workspace_app.account_item_unusable": "errors.workspaceApps.accountItemUnusable",
   "workspace_app.accounts_full": "errors.workspaceApps.accountsFull",
+  "workspace_app.account_key_invalid": "errors.workspaceApps.accountKeyInvalid",
+  "workspace_app.account_key_taken": "errors.workspaceApps.accountKeyTaken",
+  // Several of them from a CSV file.
+  "workspace_app.accounts_file_encoding": "errors.workspaceApps.accountsEncoding",
+  "workspace_app.accounts_file_quote": "errors.workspaceApps.accountsQuote",
+  "workspace_app.accounts_file_empty": "errors.workspaceApps.accountsEmpty",
+  "workspace_app.accounts_file_no_key": "errors.workspaceApps.accountsNoColumn",
+  "workspace_app.accounts_file_missing_column": "errors.workspaceApps.accountsNoColumn",
+  "workspace_app.accounts_file_unknown_column": "errors.workspaceApps.accountsUnknownColumn",
+  "workspace_app.accounts_file_same_column": "errors.workspaceApps.accountsSameColumn",
+  "workspace_app.accounts_file_rows": "errors.workspaceApps.accountsRows",
+  "workspace_app.accounts_file_too_large": "errors.workspaceApps.accountsFileTooLarge",
+  "workspace_app.accounts_file_twice": "errors.workspaceApps.accountsFileTwice",
+  "workspace_app.accounts_file_not_chosen": "errors.workspaceApps.accountsNotChosen",
+  "workspace_app.accounts_row_twice": "errors.workspaceApps.accountsRowTwice",
+  "workspace_app.accounts_row_wide": "errors.workspaceApps.accountsRowWide",
+  "workspace_app.accounts_adding": "errors.workspaceApps.accountsAdding",
+  "workspace_app.accounts_busy": "errors.workspaceApps.accountsBusy",
+  "workspace_app.accounts_no_answer": "errors.workspaceApps.accountsNoAnswer",
+  "workspace_app.accounts_broke_off": "errors.workspaceApps.accountsBrokeOff",
   "workspace_app.no_sign_in_client": "errors.workspaceApps.noSignInClient",
   "workspace_app.no_sign_in_client_there": "errors.said.gone",
   "workspace_app.sign_in_unreachable": "errors.workspaceApps.signInUnreachable",
@@ -1403,6 +1423,8 @@ export function knownErrorText(t: TFunction, error: unknown, locale = "en"): str
       max: formatBytes(locale, typeof most === "number" ? most : MAX_UPLOAD_BYTES),
     });
   }
+  if (error.code === "workspace_app.accounts_file_too_large")
+    return t("errors.workspaceApps.accountsFileTooLarge", { max: Math.floor(Number(error.params?.max) / 1024 ** 2) });
   if (error.code === "workspace_app.files_a_day")
     return t("workspaceApps.refusals.limitReached", { what: t("workspaceApps.limits.uploads") });
   if (error.code === "workspace_app.test_not_made" && error.status >= 500)

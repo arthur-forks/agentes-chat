@@ -498,6 +498,7 @@ import type {
   WorkspaceAppAccountItem,
   WorkspaceAppAccountKeys,
   WorkspaceAppAccountLends,
+  WorkspaceAppAccountOfKeyForm,
   WorkspaceAppActivity,
   WorkspaceAppAddedFile,
   WorkspaceAppCallsDecision,
@@ -529,6 +530,7 @@ import type {
   WorkspaceAppRestoredFiles,
   WorkspaceAppSchedule,
   WorkspaceAppScheduleAct,
+  WorkspaceAppSeveralLine,
   WorkspaceAppSignInClientGiven,
   WorkspaceAppSignInClients,
   WorkspaceAppSignInOutcome,
@@ -1996,6 +1998,17 @@ export interface ApiClient {
       account: string,
       asked: { search?: string; after?: string },
     ): Promise<WorkspaceAppAccountKeys>;
+    /** One of them, with what fills it in anew. */
+    accountKey(orgId: string, app: string, account: string, key: string): Promise<WorkspaceAppAccountOfKeyForm>;
+    /** Adds several of them from a CSV file and the certificates it names. Over once it has said `over`. */
+    addAccounts(
+      orgId: string,
+      app: string,
+      account: string,
+      files: { csv: File; certificates: File[] },
+      onLine: (line: WorkspaceAppSeveralLine) => void,
+      signal?: AbortSignal,
+    ): Promise<void>;
     /** Has the app told again what became of an account and its code never took, or lets go of it. Answers how many. */
     decideAccountChanges(orgId: string, app: string, account: string, act: "retry" | "discard"): Promise<number>;
     /** The address at the service to send me to, for an account that is connected by signing in there. */

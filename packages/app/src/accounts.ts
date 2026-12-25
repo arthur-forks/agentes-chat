@@ -12,9 +12,9 @@ const ask = async (what: string, body: unknown): Promise<unknown> => {
 
 /**
  * Whether the server keeps an account of this kind yet: shared or a person's own, filled in, signed in at its service or
- * held by the app's own code, and a collection only of the last, shared.
+ * held by the app's own code, and a collection only where it is shared and signs in at no service.
  */
-const isServed = ({ scope, many, auth }: Account) => (auth.auth === "held" ? !many || scope === "app" : !many);
+const isServed = ({ scope, many, auth }: Account) => !many || (scope === "app" && auth.auth !== "oauth2");
 const notYet = (what: string) => async () => {
   throw new Error(`${what} is not served by this server yet`);
 };

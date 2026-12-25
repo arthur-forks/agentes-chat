@@ -1,7 +1,8 @@
 /**
  * The accounts an app signs in to by itself (ADR 0408 §8): its code makes and keeps the sign-in, and the platform keeps the
  * record of it, as the code tells it. One the workspace shares is there once the code says it is connected. A person's own is
- * there from when they said the app may hold it, and is connected once the code says so.
+ * there from when they said the app may hold it, and is connected once the code says so. Here too what is true of any
+ * collection, whoever fills it: its keys, its room, and what the code reads of it and lets go of.
  */
 import {
   APP_ACCOUNT_KEY_CHARS,
@@ -17,6 +18,7 @@ import {
   type Executor,
   eq,
   isNull,
+  ne,
   type SQL,
   schema,
   sql,
@@ -70,9 +72,20 @@ export const heldOf = ({ accounts: declared }: Pick<AccountsAsking, "accounts">,
   return one && isHeld(one) ? one : null;
 };
 
+/** A collection, whoever connects its accounts. */
+const manyOf = ({ accounts: declared }: Pick<AccountsAsking, "accounts">, name: string) => {
+  const one = Object.hasOwn(declared, name) ? declared[name] : undefined;
+  return one?.many ? one : null;
+};
+
 /** A key its code may give one of a collection: what people read of it on the app's manage page. */
-const isKey = (key: string | undefined): key is string =>
+export const isKey = (key: string | undefined): key is string =>
   key !== undefined && key.trim() !== "" && key.length <= APP_ACCOUNT_KEY_CHARS && !key.includes("\0");
+
+/** One of a collection is asked for by its key, and one there is one of by none. */
+export function requireKey({ many }: Pick<DeclaredAccount, "many">, key: string | undefined): void {
+  if (many ? !isKey(key) : key !== undefined) throw refusal("limit_reached", { what: "account_key" });
+}
 
 /** Over the accounts: a deleted app has none, though its code still runs once to log out of them. */
 const isOfKeptSql = sql`exists (select 1 from ${workspaceApps} where ${workspaceApps.id} = ${accounts.appId} and ${isKeptSql})`;
@@ -91,7 +104,7 @@ function whichOf(
   declared: DeclaredAccount,
   { account, key, person }: HeldAsked,
 ): Which {
-  if (declared.many ? !isKey(key) : key !== undefined) throw refusal("limit_reached", { what: "account_key" });
+  requireKey(declared, key);
   const who = isOwn(declared) ? whoseOwn(asking.caller, person) : null;
   if (isOwn(declared) && !who) throw refusal("not_lent", notLent(account));
   return {
@@ -114,14 +127,15 @@ async function connecterOf(tx: Executor, app: AppRef, { person }: AppCaller): Pr
   return key?.by ?? null;
 }
 
-/** The app's accounts are held (`lockAccounts`): two that connect at once are counted one after another. */
-async function requireRoom(tx: Transaction, app: AppRef, account: string): Promise<void> {
+/**
+ * Which limit keeps one more out: of all an app's accounts, or of this collection's. Null: there is room. The app's row, or
+ * its accounts (`lockAccounts`), is held: two that connect at once are counted one after another.
+ */
+export async function fullOf(tx: Executor, app: Pick<AppRef, "id">, account: string): Promise<number | null> {
   const its = eq(accounts.appId, app.id);
-  const isFull =
-    (await tx.$count(accounts, its)) >= APP_ACCOUNTS_KEPT ||
-    (await tx.$count(accounts, and(its, eq(accounts.account, account), isNull(accounts.personUserId)))) >=
-      APP_ACCOUNTS_IN_ONE;
-  if (isFull) throw refusal("limit_reached", { what: "accounts" });
+  if ((await tx.$count(accounts, its)) >= APP_ACCOUNTS_KEPT) return APP_ACCOUNTS_KEPT;
+  const ofIt = and(its, eq(accounts.account, account), isNull(accounts.personUserId));
+  return (await tx.$count(accounts, ofIt)) >= APP_ACCOUNTS_IN_ONE ? APP_ACCOUNTS_IN_ONE : null;
 }
 
 export interface HeldDeps {
@@ -131,7 +145,7 @@ export interface HeldDeps {
 }
 
 export function createHeldAccounts({ db, words }: HeldDeps) {
-  /** Runs `change` with the app held, for a call that may write and an account a person approved. */
+  /** Runs `change` with the app held, for a call that may write and an account its code may change. */
   const writing = <T>(
     app: AppRef,
     asking: HeldAsking,
@@ -139,7 +153,7 @@ export function createHeldAccounts({ db, words }: HeldDeps) {
     change: (tx: Transaction, declared: DeclaredAccount, which: Which) => Promise<T>,
   ): Promise<T> => {
     const { account } = asked;
-    const declared = heldOf(asking, account);
+    const declared = heldOf(asking, account) ?? manyOf(asking, account);
     if (!declared || !isServed(declared)) throw refusal("not_bound", { what: account });
     if (asking.readOnly) throw refusal("read_only", { what: account });
     if (asking.pause) throw refusal("paused", { reason: asking.pause });
@@ -225,7 +239,7 @@ export function createHeldAccounts({ db, words }: HeldDeps) {
         // Taken back meanwhile, by whoever waited for its row first.
         if (person && !row && !app.test) throw refusal("not_lent", notLent(account));
         if (row && !row.broken && row.connectedAs === as && (!by || row.connectedByUserId === by)) return;
-        if (!row) await requireRoom(tx, app, account);
+        if (!row && (await fullOf(tx, app, account)) !== null) throw refusal("limit_reached", { what: "accounts" });
         const isFirst = !row || row.broken === "unpaired";
         const set = {
           revision: crypto.randomUUID(),
@@ -257,13 +271,18 @@ export function createHeldAccounts({ db, words }: HeldDeps) {
 
     /** Every one of a collection that is connected, or needs it anew. */
     async list(app: AppRef, asking: AccountsAsking, account: string) {
-      const declared = heldOf(asking, account);
-      if (!declared?.many) throw refusal("not_bound", { what: account });
+      const declared = manyOf(asking, account);
+      if (!declared) throw refusal("not_bound", { what: account });
+      // A test signs in for itself, and what people filled in is the app's.
+      const { id } = isHeld(declared) ? app : appItself(app);
       const rows = await db
         .select({ key: accounts.key, broken: accounts.broken })
         .from(accounts)
         .where(
-          and(eq(accounts.appId, app.id), eq(accounts.account, account), isNull(accounts.personUserId), isOfKeptSql),
+          and(
+            ...[eq(accounts.appId, id), eq(accounts.account, account), ne(accounts.key, "")],
+            ...[isNull(accounts.personUserId), isOfKeptSql],
+          ),
         )
         .orderBy(asc(accounts.key))
         .limit(APP_ACCOUNTS_IN_ONE);
@@ -273,8 +292,10 @@ export function createHeldAccounts({ db, words }: HeldDeps) {
     /** The app has no more use for one of a collection. One that isn't there is gone already. */
     async remove(app: AppRef, asking: HeldAsking, asked: HeldAsked): Promise<void> {
       const { account } = asked;
-      if (!heldOf(asking, account)?.many) throw refusal("not_bound", { what: account });
-      await writing(app, asking, asked, async (tx, _, { its, key }) => {
+      if (!manyOf(asking, account)) throw refusal("not_bound", { what: account });
+      await writing(app, asking, asked, async (tx, declared, { its, key }) => {
+        // What people filled in is the app's: a Version that isn't live drops nothing of it.
+        if (app.test && !isHeld(declared)) return;
         const [gone] = await tx.delete(accounts).where(its).returning();
         if (!gone) return;
         await audit(tx, app, "removed", { account, key, by: asking.caller.person?.id ?? null });

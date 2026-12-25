@@ -131,8 +131,8 @@ export function serve(app: App | undefined) {
       if (kind === "check") {
         const account = Object.hasOwn(app?.app?.accounts ?? {}, name) ? app?.app?.accounts?.[name] : undefined;
         if (!account?.check) throw new Error(`the app checks no account ${name}`);
-        // A key is one of many's: the one the workspace shares has none.
-        const answer = await account.check(ctxOf(caller, signal), "");
+        // A key is one of many's: an account there is one of has none.
+        const answer = await account.check(ctxOf(caller, signal), (input as { key?: string } | null)?.key ?? "");
         return { as: String(answer?.as ?? "") };
       }
       if (kind === "handler" || kind === "respond") {

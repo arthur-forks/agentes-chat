@@ -1386,7 +1386,15 @@ export interface WorkspaceAppAccount {
    */
   held?: { at: string | null } | null;
   /** Many of a kind, by keys of the app's own: how many, and how many need reconnecting. Null or absent: it is one. */
-  many?: { total: number; broken: number } | null;
+  many?: {
+    total: number;
+    broken: number;
+    /**
+     * The first line of the CSV file that adds several (ADR 0408 §7). Null, or absent on a server from before it could:
+     * the app's own code fills them, or it isn't mine to.
+     */
+    columns?: string[] | null;
+  } | null;
 }
 /** One of many of a kind (`GET …/accounts/{account}/keys`). `key`: the app's own name for it. */
 export interface WorkspaceAppAccountOfKey
@@ -1395,6 +1403,10 @@ export interface WorkspaceAppAccountOfKey
     "connectedAs" | "connectedBy" | "connectedAt" | "why" | "said" | "mayConnect" | "mayDisconnect"
   > {
   key: string;
+}
+/** One of them, with what I fill in, where I may (`GET …/accounts/{account}/key`). */
+export interface WorkspaceAppAccountOfKeyForm extends WorkspaceAppAccountOfKey {
+  form: WorkspaceAppAccount["form"];
 }
 export interface WorkspaceAppAccountKeys {
   keys: WorkspaceAppAccountOfKey[];
@@ -1584,6 +1596,8 @@ export interface WorkspaceAppAccountField {
 }
 /** What each field is to hold: `over` is the connection I saw. `unchecked`: without the app's own check. */
 export interface WorkspaceAppAccountConnect {
+  /** Which of many of a kind. */
+  key?: string;
   over: string | null;
   fields?: Record<string, { value: string } | { item: string } | { file: string; password: string } | { keep: true }>;
   /** In place of `fields`: a sign-in at the service that waits, once more. */
@@ -1597,6 +1611,29 @@ export interface WorkspaceAppAccountConnected {
   accounts: WorkspaceAppAccount[];
   check: { why: "failed" | "timed_out" | "unavailable"; said: string | null } | null;
 }
+/** Why a line of the file, or all of it, wasn't taken: an error's code and what it names. */
+export interface WorkspaceAppSeveralRefusal {
+  code: string;
+  params?: Record<string, string | number>;
+}
+/** How adding several goes (`POST …/accounts/{account}/several`), as it goes. `row`: where a spreadsheet shows it. */
+export type WorkspaceAppSeveralLine =
+  /** `unnamed`: certificate files that no row names. */
+  | { kind: "read"; total: number; unnamed: number }
+  /** `unchecked`: kept without the app's own check, which doesn't run now. */
+  | { kind: "connected"; row: number; key: string; unchecked: boolean }
+  /** The app had one of this name, left as it was. */
+  | { kind: "had"; row: number; key: string }
+  | {
+      kind: "failed";
+      row: number;
+      key: string;
+      refusal: WorkspaceAppSeveralRefusal | null;
+      check: WorkspaceAppAccountConnected["check"];
+    }
+  /** `stopped`: why it ended before the file did. */
+  | { kind: "over"; stopped: WorkspaceAppSeveralRefusal | null }
+  | { kind: "wait" };
 /** A Vault item I may have an account use. `username` in the clear, as the Vault shows it. */
 export interface WorkspaceAppAccountItem {
   id: string;

@@ -63,6 +63,7 @@ import {
   maskedOf,
   maskHeaders,
   maskText,
+  standInsIn,
 } from "./accounts/stand-ins";
 import { SAID_OUTSIDE } from "./accounts/state";
 import { refusal } from "./database/answers";
@@ -297,13 +298,16 @@ async function readOut(url: URL, request: Request, isBodyAFile = false): Promise
   return { url, headers, body: whole ?? rest };
 }
 
-/** The accounts whose Stand-in a request holds. */
-function heldIn<T extends Pick<OpenAccount, "standIns">>(
-  { url, headers, body }: Outgoing,
-  accounts: readonly T[],
-): T[] {
+/** Whatever of a request may hold a Stand-in, as text. */
+function textsOf({ url, headers, body }: Outgoing): string[] {
   const texts = [url.href, ...[...headers].flatMap(([, value]) => [value, basicPair(value)])];
   if (body instanceof Uint8Array) texts.push(Buffer.from(body).toString("latin1"));
+  return texts;
+}
+/** The accounts whose Stand-in a request holds. */
+function heldIn<T extends Pick<OpenAccount, "standIns">>(going: Outgoing, accounts: readonly T[]): T[] {
+  if (accounts.length === 0) return [];
+  const texts = textsOf(going);
   return accounts.filter((one) => one.standIns.some((standIn) => texts.some((text) => text.includes(standIn))));
 }
 
@@ -553,12 +557,14 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
         going = await readOut(url, request, asking.isBodyAFile);
         // As they are now: writing it may have taken a while, in which a person took one back.
         let now = await approvedReach(db, itself.id);
-        let its = await deps.accounts.open(app, asking, now.accounts, toward(now));
+        // Of a collection, the ones it names: a Stand-in works in a later call than the one that got it.
+        const of = { standIns: textsOf(going).flatMap(standInsIn) };
+        let its = await deps.accounts.open(app, asking, now.accounts, toward(now), { of });
         const due = heldIn(going, its).filter(({ broken, expiresAt }) => !broken && isDue(expiresAt));
         if (due.length > 0) {
           for (const { id } of due) if (id) await orAborted(deps.accounts.renew(itself, id), signal);
           now = await approvedReach(db, itself.id);
-          its = await deps.accounts.open(app, asking, now.accounts, toward(now));
+          its = await deps.accounts.open(app, asking, now.accounts, toward(now), { of });
         }
         may = mayGo(now);
         if (!may) throw hostRefused();

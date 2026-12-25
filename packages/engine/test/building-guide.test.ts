@@ -70,6 +70,23 @@ export default defineApp({ name: "Taxes", description: "Sends them", language: "
     expect(declaration.accounts.taxes).toMatchObject({ fields: { company: { field: "certificate" } } });
   });
 
+  test("shows one account for each client, checked and gone through by code that builds", async () => {
+    const text = readGuide().files.find(({ path }) => path === "accounts.md")?.text ?? "";
+    const about = text.slice(text.indexOf("## One for each client"));
+    const [declared, used] = [...about.matchAll(/^```ts\n([\s\S]*?)^```$/gm)].map(([, code]) => code);
+    const index = `import { account, defineApp, durable, mutation, plain, secret, secrets, z } from "@agenteschat/app";
+export default defineApp({ name: "Portals", description: "Goes through them", language: "en", accounts: { ${declared} },
+  durable: { collect: durable({ input: z.object({ client: z.string() }) }, async () => null) },
+  tools: { go: mutation({ description: "Goes", input: z.object({}) }, async (ctx) => { ${used} return null; }) },
+});`;
+    const sandbox = createFakeAppSandbox();
+    const { declaration } = built(
+      await sandbox.build({ orgId: "org-1", appId: "app-1", files: source({ "index.ts": index }) }),
+    );
+    await sandbox.close();
+    expect(declaration.accounts.portal).toMatchObject({ many: true, auth: "secrets" });
+  });
+
   /** What an agent with these grants alone was told, with a model that loads the guide, a topic and the team's skill. */
   const talk = async (grants: string[]) => {
     const said: string[] = [];

@@ -1,18 +1,21 @@
-import type { WorkspaceAppAccount, WorkspaceAppSignInOutcome } from "@agenteschat/client";
+import { APP_ACCOUNT_KEY_CHARS } from "@agenteschat/adapters/app-guards";
+import type { WorkspaceAppSignInOutcome } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import {
   type AccountFieldInHand,
   type AccountForm,
+  type AccountInHand,
   accountAct,
   accountIs,
   accountLine,
+  accountTitle,
   accountWhy,
   checkText,
   fieldHint,
   fieldLabel,
   heldLines,
   useAccountForm,
-  useAppAccount,
+  useAccountToFill,
 } from "@agenteschat/client/lib/workspace-app-accounts";
 import { signInEnd, signsIn } from "@agenteschat/client/lib/workspace-app-sign-in";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
@@ -46,11 +49,13 @@ import "./connect-account.css";
  * The product's one dialog for an account a Workspace app uses (ADR 0408 §7), opened from the app's manage page, its card
  * in the chat and its own page: whoever may connect it fills it in, anyone else reads how it stands and whom to ask. What
  * is typed goes from here to the server, and through no frame. A name the app has no account of shows nothing. `outcome`:
- * they are back from signing in at its service. `away`: their own account, lent also when they are away.
+ * they are back from signing in at its service. `away`: their own account, lent also when they are away. `of`: which one of
+ * many of a kind, by the app's name for it. Many that people fill in, opened without it, get one more.
  */
 export function ConnectAccount({
   app,
   account: name,
+  of,
   outcome,
   away,
   onClose,
@@ -58,6 +63,7 @@ export function ConnectAccount({
 }: {
   app: { id: string; name: string };
   account: string;
+  of?: string;
   outcome?: WorkspaceAppSignInOutcome;
   away?: boolean;
   onClose: () => void;
@@ -67,7 +73,7 @@ export function ConnectAccount({
   const { t } = useTranslation();
   const { org } = useOrg();
   const toast = useToast();
-  const { account, error, isFetching } = useAppAccount(org.id, app.id, name);
+  const { account, error, isFetching } = useAccountToFill(org.id, app.id, name, of);
   // Just approved: what was read before says it can't be connected yet.
   const waits = isFetching && !account?.mayConnect;
   const gone = !waits && !account;
@@ -84,7 +90,7 @@ export function ConnectAccount({
 
 type Shown = {
   app: { id: string; name: string };
-  account: WorkspaceAppAccount;
+  account: AccountInHand;
   outcome?: WorkspaceAppSignInOutcome;
   away?: boolean;
   onClose: () => void;
@@ -186,7 +192,7 @@ function Fill({ app, account, away, onClose, onDone }: Shown & { onDone: () => v
     <Dialog
       open
       onOpenChange={(on) => !on && (done ? onDone() : onClose())}
-      title={softBreaks(t(`workspaceApps.accounts.title.${act}`, { account: account.account }), "._")}
+      title={softBreaks(accountTitle(t, account, act), "._")}
       description={softBreaks(accountLine(t, app.name, account), "._")}
       closeLabel={t("common.close")}
       unsaved={hand.isChanged && !done}
@@ -225,6 +231,23 @@ function Fill({ app, account, away, onClose, onDone }: Shown & { onDone: () => v
                     <Notice tone="warn" icon="alert">
                       {why}
                     </Notice>
+                  )}
+                  {hand.key && (
+                    <Field
+                      label={t("workspaceApps.accounts.name")}
+                      hint={{
+                        name: t("common.about", { label: t("workspaceApps.accounts.name") }),
+                        text: t("workspaceApps.accounts.nameHint"),
+                      }}
+                    >
+                      <Input
+                        value={hand.key.value}
+                        autoComplete="off"
+                        spellCheck={false}
+                        maxLength={APP_ACCOUNT_KEY_CHARS}
+                        onChange={(event) => hand.key?.set(event.target.value)}
+                      />
+                    </Field>
                   )}
                   {hand.items.length > 0 && <FillAll hand={hand} />}
                   {asRows ? (

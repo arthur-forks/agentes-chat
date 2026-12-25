@@ -62,6 +62,11 @@ const ASKS: [string, unknown][] = [
   // The accounts people connected, which it may use and not end.
   [`await ctx.accounts.shop.get()`, {}],
   [`await ctx.accounts.shop.needsReconnect()`, {}],
+  [`return ctx.accounts.shops.list()`, { gave: [{ key: "north", state: "connected" }] }],
+  [`await ctx.accounts.shops.get("north")`, {}],
+  [`await ctx.accounts.shops.get("south")`, { code: "not_bound" }],
+  [`await ctx.accounts.shops.needsReconnect("north", "Over")`, {}],
+  [`await ctx.accounts.shops.remove("north")`, {}],
   [`await ctx.webhooks.hook.url()`, { code: "not_bound", reason: "test" }],
   // Outside, by a socket that a test can't have more of than the app.
   [`const socket = await ctx.openSocket("wss://nowhere.example.com/live")`, { code: "host_not_approved" }],

@@ -23825,9 +23825,6 @@
   "issues.work.label": {
     "value": "{{name}}'s work"
   },
-  "issues.work.downstream": {
-    "value": "Delegated work"
-  },
   "issues.work.runningTitle": {
     "value": "{{name}} is working on it"
   },
@@ -23845,6 +23842,9 @@
   },
   "issues.work.stalledTitle": {
     "value": "{{name}} stopped {{when}}"
+  },
+  "issues.work.downstream": {
+    "value": "Delegated work"
   },
   "issues.work.stalledText": {
     "value": "The task is still with {{name}}, but no run is going."
@@ -46682,6 +46682,60 @@
   },
   "errors.workspaceApps.accountsFull": {
     "value": "This app keeps {{max}} accounts, the most it can. Someone has to take one back first."
+  },
+  "errors.workspaceApps.accountKeyInvalid": {
+    "value": "The name takes up to {{max}} characters, on a single line."
+  },
+  "errors.workspaceApps.accountKeyTaken": {
+    "value": "There is an account with this name already. Pick another name."
+  },
+  "errors.workspaceApps.accountsEncoding": {
+    "value": "This file isn't a CSV file in UTF-8. Save it again as CSV UTF-8."
+  },
+  "errors.workspaceApps.accountsQuote": {
+    "value": "A quotation mark on row {{row}} is out of place, and the rest of the file can't be read."
+  },
+  "errors.workspaceApps.accountsEmpty": {
+    "value": "This file has no accounts under its first line."
+  },
+  "errors.workspaceApps.accountsNoColumn": {
+    "value": "This file has no column called {{column}}."
+  },
+  "errors.workspaceApps.accountsUnknownColumn": {
+    "value": "The title of column {{column}} isn't one this account has. The empty file has them all."
+  },
+  "errors.workspaceApps.accountsSameColumn": {
+    "value": "Column {{column}} has the title of another one."
+  },
+  "errors.workspaceApps.accountsRows": {
+    "value": "This file has more than {{max}} accounts, the most there can be."
+  },
+  "errors.workspaceApps.accountsAdding": {
+    "value": "Another file is being added in this workspace. Try again once it ends."
+  },
+  "errors.workspaceApps.accountsBusy": {
+    "value": "The server is adding other files. Try again in a few minutes."
+  },
+  "errors.workspaceApps.accountsFileTwice": {
+    "value": "Two of the certificates picked are called {{file}}. Give one another name."
+  },
+  "errors.workspaceApps.accountsFileTooLarge": {
+    "value": "This is too large to add at once. The most is {{max}} MB."
+  },
+  "errors.workspaceApps.accountsNotChosen": {
+    "value": "The file named here wasn't picked."
+  },
+  "errors.workspaceApps.accountsRowTwice": {
+    "value": "Rows {{rows}} have the same name. Keep one of them."
+  },
+  "errors.workspaceApps.accountsRowWide": {
+    "value": "This row has more cells than there are columns."
+  },
+  "errors.workspaceApps.accountsNoAnswer": {
+    "value": "The check got no answer many times in a row, so the rest wasn't tried."
+  },
+  "errors.workspaceApps.accountsBrokeOff": {
+    "value": "It broke off. What is connected stays. Add the same file again to go on."
   },
   "errors.workspaceApps.noSignInClient": {
     "value": "This workspace has no Sign-in client for {{host}} yet."
@@ -69792,6 +69846,9 @@
   "workspaceApps.accounts.title.replace": {
     "value": "Replace {{account}}"
   },
+  "workspaceApps.accounts.title.add": {
+    "value": "Add an account to {{account}}"
+  },
   "workspaceApps.accounts.line": {
     "value": "{{app}} uses this account. Its secrets go only to {{hosts}}, and to no other address."
   },
@@ -69905,6 +69962,111 @@
   },
   "workspaceApps.accounts.seeMany": {
     "value": "See them"
+  },
+  "workspaceApps.accounts.addFirst": {
+    "value": "Add accounts"
+  },
+  "workspaceApps.accounts.addOne": {
+    "value": "Add one"
+  },
+  "workspaceApps.accounts.name": {
+    "value": "Name in the app"
+  },
+  "workspaceApps.accounts.nameHint": {
+    "value": "What tells this account from the others, such as the client's number. It can't be changed later."
+  },
+  "workspaceApps.accounts.several.open": {
+    "value": "Add several"
+  },
+  "workspaceApps.accounts.several.title": {
+    "value": "Add several to {{account}}"
+  },
+  "workspaceApps.accounts.several.line": {
+    "value": "They come from a CSV file, an account on each row. No app and no agent sees the files, and they aren't kept."
+  },
+  "workspaceApps.accounts.several.columns": {
+    "value": "The file's columns"
+  },
+  "workspaceApps.accounts.several.columnsHint": {
+    "value": "Under key goes what the app calls each account, such as the client's number."
+  },
+  "workspaceApps.accounts.several.columnsFiles": {
+    "value": "Under a certificate goes the name of its file, such as company.pfx."
+  },
+  "workspaceApps.accounts.several.empty": {
+    "value": "Download the empty file"
+  },
+  "workspaceApps.accounts.several.file": {
+    "value": "CSV file"
+  },
+  "workspaceApps.accounts.several.certificates": {
+    "value": "Certificate files"
+  },
+  "workspaceApps.accounts.several.certificatesHint": {
+    "value": "All those the CSV file names, picked together."
+  },
+  "workspaceApps.accounts.several.files": {
+    "value": {
+      "one": "{{count}} file",
+      "other": "{{count}} files"
+    }
+  },
+  "workspaceApps.accounts.several.add": {
+    "value": "Add them"
+  },
+  "workspaceApps.accounts.several.reading": {
+    "value": "Reading the file"
+  },
+  "workspaceApps.accounts.several.done": {
+    "value": "{{done}} of {{total}}"
+  },
+  "workspaceApps.accounts.several.stays": {
+    "value": "Closing this page stops it. What is connected by then stays."
+  },
+  "workspaceApps.accounts.several.had": {
+    "value": {
+      "one": "{{count}} was there already and was left as it was",
+      "other": "{{count}} were there already and were left as they were"
+    }
+  },
+  "workspaceApps.accounts.several.failed": {
+    "value": {
+      "one": "{{count}} wasn't connected",
+      "other": "{{count}} weren't connected"
+    }
+  },
+  "workspaceApps.accounts.several.left": {
+    "value": {
+      "one": "{{count}} wasn't tried",
+      "other": "{{count}} weren't tried"
+    }
+  },
+  "workspaceApps.accounts.several.unchecked": {
+    "value": {
+      "one": "{{count}} was connected without the app's check, which can't run right now",
+      "other": "{{count}} were connected without the app's check, which can't run right now"
+    }
+  },
+  "workspaceApps.accounts.several.unnamed": {
+    "value": {
+      "one": "{{count}} certificate is named by no row",
+      "other": "{{count}} certificates are named by no row"
+    }
+  },
+  "workspaceApps.accounts.several.row": {
+    "value": "Row {{row}}"
+  },
+  "workspaceApps.accounts.several.noName": {
+    "value": "No name"
+  },
+  "workspaceApps.accounts.several.mend": {
+    "value": "Mend those rows and add the same file again. The ones that are connected are left as they are."
+  },
+  "workspaceApps.accounts.several.again": {
+    "value": "Add a file again"
+  },
+  "workspaceApps.accounts.several.onWeb": {
+    "value": "Several at once are added on the web."
   },
   "workspaceApps.accounts.findMany": {
     "value": "Search by name"

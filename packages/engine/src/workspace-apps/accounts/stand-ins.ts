@@ -11,6 +11,9 @@ import { APP_MASKED_CHARS } from "@agenteschat/adapters";
  */
 export const makeStandIn = () => `standin_${Buffer.from(crypto.getRandomValues(new Uint8Array(24))).toString("hex")}`;
 
+/** Every one a text holds, whosever it is. */
+export const standInsIn = (text: string): string[] => text.match(/standin_[0-9a-f]{48}/g) ?? [];
+
 /** One value of an account as the server uses it. */
 export interface HeldValue {
   field: string;

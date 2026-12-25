@@ -60,6 +60,7 @@ exists; a job that isn't here gets its line when it gets its first dialog. [`tes
 | Choose who thinks for an agent | `useWhoThinks()`; the same dialog for one agent or several |
 | Create an agent, a channel | `useNewAgent()`; New channel in the sidebar and the command menu |
 | Connect an app, a mailbox, a database | `useAppStore()`, one shape: what it is, the steps, Advanced settings folded |
+| Connect an account an app uses, several from a file | `ConnectAccount`; `AddSeveral`, from the page of an account there are many of |
 | Connect a computer or a phone | `ConnectDialog`, over the page the person is on, never a trip to Settings |
 | Who sees a thing | `WhoSeesDialog`; `AccessDialog` where each person has a level |
 | Pick agents, pick people | `AgentCheckList`; `PeoplePicker` |

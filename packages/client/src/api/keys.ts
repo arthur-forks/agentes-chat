@@ -223,6 +223,9 @@ export const keys = {
   /** Many of a kind that an app keeps, by what was looked for. */
   workspaceAppAccountKeys: (orgId: string, app: string, account: string, search: string) =>
     ["org", orgId, "workspace-app-reach", "account-keys", app, account, search] as const,
+  /** One of them, by its key. */
+  workspaceAppAccountKey: (orgId: string, app: string, account: string, key: string) =>
+    ["org", orgId, "workspace-app-reach", "account-key", app, account, key] as const,
   /** What each app holds of mine. */
   workspaceAppsLent: (orgId: string) => ["org", orgId, "workspace-app-reach", "lent"] as const,
   /** What I let an app read in my name, and under it what it read, by what was looked for. */

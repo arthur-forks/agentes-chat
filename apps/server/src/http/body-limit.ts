@@ -1,3 +1,4 @@
+import { APP_ACCOUNTS_SENT_BYTES } from "@agenteschat/adapters/app-guards";
 import { TRACKER_LIMITS } from "@agenteschat/analytics";
 import { FEEDBACK_INBOX_BYTES } from "@agenteschat/engine";
 import { SKILL_ZIP_BASE64_CHARS } from "@agenteschat/tokens/skills";
@@ -47,6 +48,8 @@ const LIMITS: [RegExp, number][] = [
   [/\/organizations\/[^/]+\/skills\/import$/, SKILL_ZIP_BYTES],
   // A batch of notes: the web app keeps one under 8 Mi characters of JSON, and a character is up to 3 bytes on the wire.
   [/\/organizations\/[^/]+\/wiki\/import$/, 32 * MIB],
+  // The accounts of a collection, with their certificates (ADR 0408 §7).
+  [/\/workspace-apps\/[^/]+\/accounts\/[^/]+\/several$/, APP_ACCOUNTS_SENT_BYTES],
   // Another server's feedback with its pictures as base64 (ADR 0160 §13).
   [/^\/api\/feedback\/inbox$/, FEEDBACK_INBOX_BYTES],
   // Product analytics' tracker calls (ADR 0274): a view or an event, read before anyone is known.

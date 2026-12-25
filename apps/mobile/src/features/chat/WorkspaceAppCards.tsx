@@ -1,6 +1,13 @@
 import { useWorkspaceAppAccounts, useWorkspaceApps } from "@agenteschat/client";
 import { can } from "@agenteschat/client/lib/permissions";
-import { accountAct, accountIs, accountWaits, cardAccounts } from "@agenteschat/client/lib/workspace-app-accounts";
+import {
+  accountAct,
+  accountIs,
+  accountTitle,
+  accountWaits,
+  cardAccounts,
+  cardConnects,
+} from "@agenteschat/client/lib/workspace-app-accounts";
 import {
   type WorkspaceAppCard,
   workspaceAppCardsOf,
@@ -125,14 +132,13 @@ function Accounts({ app, names }: { app: string; names: string[] }) {
   const askFor = useAskFor();
   const accounts = cardAccounts(useWorkspaceAppAccounts(orgId, app).data, names);
   return accounts.map((one) => {
-    const { account, state, mayConnect, ask } = one;
-    const act = t(`workspaceApps.accounts.title.${accountAct(one)}`, { account });
-    const button =
-      state === "connected"
-        ? null
-        : mayConnect
-          ? { label: act, onPress: () => router.push(appAccountHref(app, account)) }
-          : ask && askFor(ask);
+    const { account, mayConnect, ask } = one;
+    const act = accountTitle(t, one, accountAct(one));
+    const button = !cardConnects(one)
+      ? null
+      : mayConnect
+        ? { label: act, onPress: () => router.push(appAccountHref(app, account)) }
+        : ask && askFor(ask);
     return (
       <View key={account} style={styles.account}>
         <Text variant="small">{account}</Text>

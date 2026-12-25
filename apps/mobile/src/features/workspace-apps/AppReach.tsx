@@ -150,7 +150,7 @@ function Accounts({ access, archived }: Section) {
   const title = t("workspaceApps.reach.groups.account");
   const stands = (name: string) => accounts?.find(({ account }) => account === name);
   /** What its button does: one a row, the first thing there is to do about it. */
-  const buttonOf = ({ account, act, ask, missing, waits, lists }: AccountRow) => {
+  const buttonOf = ({ account, act, ask, missing, waits, lists, isEmpty }: AccountRow) => {
     if (missing)
       return waits || archived
         ? null
@@ -162,7 +162,7 @@ function Accounts({ access, archived }: Section) {
       };
     if (lists)
       return {
-        label: t("workspaceApps.accounts.seeMany"),
+        label: t(`workspaceApps.accounts.${isEmpty ? "addFirst" : "seeMany"}`),
         onPress: () => router.push(appAccountKeysHref(app.id, account)),
       };
     return ask ? askFor(ask) : null;

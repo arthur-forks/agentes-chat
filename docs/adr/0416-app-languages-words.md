@@ -331,8 +331,7 @@ prototypes drew and under §4 to §7. What is still to be worded, by the ADR tha
 - **Versions and App packages** (ADR 0403, ADR 0410): the notices of a failed rebuild and of a protocol number about
   to be dropped, the panel that says an app needs an update, the Building guide's row on the Skills screen, and a
   Version refused for text that looks like a secret.
-- **Accounts and Sign-in clients** (ADR 0408): "Add several" with the reasons a
-  row fails, the Sign-in client's form, list and confirmation, and the phone's "add it on the web".
+- **Accounts and Sign-in clients** (ADR 0408): the Sign-in client's form, list and confirmation.
 - **Activity** (ADR 0406, 0408): a socket's closings and who closed it, and the pause of an app's message deliveries.
 - **Limits and usage** (ADR 0413): the labels of what is counted of a Visit.
 - **Notifications and the audit log** (ADR 0405 to 0409, ADR 0414): a line for each kind of notification and a

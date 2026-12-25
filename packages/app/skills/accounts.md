@@ -47,8 +47,9 @@ they connect it: on your reply's card, on the app's "Manage" page or in the app 
   minute, it runs before anything is kept, and it runs again each time the account is connected. It must change nothing.
 - An app has at most 50 accounts and an account 30 fields of 16 KB.
 
-`many` with anything but `held()` passes the type check and this server doesn't serve it yet: a Version that declares one
-is kept and never goes live.
+`many: true` is for as many accounts as the app has clients or stores ("One for each client", below). With `oauth2()`, or
+with `scope: "person"`, it passes the type check and this server doesn't serve it yet: a Version that declares one is kept
+and never goes live.
 
 ## A certificate
 
@@ -84,6 +85,50 @@ const { certificate, chain } = await company.read();
 - To sign XML, make its canonical form in the code, or with an npm package that takes a signer of your own. Never ask for
   the file, the key or its password: no package that needs them can work here.
 - It ends on a day of its own. From then on `get()` is refused with `needs_reconnect`, and whoever connected it is told.
+
+## One for each client
+
+An app that works for many companies signs in as each of them. Declare one account with `many: true` and the fields that
+each has. Whoever looks after the app connects them, each under a key: what your tables call that client, such as its
+number.
+
+```ts
+portal: account({
+  scope: "app",
+  many: true,
+  hosts: ["portal.example.com"],
+  auth: secrets({ user: plain({ label: "User" }), password: secret({ label: "Password" }) }),
+  check: async (ctx, key) => {
+    const { user, password } = await ctx.accounts.portal.get(key);
+    const headers = { "x-user": user, "x-password": password };
+    const answer = await fetch("https://portal.example.com/me", { headers, signal: ctx.signal });
+    if (!answer.ok) throw new Error(`The portal answered ${answer.status}`);
+    return { as: (await answer.json()).name };
+  },
+}),
+```
+
+```ts
+const today = new Date().toISOString().slice(0, 10);
+for (const { key, state } of await ctx.accounts.portal.list()) {
+  if (state === "connected") await ctx.durable.collect.start({ client: key }, { key: `${key} ${today}` });
+}
+```
+
+- `get(key)`, `needsReconnect(key, reason)` and `remove(key)` are about one of them, and `list()` gives every key with how
+  it stands. A key nobody connected is refused with `not_bound`, so ask `list()` for the ones there are.
+- They are added one at a time in a dialog, or hundreds at once on the web, from a CSV file with a row for each and the
+  certificates it names. That is the product's own "Add several", on the page of this account under "Manage". **Never ask
+  for that file, in the chat, on a page or in a folder of the Drive**, and write no import of your own: the file is full of
+  passwords, and no app and no agent sees it. Tell the person where it is and what your keys are.
+- `check` runs for each one of the file, eight at a time. So keep it small and let `ctx.signal` end it.
+- A list that people read by, such as each client's name, is a table of yours by the same key. Nobody connects an account
+  by adding a row there, and a client without an account is one to show as such, with `connect("portal")` beside it.
+- `onChange` (below) hears each one with its `key`. After a file of hundreds that takes a while: it is told in the
+  background, and other work of the app goes on.
+- Work on one client in a call or an execution of its own: what fails for one doesn't stop the others. Where each has a
+  certificate it is the only way, as a call that got two of them can show neither.
+- An app has at most 2,000 of one account and 5,000 in all.
 
 ## Whose account it is
 
@@ -319,7 +364,7 @@ export default function PhonesPage() {
 - **Keep the sign-in in the app's tables before you say `connected`**, and in nothing else: not in a log, an error, a status,
   an answer or a notice. The server can't mask what it doesn't know.
 - `many: true` is for more than one, by keys of your own, which people read: a name, never a secret. `list()` gives them
-  with how each stands, `remove(key)` lets one go. An app has at most 2,000 of one account and 5,000 in all. Without
+  with how each stands, `remove(key)` lets one go. Without
   `many` there is one, and none of these takes a key. With `scope: "person"` each person has their own, once they said on
   the card that the app may hold it, and can't have `many`.
 - `get(key)` gives no field, as the code has them. It is refused as in "When there is none", so ask it before you use a

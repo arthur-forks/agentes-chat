@@ -16,7 +16,7 @@ import {
   type RateLimiter,
   retryInSeconds,
 } from "@agenteschat/adapters";
-import { and, asc, type Database, eq, inArray, isNotNull, isNull, or, rowsOf, schema, sql } from "@agenteschat/db";
+import { and, asc, type Database, eq, inArray, isNotNull, isNull, ne, or, rowsOf, schema, sql } from "@agenteschat/db";
 import { openSecret, sealSecret } from "../../crypto";
 import { redactCredentials } from "../../tool-detail";
 import { openItemValue } from "../../vault/seal";
@@ -36,7 +36,7 @@ import {
   isOwn,
 } from "./approved";
 import { isExpired, type KeptCertificate, keptCertificate, signWith } from "./certificates";
-import { createHeldAccounts, heldOf } from "./held";
+import { createHeldAccounts, heldOf, requireKey } from "./held";
 import { agreesTo, isLentNowSql, notLent, presentIn, whoseOwn } from "./own";
 import { type HeldValue, maskedOf, maskText } from "./stand-ins";
 import { type AccountBreak, breakAccount, pointerBreakSql, type VaultPart } from "./state";
@@ -54,6 +54,8 @@ export interface OpenField {
 /** An account as it is connected now, its values open. */
 export interface OpenAccount {
   name: string;
+  /** Which of a collection. Empty: there is one. */
+  key: string;
   /** Null: one being tried before it is kept (`Trying`). */
   id: string | null;
   revision: string | null;
@@ -75,6 +77,8 @@ export interface OpenAccount {
 /** An account as a person fills it in, for the app's own check before anything of it is kept. */
 export interface Trying {
   account: string;
+  /** Which of a collection. Empty: there is one. */
+  key: string;
   values: HeldValue[];
   certificates: OpenField[];
 }
@@ -101,6 +105,27 @@ export const accountsAsked = (
   const present = presentIn(caller);
   return { accounts, caller, people: new Set(present ? [present] : []), trying, given: new Map(), handed: new Map() };
 };
+
+/** The rows of each account together, which there may be thousands of. */
+export function byAccount<R extends { account: { id: string } }>(rows: readonly R[]): R[][] {
+  const accounts = new Map<string, R[]>();
+  for (const row of rows) {
+    const its = accounts.get(row.account.id);
+    if (its) its.push(row);
+    else accounts.set(row.account.id, [row]);
+  }
+  return [...accounts.values()];
+}
+
+/** The account being tried, which the code gets in place of the one that is connected. */
+const isTried = ({ trying }: AccountsAsking, name: string, key = "") => trying?.account === name && trying.key === key;
+
+/** Which of a collection to open: a call uses a few of what may be thousands. Left out of it: none. */
+export interface OfMany {
+  keys?: readonly string[];
+  /** Those whose Stand-in it is. */
+  standIns?: readonly string[];
+}
 
 const fieldAad = (orgId: string, accountId: string, field: string) =>
   `workspace-app-account|${orgId}|${accountId}|${field}`;
@@ -184,31 +209,63 @@ export function createAppAccounts({
     words: (app, asking, text) => cleaner(app, asking).then((clean) => clean.text(text)),
   });
   const { renew, settled } = createRenewal({ db, keyWrappers, wire, log });
-  /** Over the accounts: which of these names the call may use. `known`: of everyone's own, for what its code may say of them. */
-  function usableBy({ accounts: declared, caller, people }: AccountsAsking, names: readonly string[], known: boolean) {
+  /**
+   * Over the accounts: which of these names the call may use, and of a collection those its code got in the call, beside
+   * `of`. `known`: every one there is, of everyone's own too, for what its code may say of them.
+   */
+  function usableBy(asking: AccountsAsking, names: readonly string[], known: boolean, of: OfMany = {}) {
+    const { accounts: declared, caller, people, handed, trying } = asking;
     const own = names.filter((name) => declared[name] && isOwn(declared[name]));
-    const shared = names.filter((name) => !own.includes(name));
+    const many = names.filter((name) => declared[name]?.many);
+    const shared = names.filter((name) => !own.includes(name) && !many.includes(name));
+    const ofMany = and(
+      inArray(workspaceAppAccounts.account, many),
+      isNull(workspaceAppAccounts.personUserId),
+      ne(workspaceAppAccounts.key, ""),
+      // Its place is taken by what is being tried.
+      trying
+        ? or(ne(workspaceAppAccounts.account, trying.account), ne(workspaceAppAccounts.key, trying.key))
+        : undefined,
+      known
+        ? undefined
+        : or(
+            inArray(workspaceAppAccounts.id, [...handed.keys()]),
+            inArray(workspaceAppAccounts.key, [...(of.keys ?? [])]),
+            inArray(
+              workspaceAppAccounts.id,
+              db
+                .select({ id: workspaceAppAccountFields.accountId })
+                .from(workspaceAppAccountFields)
+                .where(inArray(workspaceAppAccountFields.standIn, [...(of.standIns ?? [])])),
+            ),
+          ),
+    );
     const lent = and(
       inArray(workspaceAppAccounts.personUserId, [...people]),
       isLentNowSql,
       presentIn(caller) ? undefined : eq(workspaceAppAccounts.away, true),
     );
     return or(
-      and(inArray(workspaceAppAccounts.account, shared), isNull(workspaceAppAccounts.personUserId)),
+      and(
+        inArray(workspaceAppAccounts.account, shared),
+        isNull(workspaceAppAccounts.personUserId),
+        eq(workspaceAppAccounts.key, ""),
+      ),
+      many.length > 0 ? ofMany : undefined,
       and(inArray(workspaceAppAccounts.account, own), known ? isNotNull(workspaceAppAccounts.personUserId) : lent),
     );
   }
 
   /**
    * These accounts of the app, each as it is now, and of a person's own only those the call may use. One that stopped
-   * working is written down as such.
+   * working is written down as such. `of`: which of a collection, beside those its code got.
    */
   async function open(
     app: AppRef,
     asking: AccountsAsking,
     approved: readonly ApprovedAccount[],
     names: readonly string[],
-    { known = false }: { known?: boolean } = {},
+    { known = false, of }: { known?: boolean; of?: OfMany } = {},
   ): Promise<OpenAccount[]> {
     const { accounts: declared, trying, given } = asking;
     const tried = names.flatMap((name): OpenAccount[] =>
@@ -216,6 +273,7 @@ export function createAppAccounts({
         ? [
             {
               name,
+              key: trying.key,
               id: null,
               revision: null,
               own: null,
@@ -229,7 +287,7 @@ export function createAppAccounts({
           ]
         : [],
     );
-    const kept = names.filter((name) => name !== trying?.account);
+    const kept = names.filter((name) => name !== trying?.account || declared[name]?.many);
     const rows =
       kept.length > 0
         ? await db
@@ -244,7 +302,7 @@ export function createAppAccounts({
             .innerJoin(workspaceAppAccountFields, eq(workspaceAppAccountFields.accountId, workspaceAppAccounts.id))
             .leftJoin(vaultItems, eq(vaultItems.id, workspaceAppAccountFields.vaultItemId))
             .leftJoin(workspaceAppAccountSignIns, eq(workspaceAppAccountSignIns.accountId, workspaceAppAccounts.id))
-            .where(and(eq(workspaceAppAccounts.appId, appItself(app).id), usableBy(asking, kept, known)))
+            .where(and(eq(workspaceAppAccounts.appId, appItself(app).id), usableBy(asking, kept, known, of)))
             .orderBy(
               asc(workspaceAppAccounts.account),
               asc(workspaceAppAccounts.id),
@@ -252,11 +310,11 @@ export function createAppAccounts({
             )
         : [];
     const opened = await Promise.all(
-      [...new Set(rows.map(({ account }) => account.id))].map(async (id) => {
-        const of = rows.filter(({ account }) => account.id === id);
-        const { account, signIn } = of[0] as (typeof rows)[number];
+      byAccount(rows).map(async (its) => {
+        const { account, signIn } = its[0] as (typeof rows)[number];
         const one: OpenAccount = {
           name: account.account,
+          key: account.key,
           id: account.id,
           revision: account.revision,
           own: account.personUserId === null ? null : { person: account.personUserId, agreed: account.agreedHosts },
@@ -264,7 +322,7 @@ export function createAppAccounts({
           values: [],
           known: [],
           certificates: [],
-          standIns: of.map(({ field }) => field.standIn),
+          standIns: its.map(({ field }) => field.standIn),
           expiresAt: signIn?.expiresAt ?? null,
         };
         const fields = declared[account.account]?.fields ?? {};
@@ -274,7 +332,7 @@ export function createAppAccounts({
         const isMisfit = why !== null;
         const certificates: OpenField[] = [];
         for (const [name, field] of Object.entries(fields)) {
-          const row = of.find((row) => row.field.field === name);
+          const row = its.find((row) => row.field.field === name);
           if (!row || !isOfKind(row.field, field)) why ??= "fields";
           else if (row.field.certificate) {
             const opened = await keptCertificate(keyWrappers, row.field);
@@ -333,7 +391,7 @@ export function createAppAccounts({
   async function get(app: AppRef, asking: AccountsAsking, name: string, person?: string, key?: string) {
     if (heldOf(asking, name))
       return { fields: {}, revision: (await held.get(app, asking, { account: name, key, person })).revision };
-    const account = await usable(app, asking, name, person);
+    const account = await usable(app, asking, name, person, key);
     if (account.id) asking.handed.set(account.id, { name, standIns: account.standIns, isOwn: account.own !== null });
     const plain = account.values.filter(({ kind }) => kind !== "hidden");
     await noteUse(
@@ -359,17 +417,18 @@ export function createAppAccounts({
     asking: AccountsAsking,
     {
       account: name,
+      key,
       field,
       person,
       scheme,
       certificate: got,
-    }: { account: string; field: string; person?: string; scheme: string; certificate: string },
+    }: { account: string; key?: string; field: string; person?: string; scheme: string; certificate: string },
     bytes: Uint8Array,
   ): Promise<Uint8Array> {
     const rule = { limit: APP_SIGNATURES_A_MINUTE, windowMs: 60_000 };
     const { allowed, resetAt } = await rateLimiter.consume(`workspace-app-sign:${appItself(app).id}`, rule);
     if (!allowed) throw refusal("rate_limited", { retryable: true, seconds: retryInSeconds(resetAt) });
-    const account = await usable(app, asking, name, person);
+    const account = await usable(app, asking, name, person, key);
     const certificate = account.certificates.find((one) => one.field === field);
     if (certificate?.kept.certificate !== got) throw refusal("not_bound", { what: `${name}.${field}` });
     return signWith(certificate.kept, scheme, bytes);
@@ -397,14 +456,24 @@ export function createAppAccounts({
     return { value: held.value, hosts, itemId: held.itemId };
   }
 
-  /** The account, or the refusal its state is. */
-  async function usable(app: AppRef, asking: AccountsAsking, name: string, person?: string): Promise<OpenAccount> {
+  /** The account, or the refusal its state is. `key`: which of a collection. */
+  async function usable(
+    app: AppRef,
+    asking: AccountsAsking,
+    name: string,
+    person?: string,
+    key?: string,
+  ): Promise<OpenAccount> {
     const declared = Object.hasOwn(asking.accounts, name) ? asking.accounts[name] : undefined;
     if (!declared) throw refusal("not_bound", { what: name });
+    requireKey(declared, key);
     const who = isOwn(declared) && asking.trying?.account !== name ? whoseOwn(asking.caller, person) : null;
     if (who) asking.people.add(who);
-    const opened = await open(app, asking, await approvedAccounts(db, appItself(app).id), [name]);
-    const account = opened.find(({ id, own }) => id === null || (own?.person ?? null) === who);
+    const approved = await approvedAccounts(db, appItself(app).id);
+    const opened = await open(app, asking, approved, [name], { of: { keys: key === undefined ? [] : [key] } });
+    const account = isTried(asking, name, key)
+      ? opened.find(({ id }) => id === null)
+      : opened.find((one) => one.id !== null && one.key === (key ?? "") && (one.own?.person ?? null) === who);
     if (!account) throw isOwn(declared) ? refusal("not_lent", notLent(name)) : refusal("not_bound", { what: name });
     if (account.broken) throw refusal("needs_reconnect", { what: name, reason: account.broken });
     return account;
@@ -436,13 +505,19 @@ export function createAppAccounts({
       if (its && !its.broken && (!revision || revision === its.revision)) await say(its);
       return;
     }
+    requireKey(declared, key);
     // The app's own, which people connected: what a Version that isn't live says of it changes nothing for the live one.
     if (app.test) return;
-    const people = new Set(who ? [who] : []);
+    const its = { ...asking, people: new Set(who ? [who] : []), handed: new Map() };
     const [row] = await db
       .select({ id: workspaceAppAccounts.id, revision: workspaceAppAccounts.revision })
       .from(workspaceAppAccounts)
-      .where(and(eq(workspaceAppAccounts.appId, app.id), usableBy({ ...asking, people }, [name], false)));
+      .where(
+        and(
+          eq(workspaceAppAccounts.appId, app.id),
+          usableBy(its, [name], false, { keys: key === undefined ? [] : [key] }),
+        ),
+      );
     if (row && (!revision || revision === row.revision)) await say(row);
   }
 
@@ -452,11 +527,15 @@ export function createAppAccounts({
     if (names.length > 0) {
       const approved = await approvedAccounts(db, appItself(app).id);
       await open(app, asking, approved, names);
-      // The code may have read a value of anybody's in another call, and say it in this one: only the ones it reads.
+      // The code may have read a value of anybody's, or of any of a collection, in another call, and say it in this one:
+      // only the ones it reads.
       const read = names.filter((name) => {
         const one = asking.accounts[name] as DeclaredAccount;
-        const reach = approvedOf(approved, { account: name, own: true });
-        return isOwn(one) && Object.entries(one.fields).some(([field, of]) => heldAs(of, field, reach) === "secret");
+        const reach = approvedOf(approved, { account: name, own: isOwn(one) });
+        return (
+          (isOwn(one) || one.many) &&
+          Object.entries(one.fields).some(([field, of]) => heldAs(of, field, reach) === "secret")
+        );
       });
       if (read.length > 0) await open(app, asking, approved, read, { known: true });
     }

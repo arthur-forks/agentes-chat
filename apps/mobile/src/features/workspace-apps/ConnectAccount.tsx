@@ -1,23 +1,21 @@
-import {
-  useAppSignInOutcome,
-  type WorkspaceAppAccount,
-  type WorkspaceAppAccountItem,
-  type WorkspaceAppSignInOutcome,
-} from "@agenteschat/client";
+import { APP_ACCOUNT_KEY_CHARS } from "@agenteschat/adapters/app-guards";
+import { useAppSignInOutcome, type WorkspaceAppAccountItem, type WorkspaceAppSignInOutcome } from "@agenteschat/client";
 import { isGone } from "@agenteschat/client/lib/errors";
 import {
   type AccountFieldInHand,
   type AccountForm,
+  type AccountInHand,
   accountAct,
   accountIs,
   accountLine,
+  accountTitle,
   accountWhy,
   checkText,
   fieldHint,
   fieldLabel,
   heldLines,
   useAccountForm,
-  useAppAccount,
+  useAccountToFill,
 } from "@agenteschat/client/lib/workspace-app-accounts";
 import { isOwnAccount } from "@agenteschat/client/lib/workspace-app-lending";
 import { signsIn } from "@agenteschat/client/lib/workspace-app-sign-in";
@@ -53,16 +51,19 @@ import { SignInAccount } from "./SignInAccount";
 /**
  * An account a Workspace app uses (ADR 0408 §7), the web's dialog as a screen: opened from the app's manage page, its card
  * in the chat, its own page and right after its approval. What is typed goes from here to the server, and into no web view.
+ * `of`: which one of many of a kind, by the app's name for it. Many that people fill in, opened without it, get one more.
  */
 export function ConnectAccountScreen({
   app,
   account: name,
+  of,
   then = [],
   away,
   signedIn,
 }: {
   app: string;
   account: string;
+  of?: string | undefined;
   then?: string[];
   /** Of the person's own: which they lend also when they are away. Undefined: they weren't asked yet. */
   away?: string[] | undefined;
@@ -73,7 +74,7 @@ export function ConnectAccountScreen({
   const orgId = useOrgId();
   const appName = useAppName(app);
   const pageAt = useAppPageHref(app);
-  const { account, error, isFetching, refetch } = useAppAccount(orgId, app, name);
+  const { account, error, isFetching, refetch } = useAccountToFill(orgId, app, name, of);
   const back = useAppSignInOutcome(orgId, signedIn ?? "", signedIn !== undefined);
   // Just approved: what was read before says it can't be connected yet.
   const waits = appName === null || back.isLoading || (isFetching && !account?.mayConnect);
@@ -111,7 +112,7 @@ interface Then {
 }
 interface Shown {
   app: { id: string; name: string };
-  account: WorkspaceAppAccount;
+  account: AccountInHand;
 }
 
 function Opened({ outcome, ...on }: Shown & Then & { outcome: WorkspaceAppSignInOutcome | undefined }) {
@@ -183,7 +184,7 @@ function Fill({ app, account, then, away }: Shown & Then) {
   const [act] = useState(() => accountAct(account));
   const why = accountWhy(t, account);
   const leave = useUnsavedGuard(hand.isChanged && !done);
-  const title = t(`workspaceApps.accounts.title.${act}`, { account: account.account });
+  const title = accountTitle(t, account, act);
   const press = async (how: () => Promise<boolean>) => {
     if (await how()) successHaptic();
   };
@@ -235,6 +236,22 @@ function Fill({ app, account, then, away }: Shown & Then) {
           <Notice icon="info" style={styles.notice}>
             {why}
           </Notice>
+        </>
+      ) : null}
+      {hand.key ? (
+        <>
+          <GroupedHeader>{t("workspaceApps.accounts.name")}</GroupedHeader>
+          <GroupedList>
+            <InputField
+              label={t("workspaceApps.accounts.name")}
+              value={hand.key.value}
+              onChange={hand.key.set}
+              autoCapitalize="none"
+              maxLength={APP_ACCOUNT_KEY_CHARS}
+              {...NEXT_FIELD}
+            />
+          </GroupedList>
+          <GroupedFooter>{t("workspaceApps.accounts.nameHint")}</GroupedFooter>
         </>
       ) : null}
       {hand.items.length > 0 ? (

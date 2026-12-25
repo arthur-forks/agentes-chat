@@ -213,6 +213,20 @@ export const APP_ACCOUNTS_KEPT = 5000;
 /** Accounts in one collection (`many`), and the characters of the key each goes by. Chosen, not yet measured. */
 export const APP_ACCOUNTS_IN_ONE = 2000;
 export const APP_ACCOUNT_KEY_CHARS = 200;
+/**
+ * "Add several": the CSV file, everything sent with it, the accounts tried at once and how often one is tried again that
+ * nothing answered. After so many in a row without an answer the rest is left. A server goes through so many files at once,
+ * one of a workspace, and whoever looks at the app hears of it no more often than this. Chosen; what 2,000 took is in ADR 0408.
+ */
+export const APP_ACCOUNTS_FILE_BYTES = 4 * MiB;
+export const APP_ACCOUNTS_SENT_BYTES = 32 * MiB;
+export const APP_ACCOUNTS_TRIED_AT_ONCE = 8;
+export const APP_ACCOUNT_TRY_AGAIN_MS = [1000, 4000];
+export const APP_ACCOUNTS_SILENT = 10;
+export const APP_ACCOUNT_FILES_AT_ONCE = 4;
+/** How long the files may take to arrive: they hold one of those places meanwhile. */
+export const APP_ACCOUNTS_ARRIVE_MS = 5 * 60_000;
+export const APP_ACCOUNTS_TOLD_MS = 1000;
 /** Of a collection, on a page of its list. */
 export const APP_ACCOUNT_KEYS_SHOWN = 50;
 /** Changes of an app's accounts that its code is told of at once, one at a time for each key. Chosen, not yet measured. */
