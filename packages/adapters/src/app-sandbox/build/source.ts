@@ -37,16 +37,28 @@ export function pathProblem(path: string): string | null {
 export const megabytes = (bytes: number) => `${Math.ceil((bytes / 1024 / 1024) * 10) / 10} MiB`;
 const lineOf = (text: string, at: number) => text.slice(0, at).split("\n").length;
 
-/** Everything the source is refused for by its files alone. */
-export function sourceProblems(files: readonly AppSourceFile[]): AppBuildProblem[] {
+/** What a source is refused for by how much it is, which can be told before any of it is read. */
+export function sizeProblems(files: readonly { path: string; size: number }[]): AppBuildProblem[] {
   const problems: AppBuildProblem[] = [];
   const limit = (what: string, text: string, file?: string) =>
     problems.push({ kind: "limit", limit: what, text, file });
   if (files.length > APP_SOURCE_FILES)
     limit("source_files", `The source has ${files.length} files. An app may have ${APP_SOURCE_FILES}.`);
+  const bytes = files.reduce((all, { size }) => all + size, 0);
+  if (bytes > APP_SOURCE_BYTES)
+    limit("source_bytes", `The source has ${megabytes(bytes)}. An app may have ${megabytes(APP_SOURCE_BYTES)}.`);
+  for (const { path, size } of files)
+    if (size > APP_SOURCE_FILE_BYTES)
+      limit("file_bytes", `${path} has ${megabytes(size)}. One file may have 2,000,000 bytes.`, path);
+  return problems;
+}
+
+/** Everything the source is refused for by its files alone. */
+export function sourceProblems(files: readonly AppSourceFile[]): AppBuildProblem[] {
+  const problems = sizeProblems(files.map(({ path, data }) => ({ path, size: data.byteLength })));
+  const limit = (what: string, text: string, file?: string) =>
+    problems.push({ kind: "limit", limit: what, text, file });
   const sum = (of: readonly AppSourceFile[]) => of.reduce((all, { data }) => all + data.byteLength, 0);
-  if (sum(files) > APP_SOURCE_BYTES)
-    limit("source_bytes", `The source has ${megabytes(sum(files))}. An app may have ${megabytes(APP_SOURCE_BYTES)}.`);
   const typed = sum(files.filter(({ path }) => isTypeScript(path)));
   if (typed > APP_TYPESCRIPT_BYTES)
     limit(
@@ -71,8 +83,6 @@ export function sourceProblems(files: readonly AppSourceFile[]): AppBuildProblem
       const text = `${path} and ${other} are one path on some computers: capital letters alone tell no two apart.`;
       problems.push({ kind: "path", file: path, text });
     }
-    if (data.byteLength > APP_SOURCE_FILE_BYTES)
-      limit("file_bytes", `${path} has ${megabytes(data.byteLength)}. One file may have 2,000,000 bytes.`, path);
     if (isDeclarations(path))
       problems.push({
         kind: "types",

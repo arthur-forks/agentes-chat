@@ -17350,6 +17350,8 @@
       "create_app": "Çalışma alanı uygulaması başlat",
       "read_app": "Çalışma alanı uygulamasını oku",
       "change_app": "Çalışma alanı uygulamasını değiştir",
+      "fetch_app": "Uygulama kodunu bilgisayara koy",
+      "submit_app": "Çalışma alanı uygulamasının kodunu gönder",
       "share_app": "Çalışma alanı uygulamasını paylaşmayı iste",
       "publish_app": "Çalışma alanı uygulamasının Sürümünü yayına al",
       "test_app": "Çalışma alanı uygulamasını dene",
@@ -23276,6 +23278,14 @@
     "change_app": {
       "label": "Çalışma alanı uygulamasını değiştir",
       "description": "İsteyen kişinin sahibi olduğu veya değiştirtebildiği bir uygulamanın kodunu değiştirir ve derler."
+    },
+    "fetch_app": {
+      "label": "Bir uygulamanın kodunu kendi bilgisayarına koy",
+      "description": "Dosyaları kendisi düzenleyen bir ajan için uygulamanın kodunu oradaki bir klasöre koyar."
+    },
+    "submit_app": {
+      "label": "Bir uygulamanın kodunu kendi bilgisayarından gönder",
+      "description": "Ajanın o klasörde değiştirdiklerini derler. Gerisi, bir uygulamayı değiştirdiğindeki gibidir."
     },
     "publish_app": {
       "label": "Çalışma alanı uygulamasının Sürümünü yayına al",

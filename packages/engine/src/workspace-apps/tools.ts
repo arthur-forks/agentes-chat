@@ -29,6 +29,7 @@ import {
   ValidationError,
 } from "../errors";
 import { formatBytes } from "../format";
+import type { MachineCaller } from "../machine-hub";
 import { personBehindCall } from "../requester";
 import { assertCanWork } from "../standing";
 import { cardsUnseen } from "../surfaces/turn";
@@ -41,6 +42,7 @@ import { ownNames } from "./accounts/own";
 import { unconnected } from "./accounts/state";
 import {
   APP_HANDLE_CHARS,
+  type AppChangeAnswer,
   type AppFileChange,
   appVersion,
   changeWorkspaceApp,
@@ -55,6 +57,7 @@ import {
   type WorkspaceApp,
 } from "./apps";
 import type { AppCardState } from "./card";
+import { folderTools } from "./folder-tools";
 import type { AppHeldBack } from "./live";
 import { appliedMigrations, settleShape } from "./migrations";
 import { type AppPageError, appPageErrors } from "./page";
@@ -100,11 +103,25 @@ const refused = ({ message, code }: ReturnType<typeof refusal>, workspaceApp?: A
   data: { code, ...(workspaceApp ? { workspaceApp } : {}) },
 });
 
-/** `publicUrl`: this server's address, for whoever reads a reply where no card shows. */
+export interface Submitting {
+  app: WorkspaceApp;
+  userId: string;
+  build(limits: Omit<ReturnType<typeof limitsOf>, "late">): Promise<AppChangeAnswer>;
+  kept?(): Promise<{ app: WorkspaceApp; said: string }>;
+}
+
+/**
+ * `publicUrl`: this server's address, for whoever reads a reply where no card shows. `computers`: where an agent on one has
+ * an app's source as files.
+ */
 export function createAppToolSource({
   publicUrl,
+  computers,
   ...deps
-}: Omit<AppVersionDeps & TestToolDeps, "db"> & { publicUrl?: string }): ToolSource {
+}: Omit<AppVersionDeps & TestToolDeps, "db"> & {
+  publicUrl?: string;
+  computers?: { hub: MachineCaller };
+}): ToolSource {
   const at = (ctx: ToolContext): AppVersionDeps => ({ ...deps, db: ctx.db });
 
   async function asker(ctx: ToolContext): Promise<string> {
@@ -154,6 +171,96 @@ export function createAppToolSource({
         "workspace_app.no_version",
       );
     return { userId, app, version };
+  }
+
+  /**
+   * Has a change built and says how that ended, in words and on the card: every tool that sends one in ends here.
+   * `kept`: once a Version was kept, what else is done with the app, and what is said of it first.
+   */
+  async function submitted(ctx: ToolContext, { app, userId, build, kept }: Submitting): Promise<ToolOutput> {
+    const card = async (state: Partial<AppCardState> & Pick<AppCardState, "state">): Promise<AppCardState> => {
+      const version = state.version ?? (await liveNow(ctx, app)) ?? undefined;
+      return {
+        appId: app.id,
+        name: app.name,
+        forUserId: userId,
+        ...ownerOf(app, userId),
+        ...state,
+        ...(version === undefined ? {} : { version }),
+      };
+    };
+    const { late, ...limits } = limitsOf(ctx);
+    try {
+      const answer = await build(limits);
+      if (!answer.ok) {
+        if ("unmade" in answer)
+          return {
+            content: `Nothing was built, because some changes can't be made:\n${answer.unmade.map((line) => `- ${line}`).join("\n")}`,
+            isError: true,
+            data: { code: "workspace_app.unmade_changes" },
+          };
+        const limit = answer.problems.find((one) => one.limit)?.limit;
+        return {
+          content: `The build failed and nothing was kept.\n\n${problemsText(answer.problems)}`,
+          isError: true,
+          data: {
+            code: "workspace_app.build_failed",
+            workspaceApp: await card({ state: "failed", ...(limit ? { limit } : {}) }),
+          },
+        };
+      }
+      const { version, live, waits, heldBack } = answer;
+      let said = "";
+      if (kept) ({ app, said } = await kept());
+      const made = { id: app.id, handle: app.handle, version: version.number };
+      if (heldBack?.why === "overtaken")
+        return {
+          content: `${said}Version ${version.number} of "${version.declaration.name}" (${app.handle}) is built and kept, and it is not live. ${heldBack.text} Read the app again before you change it.`,
+          data: { app: made, workspaceApp: await card({ state: "live" }) },
+        };
+      if (heldBack) {
+        const { content, code } = heldBackReport(app, version, heldBack, await liveNow(ctx, app));
+        return {
+          content: said + content,
+          isError: true,
+          data: { code, app: made, workspaceApp: await card({ state: "failed", code, ...keptBy(code, version) }) },
+        };
+      }
+      const shared = !(await isDraft(ctx.db, app));
+      const request = await requestOf(ctx.db, version);
+      const pieces = live ? [] : await waitsNow(ctx.db, version);
+      const toConnect = await toConnectOf(ctx, app, version);
+      const held = { approval: "waiting", owner: "ready", held: "held" } as const;
+      return {
+        content:
+          said +
+          buildReport(app, answer, { shared, asks: request, pieces, owns: app.ownerUserId === userId }) +
+          (live ? "" : await versionLink(ctx, app, version)) +
+          whoConnects(toConnect),
+        data: {
+          app: made,
+          workspaceApp: await card({
+            state: live ? "live" : held[heldFor(version, waits)],
+            name: version.declaration.name,
+            version: version.number,
+            ...(live && answer.sizes.pageBytes !== null ? { page: true } : {}),
+            ...(shared ? { shared } : {}),
+            ...(request ? { requestId: request.id } : {}),
+            ...(toConnect.names.length > 0 ? { accounts: toConnect.names } : {}),
+          }),
+        },
+      };
+    } catch (thrown) {
+      const error = late?.aborted && !ctx.signal?.aborted && thrown === late.reason ? tooLate() : thrown;
+      const known = refusal(error);
+      const max = known.params?.limitBytes;
+      return refused(
+        known,
+        NOT_THE_SOURCE.has(known.code ?? "")
+          ? await card({ state: "failed", code: known.code, ...(typeof max === "number" ? { max } : {}) })
+          : undefined,
+      );
+    }
   }
 
   const tools: ToolDefinition[] = [
@@ -357,97 +464,23 @@ export function createAppToolSource({
         };
         if (changes.length === 0) return say((await rename()).trim());
 
-        const base = typeof input.base_version === "number" ? input.base_version : null;
-        const card = async (state: Partial<AppCardState> & Pick<AppCardState, "state">): Promise<AppCardState> => {
-          const version = state.version ?? (await liveNow(ctx, app)) ?? undefined;
-          return {
-            appId: app.id,
-            name: app.name,
-            forUserId: userId,
-            ...ownerOf(app, userId),
-            ...state,
-            ...(version === undefined ? {} : { version }),
-          };
-        };
-        const { late, ...limits } = limitsOf(ctx);
-        try {
-          const answer = await changeWorkspaceApp(at(ctx), app, {
-            base,
-            changes,
-            message: str(input.message).trim(),
-            held: input.build_only === true,
-            by: { userId, agentId: ctx.agentId },
-            ...limits,
-          });
-          if (!answer.ok) {
-            if ("unmade" in answer)
-              return {
-                content: `Nothing was built, because some changes can't be made:\n${answer.unmade.map((line) => `- ${line}`).join("\n")}`,
-                isError: true,
-                data: { code: "workspace_app.unmade_changes" },
-              };
-            const limit = answer.problems.find((one) => one.limit)?.limit;
-            return {
-              content: `The build failed and nothing was kept.\n\n${problemsText(answer.problems)}`,
-              isError: true,
-              data: {
-                code: "workspace_app.build_failed",
-                workspaceApp: await card({ state: "failed", ...(limit ? { limit } : {}) }),
-              },
-            };
-          }
-          const { version, live, waits, heldBack } = answer;
+        return submitted(ctx, {
+          ...{ app, userId },
+          build: (limits) =>
+            changeWorkspaceApp(at(ctx), app, {
+              base: typeof input.base_version === "number" ? input.base_version : null,
+              changes,
+              message: str(input.message).trim(),
+              held: input.build_only === true,
+              by: { userId, agentId: ctx.agentId },
+              ...limits,
+            }),
           // Only with a Version kept. Someone may have taken the handle meanwhile, which undoes no build.
-          const renamed = await rename().catch((error) => `${refusal(error).message} It is still ${app.handle}. `);
-          const made = { id: app.id, handle: app.handle, version: version.number };
-          if (heldBack?.why === "overtaken")
-            return {
-              content: `${renamed}Version ${version.number} of "${version.declaration.name}" (${app.handle}) is built and kept, and it is not live. ${heldBack.text} Read the app again before you change it.`,
-              data: { app: made, workspaceApp: await card({ state: "live" }) },
-            };
-          if (heldBack) {
-            const { content, code } = heldBackReport(app, version, heldBack, await liveNow(ctx, app));
-            return {
-              content: renamed + content,
-              isError: true,
-              data: { code, app: made, workspaceApp: await card({ state: "failed", code, ...keptBy(code, version) }) },
-            };
-          }
-          const shared = !(await isDraft(ctx.db, app));
-          const request = await requestOf(ctx.db, version);
-          const pieces = live ? [] : await waitsNow(ctx.db, version);
-          const toConnect = await toConnectOf(ctx, app, version);
-          const held = { approval: "waiting", owner: "ready", held: "held" } as const;
-          return {
-            content:
-              renamed +
-              buildReport(app, answer, { shared, asks: request, pieces, owns: app.ownerUserId === userId }) +
-              (live ? "" : await versionLink(ctx, app, version)) +
-              whoConnects(toConnect),
-            data: {
-              app: made,
-              workspaceApp: await card({
-                state: live ? "live" : held[heldFor(version, waits)],
-                name: version.declaration.name,
-                version: version.number,
-                ...(live && answer.sizes.pageBytes !== null ? { page: true } : {}),
-                ...(shared ? { shared } : {}),
-                ...(request ? { requestId: request.id } : {}),
-                ...(toConnect.names.length > 0 ? { accounts: toConnect.names } : {}),
-              }),
-            },
-          };
-        } catch (thrown) {
-          const error = late?.aborted && !ctx.signal?.aborted && thrown === late.reason ? tooLate() : thrown;
-          const known = refusal(error);
-          const max = known.params?.limitBytes;
-          return refused(
-            known,
-            NOT_THE_SOURCE.has(known.code ?? "")
-              ? await card({ state: "failed", code: known.code, ...(typeof max === "number" ? { max } : {}) })
-              : undefined,
-          );
-        }
+          kept: async () => {
+            const said = await rename().catch((error) => `${refusal(error).message} It is still ${app.handle}. `);
+            return { app, said };
+          },
+        });
       }),
     },
     {
@@ -652,7 +685,12 @@ export function createAppToolSource({
     },
     ...testTools({ guarded, named, appRef, deps }),
   ];
-  return { name: "workspace-apps", tools: async () => (areAppsOn() ? tools : []) };
+  const onComputer = computers ? folderTools({ guarded, asker, appRef, submitted, at, hub: computers.hub }) : [];
+  return {
+    name: "workspace-apps",
+    // A folder is for whoever has file tools of their own on a computer: no other brain hears of one.
+    tools: async (ctx) => (areAppsOn() ? [...tools, ...(ctx.bridge && !ctx.bridge.taskId ? onComputer : [])] : []),
+  };
 }
 
 /** How long a call may build and migrate: `late` fires where whoever called stops listening. */

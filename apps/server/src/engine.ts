@@ -906,6 +906,7 @@ export function buildEngine(o: EngineOptions) {
               places: appPlaces,
               speech: appSpeech,
               webhooks: appHooks,
+              computers: { hub: machineHub },
             }),
             // And the tools of the ones an agent was given (ADR 0409).
             createAppAgentToolSource({

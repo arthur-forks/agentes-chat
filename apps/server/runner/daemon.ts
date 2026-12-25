@@ -3,6 +3,7 @@ import type { EventEmitter } from "node:events";
 import { mkdirSync, realpathSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { APP_FOLDERS } from "@agenteschat/adapters/app-folder";
 import { GROK_ACCOUNT_HOMES } from "@agenteschat/adapters/command-policy";
 import { type KnownLabel, scrubLogLine } from "@agenteschat/adapters/error-scrub";
 import {
@@ -3864,6 +3865,12 @@ export class RunnerDaemon implements RequestObserver {
         return { kind: "list", summary: `looked at ${p(req.path)}`, said: { key: "looked", path: p(req.path) } };
       case "search":
         return { kind: "list", summary: `searched ${p(req.path)}`, said: { key: "looked", path: p(req.path) } };
+      case "app.folder": {
+        const at = p(`${APP_FOLDERS}/${req.folder}`);
+        return req.action === "write" || req.action === "aside"
+          ? { kind: "write", summary: `wrote ${at}`, said: { key: "wrote", path: at } }
+          : { kind: "read", summary: `read ${at}`, said: { key: "read", path: at } };
+      }
       case "push":
         return { kind: "push", summary: `sent ${p(req.path)}`, said: { key: "sent", path: p(req.path) } };
       case "exec": {

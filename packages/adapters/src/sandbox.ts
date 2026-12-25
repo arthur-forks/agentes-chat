@@ -4,6 +4,7 @@
  * No environment variables of ours go with a command. The only secrets a computer holds are those a person
  * sealed to it (ADR 0027), which we relay without being able to read.
  */
+import type { AppFolderReply, AppFolderRequest } from "./app-folder";
 import type { MachineReplies, MachineRequest, SecretRequest } from "./machine-protocol";
 
 export interface ExecRequest {
@@ -105,6 +106,8 @@ export interface ComputerChannel {
   listFiles(id: string, path: string, depth?: number): Promise<SandboxFile[]>;
   /** Lines matching a pattern in the files under `path`, found on the computer with `readFile`'s checks on each. */
   searchFiles(id: string, request: SearchRequest): Promise<MachineReplies["search"]>;
+  /** The folder an app's source is edited in there (ADR 0412 §2), by its name. */
+  appFolder(id: string, folder: string, request: AppFolderRequest, signal?: AbortSignal): Promise<AppFolderReply>;
   /** The computer sends a file (a folder: zipped) straight to `target`, so the bytes never pass through the model. */
   pushFile(id: string, path: string, target: PushTarget): Promise<PushReceipt>;
   /** The computer fetches a stored file to `path` itself, for what `writeFile` can't carry. */

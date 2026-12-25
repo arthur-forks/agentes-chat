@@ -1,3 +1,4 @@
+import type { AppFolderReply, AppFolderRequest } from "./app-folder";
 import type { MergeDone } from "./command-policy";
 import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout";
 import type { VisitAnswer, VisitCommand, VisitFileTo, VisitOpened, VisitProfile } from "./visits";
@@ -9,7 +10,7 @@ import type { VisitAnswer, VisitCommand, VisitFileTo, VisitOpened, VisitProfile 
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 128;
+export const MACHINE_PROTOCOL_VERSION = 129;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -1181,6 +1182,11 @@ export const CERTIFICATE_PROTOCOL = 127;
  * binds no app to an older runner's computer and sends it none of these.
  */
 export const VISITS_PROTOCOL = 128;
+/**
+ * From this protocol on (ADR 0412 §2): `app.folder`, the folder an agent edits a Workspace app's source in. The server
+ * asks no older runner, and tells the agent that its computer needs an update.
+ */
+export const APP_FOLDER_PROTOCOL = 129;
 /** A form summary's bounds: its fields, its submit controls and one label, in characters. */
 export const CAPTCHA_FORM_LIMITS = { fields: 24, submits: 8, label: 120 } as const;
 /** The most UTF-8 bytes one serialized CAPTCHA challenge takes. */
@@ -4331,6 +4337,8 @@ export type MachineRequest = (
       maxResults: number;
       contextLines: number;
     }
+  /** `APP_FOLDER_PROTOCOL`: `folder` is the name of one app's (`APP_FOLDER_NAME`), in the agent's own folder. */
+  | ({ op: "app.folder"; folder: string } & AppFolderRequest)
   | ({ op: "secret" } & SecretRequest)
   /** Protocol 13: sign-ins and accounts of the computer brains (ADR 0041). Not per agent. */
   | ({ op: "account" } & AccountRequest)
@@ -4629,6 +4637,7 @@ export const MACHINE_OPS: readonly MachineOp[] = [
   "write",
   "list",
   "search",
+  "app.folder",
   "push",
   "pull",
   "secret",
@@ -4736,6 +4745,8 @@ export interface MachineReplies {
   list: { entries: FileEntry[] };
   /** Matching lines and the context around them, in file order; `truncated`: more were left out (the cap, or time). */
   search: { hits: FileMatch[]; truncated: boolean };
+  /** `APP_FOLDER_PROTOCOL`. */
+  "app.folder": AppFolderReply;
   /** What was sent: the uploaded name (`report.pdf`, or `folder.zip`), bytes and SHA-256 (hex). */
   push: { name: string; size: number; sha256: string; contentType: string };
   /** What landed at the path: its bytes and SHA-256 (hex). */

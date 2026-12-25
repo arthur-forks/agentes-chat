@@ -21,6 +21,7 @@ import type { WebPushSender } from "./web-push";
 export * from "./agent-mail";
 export * from "./agent-mail-fake";
 export * from "./app-database";
+export * from "./app-folder";
 export * from "./app-sandbox";
 export * from "./argument-limit";
 export * from "./blob";

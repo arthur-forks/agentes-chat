@@ -17425,6 +17425,8 @@
       "create_app": "Workspace-App beginnen",
       "read_app": "Workspace-App lesen",
       "change_app": "Workspace-App ändern",
+      "fetch_app": "Code einer Workspace-App auf den Computer legen",
+      "submit_app": "Code einer Workspace-App einreichen",
       "share_app": "Um Freigabe einer Workspace-App bitten",
       "publish_app": "Version einer Workspace-App live schalten",
       "test_app": "Workspace-App testen",
@@ -23357,6 +23359,14 @@
     "change_app": {
       "label": "Workspace-App ändern",
       "description": "Ändert den Code einer App, die der Person gehört, die gefragt hat, oder die sie ändern lassen darf, und baut sie."
+    },
+    "fetch_app": {
+      "label": "Code einer App auf den eigenen Computer legen",
+      "description": "Legt den Code einer App dort in einen Ordner, für einen Agenten, der Dateien selbst bearbeitet."
+    },
+    "submit_app": {
+      "label": "Code einer App vom eigenen Computer einreichen",
+      "description": "Baut, was der Agent in diesem Ordner geändert hat. Alles andere ist wie beim Ändern einer App."
     },
     "publish_app": {
       "label": "Version einer Workspace-App live schalten",

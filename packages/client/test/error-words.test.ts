@@ -899,6 +899,10 @@ const PLAIN_LINE = new Set([
   "workspace_app.no_person",
   "workspace_app.not_allowed",
   "workspace_app.outside_collaborator",
+  // `fetch_app` and `submit_app`, where the computer or the turn has no files to edit.
+  "workspace_app.half_fetched",
+  "workspace_app.no_file_tools",
+  "workspace_app.old_computer",
   // Clips (ADR 0293): only an agent's `generate_video` meets these, and it tells the people in its own words.
   "videos.frame",
   "videos.model",
