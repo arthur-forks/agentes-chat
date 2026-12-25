@@ -14,12 +14,14 @@ export {
   prefersReducedMotion,
   readingKey,
   SearchSelect,
+  SkeletonRow,
   useDarkTheme,
   useFieldControl,
   useKitWords,
 } from "@agenteschat/ui";
 export { EDGE_ROOM } from "@agenteschat/ui/floating";
 export { ENGLISH_TABLE_WORDS } from "@agenteschat/ui/kit-words";
+export { matchesWords } from "@agenteschat/ui/search";
 /** Radix's own: a piece that needs the product's `Popover` too takes it under another name. */
 export { Popover } from "radix-ui";
 export { createPortal } from "react-dom";

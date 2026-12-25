@@ -7,7 +7,6 @@ import { matchesWords } from "../search";
 import { useFieldControl } from "./Field";
 import { NoMatch } from "./KitWords";
 import { ChosenValue, type SelectOption } from "./Select";
-import { SkeletonRow } from "./Skeleton";
 import { SearchField } from "./Toolbar";
 
 export interface SearchSelectLabels {
@@ -35,8 +34,8 @@ export interface SearchSelectProps<V extends string = string, O extends SelectOp
    * came so far, still searched here.
    */
   onSearch?: (query: string) => void;
-  /** More of them are on their way: a list with none says so, and not that there are none. */
-  loading?: boolean;
+  /** What a list with no row shows in place of "Nothing found": they are on their way, or didn't come. */
+  none?: ReactNode;
   /** A row; default: its leading mark, label and description, as `Select` draws them. */
   renderOption?: (option: O) => ReactNode;
   /** What the trigger shows; default: the chosen option's face or logo and its label, as `Select`'s, else `placeholder`. */
@@ -98,7 +97,7 @@ export function SearchSelect<V extends string = string, O extends SelectOption<V
   groupLabel = (group) => group,
   matches = defaultMatches,
   onSearch,
-  loading,
+  none,
   renderOption,
   renderValue,
   placeholder,
@@ -238,8 +237,7 @@ export function SearchSelect<V extends string = string, O extends SelectOption<V
               />
             </div>
             <div className="ac-tz__list ac-search__list" role="listbox" id={listId} aria-label={labels.list}>
-              {flat.length === 0 &&
-                (loading ? <SkeletonRow seed={1} /> : <NoMatch query={query} empty={labels.empty} />)}
+              {flat.length === 0 && (none ?? <NoMatch query={query} empty={labels.empty} />)}
               {groups.map(([group, list], g) => {
                 const rows = list.map((o) => {
                   index += 1;

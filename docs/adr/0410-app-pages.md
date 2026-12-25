@@ -166,7 +166,8 @@ ways, is `{agentes: 1, type, …}`.
   One message asks for up to 50 `things`, each a `kind` and an `id`, and is answered by their names in the same order,
   `null` for each it can't name, with no reason. Or it holds what a person typed into a `PersonPicker`, `people`, and is
   answered with up to 50 people of the app's audience, and whether there are more. A picture is a person's photo at 96
-  pixels, as text. An answer of `null` as a whole says that the host could not ask, and the page asks again.
+  pixels, as text. An answer of `null` as a whole says that the host could not ask, and the page asks again. A
+  thing with no name is asked about again once the person comes back to the page: they may have lent it their view.
 - **`dim`** says a dialog opened or closed, and **`undim`** says the person cleared it (§8).
 - **`review`** asks the host to open the card on which a person lends the app something. The host draws the card.
   The page learns only that it asked.
@@ -466,12 +467,12 @@ What the kit weighs as built (2026-12-25), with every part of §6 and the Bridge
 
 | Piece | Script | Styles |
 | --- | ---: | ---: |
-| The core | 499,507 | 118,353 |
+| The core | 499,524 | 118,353 |
 | `/table` | 8,671 | 7,005 |
 | `/chart` | 59,764 | 16,147 |
 | `/date` | 7,493 | 2,210 |
 | `/files` | 9,388 | 3,724 |
-| `/things` | 6,582 | 5,364 |
+| `/things` | 7,276 | 5,364 |
 
 The font is 38,496. So the core's script has under 1 KB left: what comes next has to cut something first. The heaviest are `react-dom` (207 KB), the icons (over 22 KB) and Radix's select (18 KB).
 

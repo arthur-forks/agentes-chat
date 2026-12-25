@@ -44,6 +44,7 @@ const PLACES = {
   paused: "appKit.paused",
   crashed: "appKit.crashed",
   gone: "errors.said.gone",
+  notLoaded: "common.loadFailed",
   someone: "threads.someone",
   aChannel: "appKit.aChannel",
   aFile: "appKit.aFile",

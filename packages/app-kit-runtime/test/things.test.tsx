@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, jest, setSystemTime, test } from "bun:test";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
@@ -88,7 +88,7 @@ describe("Thing", () => {
     let answer = (_: unknown) => {};
     await show(() => <Thing kind="channel" id="c_1" />, { lookup: () => new Promise((done) => (answer = done)) });
     expect(body().getByRole("button").textContent).toBe("");
-    expect(body().getByRole("button").getAttribute("aria-busy")).toBe("true");
+    expect(body().getByRole("button", { name: /Loading/ }).getAttribute("aria-busy")).toBe("true");
     await act(async () => answer([{ name: "orders" }]));
     expect(body().getByRole("button", { name: "orders" })).toBeTruthy();
   });
@@ -151,12 +151,37 @@ describe("what is asked of the host", () => {
     expect(body().getByText("orders")).toBeTruthy();
   });
 
-  test("a host that could not say is asked again after a while", async () => {
+  test("a host that could not say is asked again after a while, for each of a long list", async () => {
+    jest.useFakeTimers();
+    const pass = (ms: number) => act(async () => void jest.advanceTimersByTime(ms));
     let able = false;
-    await show(() => <Thing kind="channel" id="c_1" />, { lookup: () => (able ? [{ name: "orders" }] : null) });
-    expect(body().getByText("A channel")).toBeTruthy();
-    able = true;
-    await settle(2_100);
+    const lookup = (ask: NameAsk) => (able && "things" in ask ? ask.things.map(({ id }) => ({ name: id })) : null);
+    const ids = Array.from({ length: 220 }, (_, i) => `channel ${String(i)}`);
+    try {
+      await show(() => ids.map((id) => <Thing key={id} kind="channel" id={id} />), { lookup });
+      await pass(0);
+      expect(body().getAllByText("A channel")).toHaveLength(220);
+      able = true;
+      await pass(2_100);
+      expect(body().queryAllByText("A channel")).toEqual([]);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  test("what had no name is asked for again once the person comes back to the page", async () => {
+    let lent = false;
+    const { host } = await show(() => <Thing kind="channel" id="c_1" />, {
+      lookup: () => [lent ? { name: "orders" } : null],
+    });
+    lent = true;
+    await act(async () => window.dispatchEvent(new Event("pointerdown")));
+    // Right after, nothing can have changed.
+    expect(askedFor(host, "lookup")).toHaveLength(1);
+    const now = Date.now();
+    setSystemTime(now + 6_000);
+    await act(async () => window.dispatchEvent(new Event("pointerdown")));
+    setSystemTime();
     expect(body().getByText("orders")).toBeTruthy();
   });
 
@@ -256,6 +281,42 @@ describe("PersonPicker", () => {
     await type(field, "nobody");
     await settle(260);
     expect(body().getByText(/Nothing found/)).toBeTruthy();
+  });
+
+  test("people are found by their name or handle, and never by the letters of an id", async () => {
+    await pickIn({
+      names: {
+        "person zq7": { name: "Bia Lima", handle: "bia" },
+        "person u_2": { name: "Caio Reis", handle: "zqueiroz" },
+      },
+    });
+    await open();
+    await settle(5);
+    await type(body().getByRole("combobox", { name: "Search" }), "zq");
+    expect(listed()).toEqual(["CRCaio Reis"]);
+  });
+
+  test("opening the list and pressing Enter keeps who was picked, though others come first by name", async () => {
+    await pickIn({ names: { "person u_1": { name: "Ana Reis" }, "person u_2": { name: "Bia Lima" } } }, "u_2");
+    await open();
+    await settle(5);
+    expect(listed()).toHaveLength(2);
+    fireEvent.keyDown(body().getByRole("combobox", { name: "Search" }), { key: "Enter" });
+    expect(body().getByText("picked u_2")).toBeTruthy();
+  });
+
+  test("when the people can't be had it says so, and tries again when asked", async () => {
+    let able = false;
+    await pickIn({
+      lookup: () => (able ? { people: [{ id: "u_1", name: "Ana Reis" }], more: false } : null),
+    });
+    await open();
+    await settle(5);
+    expect(body().getByText(/Couldn't load this/)).toBeTruthy();
+    able = true;
+    await press(body().getByRole("button", { name: "Try again" }));
+    await settle(5);
+    expect(listed()).toEqual(["ARAna Reis"]);
   });
 
   test("who was picked is named before the list ever opens, and Someone once the app isn't open to them", async () => {

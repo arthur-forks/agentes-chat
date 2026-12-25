@@ -3,6 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
+import { APP_PAGE_NAMES } from "@agenteschat/adapters/app-guards";
 import { useCall, useRoute, useViewer, useWatch } from "@agenteschat/app-kit-runtime";
 import { bridge, hearErrors } from "@agenteschat/app-kit-runtime/bridge";
 import type { PageHost } from "@agenteschat/app-kit-runtime/host";
@@ -229,12 +230,18 @@ test("what can't be sent is refused in the person's words, and its error goes to
 
 test("the ids that a page holds are drawn by the names its host gives, each to its own", async () => {
   const names: Record<string, string> = { u1: "Bia Lima", c1: "orders" };
+  // More than the host names at once.
+  const many = Array.from({ length: APP_PAGE_NAMES + 9 }, (_, i) => `f${String(i)}`);
+  for (const id of many) names[id] = `file ${id}`;
   const Page = () => (
     <>
       <Person id="u1" />
       <Thing kind="channel" id="c9" />
       <Thing kind="channel" id="c1" />
       <Person id="u9" />
+      {many.map((id) => (
+        <Thing key={id} kind="file" id={id} opens={false} />
+      ))}
       <PersonPicker label="Baker" value={null} onChange={() => {}} />
     </>
   );
@@ -249,6 +256,7 @@ test("the ids that a page holds are drawn by the names its host gives, each to i
     "orders",
     "Someone",
   ]);
+  expect(body.getAllByText(/^file f/)).toHaveLength(many.length);
   await act(async () => void fireEvent.click(body.getByRole("combobox", { name: "Baker" })));
   await act(async () => void (await Bun.sleep(10)));
   await settle(6);

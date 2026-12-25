@@ -12,14 +12,15 @@ import { thumbnail } from "../thumbnail";
 import { type AppPageAsking, type AppPageDeps, countOfPage, openAppTo, requireDrawn } from "./page";
 import { declaredPlaces } from "./places/approved";
 import { countRead, IN_A_NAME } from "./places/counts";
-import { type NamedKind, namedIn } from "./places/named";
+import { NAMED_KINDS, type NamedKind, namedIn } from "./places/named";
 import { type PersonInAudience, peopleOf } from "./places/people";
 import { placesNow } from "./places/readable";
 import { viewOf } from "./places/view";
 import { noteViewRead, type ViewReadOf } from "./views/reads";
 
+export const PAGE_THINGS = ["person", ...NAMED_KINDS] as const;
 export interface PageThing {
-  kind: NamedKind | "person";
+  kind: (typeof PAGE_THINGS)[number];
   id: string;
 }
 export interface PageName {

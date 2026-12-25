@@ -6,9 +6,12 @@ import { type AppPlace, channelReadSql, HOLDS, type ItemKind, KINDS } from "./re
 
 const { channels } = schema;
 
-export type NamedKind = "channel" | "file" | "wiki" | "task";
-const ITEM_OF = { file: "file", wiki: "page", task: "task" } as const satisfies Record<string, ItemKind>;
-const NAMED_KINDS = ["channel", "file", "wiki", "task"] as const satisfies NamedKind[];
+export const NAMED_KINDS = ["channel", "file", "wiki", "task"] as const;
+export type NamedKind = (typeof NAMED_KINDS)[number];
+const ITEM_OF = { file: "file", wiki: "page", task: "task" } as const satisfies Record<
+  Exclude<NamedKind, "channel">,
+  ItemKind
+>;
 
 /** Of what is asked, by kind and id, the names of all that these places have the app read. */
 export async function namedIn(

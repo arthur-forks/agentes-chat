@@ -1,11 +1,11 @@
 import { APP_PAGE_NAMES } from "@agenteschat/adapters";
-import { pageNames, pagePeople } from "@agenteschat/engine";
+import { PAGE_THINGS, pageNames, pagePeople } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import { type AppDeps, body, createAppRouter, errors, json, requireSession, security } from "./context";
 import { AppParams, pageDeps } from "./workspace-apps";
 
 const tags = ["Workspace apps"];
-const name = {
+const nameFields = {
   name: z.string(),
   picture: z.string().optional().openapi({ description: "Of a person: their photo made small, a WebP in base64" }),
 };
@@ -31,7 +31,7 @@ export function workspaceAppPageLookupRoutes(deps: AppDeps) {
             things: z
               .array(
                 z.object({
-                  kind: z.enum(["person", "channel", "file", "wiki", "task"]),
+                  kind: z.enum(PAGE_THINGS),
                   id: z.string().min(1).max(200),
                 }),
               )
@@ -40,7 +40,7 @@ export function workspaceAppPageLookupRoutes(deps: AppDeps) {
           }),
         ),
       },
-      responses: { 200: json(z.object({ names: z.array(z.object(name).nullable()) })), ...errors },
+      responses: { 200: json(z.object({ names: z.array(z.object(nameFields).nullable()) })), ...errors },
     }),
     async (c) => {
       const asking = { ...c.req.valid("param"), userId: c.get("user").id };
@@ -59,7 +59,7 @@ export function workspaceAppPageLookupRoutes(deps: AppDeps) {
       responses: {
         200: json(
           z.object({
-            people: z.array(z.object({ id: z.string(), handle: z.string().optional(), ...name })),
+            people: z.array(z.object({ id: z.string(), handle: z.string().optional(), ...nameFields })),
             more: z.boolean().openapi({ description: "There are others: `q` finds them, by any part of a name" }),
           }),
         ),

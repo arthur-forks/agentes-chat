@@ -4,6 +4,7 @@ import { Avatar } from "../src/components/Avatar";
 import { Field } from "../src/components/Field";
 import { SearchSelect } from "../src/components/SearchSelect";
 import type { SelectOption } from "../src/components/Select";
+import { SkeletonRow } from "../src/components/Skeleton";
 import { Icon } from "../src/icons/Icon";
 
 const MODELS: SelectOption[] = [
@@ -76,6 +77,11 @@ export const WithFooter: Story = {
 export const NoOptions: Story = {
   name: "No options",
   args: { options: [], value: undefined, defaultOpen: true },
+};
+/** Options that come from somewhere (`onSearch`), and none came yet. */
+export const OnTheirWay: Story = {
+  name: "On their way",
+  args: { options: [], value: undefined, defaultOpen: true, onSearch: fn(), none: <SkeletonRow seed={1} /> },
 };
 export const NothingFound: Story = {
   name: "Nothing found",

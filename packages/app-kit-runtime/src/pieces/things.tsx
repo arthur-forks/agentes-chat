@@ -1,8 +1,9 @@
 import type { IconName, OpenKind } from "@agenteschat/app-kit";
 import type * as Kit from "@agenteschat/app-kit/things";
-import { cx, Icon, SearchSelect } from "@agenteschat/ui";
+import { cx, Icon, SearchSelect, SkeletonRow } from "@agenteschat/ui";
 import { initialsOf } from "@agenteschat/ui/names";
 import { PhotoOrInitials } from "@agenteschat/ui/photo-or-initials";
+import { matchesWords } from "@agenteschat/ui/search";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useNamed } from "../named";
 import { usePage, useSay } from "../page";
@@ -42,10 +43,13 @@ function Named({
   name: string | undefined;
 }) {
   const { host } = usePage();
+  const say = useSay();
+  const waits = name === undefined;
   const its = {
     className: cx("ac-iconline app-named", className),
     // Its place is kept while its name is on its way.
-    "aria-busy": name === undefined || undefined,
+    "aria-busy": waits || undefined,
+    "aria-label": waits && opens ? say("loading") : undefined,
     children: (
       <>
         {mark}
@@ -100,18 +104,19 @@ const TYPED_MS = 200;
 /** The people that can be picked, as far as the page was told: all of them where they are few. */
 function usePeople() {
   const { host } = usePage();
-  const [known, setKnown] = useState<ReadonlyMap<string, People["people"][number]>>(new Map());
-  const [asking, setAsking] = useState(false);
+  const [known, setKnown] = useState<ReadonlyMap<string, Pickable>>(new Map());
+  const [state, setState] = useState<"told" | "asking" | "failed">("told");
   /** Everyone is here: what is typed is looked for among them. */
   const all = useRef(false);
-  const last = useRef(0);
+  const last = useRef({ nth: 0, typed: "" });
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   const look = (typed: string) => {
     if (typed && all.current) return;
-    const nth = ++last.current;
+    const nth = last.current.nth + 1;
+    last.current = { nth, typed };
     clearTimeout(timer.current);
-    setAsking(true);
+    setState("asking");
     timer.current = setTimeout(
       () =>
         void host.ask({ type: "lookup", people: typed }).then((answer) => {
@@ -122,13 +127,14 @@ function usePeople() {
             const whole = !typed && all.current;
             setKnown((was) => new Map([...(whole ? [] : was), ...found.people.map((one) => [one.id, one] as const)]));
           }
-          if (nth === last.current) setAsking(false);
+          if (nth === last.current.nth) setState(found ? "told" : "failed");
         }),
       typed ? TYPED_MS : 0,
     );
   };
-  return { people: [...known.values()], asking, look };
+  return { people: [...known.values()], state, look, again: () => look(last.current.typed) };
 }
+type Pickable = People["people"][number];
 
 export const PersonPicker: typeof Kit.PersonPicker = ({
   value,
@@ -140,29 +146,47 @@ export const PersonPicker: typeof Kit.PersonPicker = ({
   className,
 }) => {
   const say = useSay();
-  const { people, asking, look } = usePeople();
-  const picked = useNamed("person", value);
-  const isThere = people.some(({ id }) => id === value);
+  const { people, state, look, again } = usePeople();
+  const named = useNamed("person", value);
   const names = new Map<string, number>();
   for (const { name } of people) names.set(name, (names.get(name) ?? 0) + 1);
+  const option = (id: string, person: (NamedAs & { handle?: string }) | null | undefined) => ({
+    value: id,
+    label: person?.name ?? say("someone"),
+    handle: person?.handle ?? "",
+    // Two of the same name are told apart.
+    description: person?.handle && (names.get(person.name) ?? 0) > 1 ? `@${person.handle}` : undefined,
+    leading: <Face person={person ?? null} size="sm" />,
+  });
+  const picked = people.find(({ id }) => id === value);
   return (
     <SearchSelect
       value={value ?? undefined}
       onValueChange={onChange}
       options={[
-        ...(value === null || isThere
-          ? []
-          : [{ value, label: picked?.name ?? say("someone"), leading: <Face person={picked ?? null} size="sm" /> }]),
-        ...people.map((person) => ({
-          value: person.id,
-          label: person.name,
-          // Two of the same name are told apart.
-          description: (names.get(person.name) ?? 0) > 1 && person.handle ? `@${person.handle}` : undefined,
-          leading: <Face person={person} size="sm" />,
-        })),
+        // First, whoever comes after: the list opens on them, and Enter never picks somebody who took their place.
+        ...(value === null ? [] : [option(value, picked ?? named)]),
+        ...people.filter((one) => one !== picked).map((one) => option(one.id, one)),
       ]}
+      // As the server looks for them. An id is random letters, which any word could be in.
+      matches={(one, query) => matchesWords(`${one.label} @${one.handle}`, query)}
       onSearch={look}
-      loading={asking}
+      none={
+        state === "told" ? undefined : state === "asking" ? (
+          <SkeletonRow seed={1} />
+        ) : (
+          <p className="ac-tz__empty">{say("notLoaded")}</p>
+        )
+      }
+      footer={
+        state === "failed"
+          ? () => (
+              <button type="button" className="ac-menu__item" onClick={again}>
+                <span className="ac-menu__label">{say("retry")}</span>
+              </button>
+            )
+          : undefined
+      }
       labels={{
         search: say("search"),
         searchPlaceholder: say("search"),
