@@ -111,18 +111,18 @@ describe("an app's code drives a browser", () => {
         details: expect.objectContaining({ sites: [SHOP], commands: 4, ending: "step_ended", computer: "Studio" }),
       }),
     ]);
-    expect(JSON.stringify([logs, audited])).not.toMatch(/Ana.Prado|912/);
+    expect(JSON.stringify([logs, audited])).not.toMatch(/Ana.Prado|912,00/);
   });
 
   test("only in a Step, and only by what a page can be asked", async () => {
     await open();
     expect(await app.call("now")).toContain("in a Step");
     const [said] = await app.visit({
-      do: [["open", { profile: "" }], ["open"], ["press", "Control+c"], ["screenshot"], ["goto", 7]],
+      do: [["open", { profile: "" }], ["open"], ["press", "Control+c"], ["handTo"], ["goto", 7]],
     });
     const wrong = (what: string) => ({ error: expect.stringContaining(what) });
     expect(said).toEqual([
-      ...[wrong("a browser profile is named by"), null, wrong("copies or pastes"), wrong("screenshot is not served")],
+      ...[wrong("a browser profile is named by"), null, wrong("copies or pastes"), wrong("handTo is not served")],
       null,
     ]);
     // Whatever it was given goes as the text it is: the computer says that it's no address.

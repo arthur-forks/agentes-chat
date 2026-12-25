@@ -66,6 +66,7 @@ describe("a request body past its path's limit is refused before any route reads
       `${org}/channels/ch_1/voice`,
       "/api/app/feedback/files",
       "/api/machines/uploads/3f2b8c1e-0000-4000-8000-000000000000",
+      "/api/machines/visit-files/3f2b8c1e-0000-4000-8000-000000000000/parts/1",
       "/api/webhooks/composio",
       "/api/webhooks/github/ep_1",
       "/api/hooks/token",

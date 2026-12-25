@@ -45,8 +45,8 @@ function visitOf(visit: string, nthOf: Counted): Visit {
     all: (target: Target, { attributes = [] }: Parameters<Visit["all"]>[1] = {}) =>
       send({ verb: "all", target, attributes }),
     html: (target: Target) => send<string>({ verb: "html", target }),
-    screenshot: ({ path } = {}) => make("screenshot", path),
-    pdf: ({ path } = {}) => make("pdf", path),
+    screenshot: ({ path }: { path?: string } = {}) => make("screenshot", path),
+    pdf: ({ path }: { path?: string } = {}) => make("pdf", path),
     download: (from: Parameters<Visit["download"]>[0], { path, timeout }: Parameters<Visit["download"]>[1] = {}) =>
       make("download", path, { from, timeoutMs: timeout === undefined ? undefined : milliseconds(timeout) }),
     upload: async (target: Target, path: string) => void (await ask("upload", { visit, target, path: String(path) })),
