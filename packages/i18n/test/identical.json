@@ -402,7 +402,8 @@
       "share.app",
       "workspaceApps.posts.badge",
       "workspaceApps.listeners.title",
-      "agentEmail.folder.spam"
+      "agentEmail.folder.spam",
+      "publicLink.reportLink"
     ],
     "es": [
       "settings.workspaceApps.sandbox",
@@ -1971,7 +1972,9 @@
       "agentEmail.folder.spam",
       "workspaceApps.versions.kind.agent",
       "workspaceApps.test.runs.live",
-      "workspaceApps.package.version"
+      "workspaceApps.package.version",
+      "publicLink.reportLink",
+      "publicLink.reportDetails"
     ],
     "it": [
       "settings.workspaceApps.sandbox",
@@ -2441,7 +2444,9 @@
       "share.app",
       "workspaceApps.versions.kind.wiki",
       "workspaceApps.posts.badge",
-      "agentEmail.folder.spam"
+      "agentEmail.folder.spam",
+      "agentEmail.folder.spam",
+      "publicLink.reportLink"
     ],
     "nl": [
       "settings.workspaceApps.sandbox",
@@ -3229,7 +3234,9 @@
       "agentEmail.folder.inbox",
       "workspaceApps.reach.groups.tool",
       "workspaceApps.versions.kind.agent",
-      "workspaceApps.test.runs.live"
+      "workspaceApps.test.runs.live",
+      "agentEmail.domain.records.type",
+      "publicLink.reportLink"
     ],
     "ja": [
       "settings.workspaceApps.sandbox",
@@ -4793,7 +4800,10 @@
       "workspaceApps.versions.kind.folder",
       "workspaceApps.versions.kind.wiki",
       "agentEmail.folder.spam",
-      "workspaceApps.versions.kind.agent"
+      "workspaceApps.versions.kind.agent",
+      "routines.form.agent",
+      "agentEmail.folder.spam",
+      "publicLink.reportLink"
     ],
     "ru": [
       "settings.workspaceApps.sandbox",

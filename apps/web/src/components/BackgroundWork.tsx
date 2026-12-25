@@ -4,6 +4,7 @@ import {
   type Message,
   useChannels,
   useIssue,
+  useOpensConversation,
   useRoutineAction,
   useRoutineRun,
   useSetWorkThread,
@@ -15,7 +16,7 @@ import { managesAgent } from "@agenteschat/client/lib/audience";
 import { type ConsultPairItem, workPairItem } from "@agenteschat/client/lib/consult-group";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { timeAgo, upperFirst } from "@agenteschat/client/lib/format";
-import { conversationIsWork, heldBack, STATUS_ICON } from "@agenteschat/client/lib/issues";
+import { conversationIsWork, heldBack, lineWorkOf, runLineOf, STATUS_ICON } from "@agenteschat/client/lib/issues";
 import {
   handedLine,
   handedRows,
@@ -105,7 +106,9 @@ function useWorkLineOf(current: WorkView | null) {
     /** How long it took, or since when it goes and at which step of its plan. A failure says why instead. */
     const time = workIsOver(work)
       ? work.status !== "failed" && view.text
-      : [
+      : // In line, it hasn't started: `startedAt` is when it was asked for.
+        view.tone !== "queued" &&
+        [
           t("issues.work.started", { when: timeAgo(t, work.startedAt, now.getTime()) }),
           work.planStep && t("work.handed.step", work.planStep),
         ]
@@ -299,8 +302,10 @@ function AnchorLine({
   const working = work.status === "live" && work.state === "working";
   const run = useStreams((s) => (working ? workRunOf(s, work.runId) : undefined));
   const steps = working && !movedAway ? workNow(t, run, i18n.language) : null;
-  // The work's thread is its task's conversation too: with a task, it opens in the task, where all of it is.
-  const task = useIssue(org.id, view.task?.number ?? 0, Boolean(view.task && view.threadId && !inThread));
+  // The work's thread is its task's conversation too: with a task, it opens in the task, where all of it is. Read only
+  // while the line is open: a conversation can hold many of them, and closed none needs it.
+  const [open, setOpen] = useState(false);
+  const task = useIssue(org.id, view.task?.number ?? 0, Boolean(open && view.task && view.threadId && !inThread));
   const openTalk = () => {
     const threadId = view.threadId as string;
     const at = destination.pending ?? undefined;
@@ -354,6 +359,7 @@ function AnchorLine({
         }
         stop={stopButton}
         time={time}
+        onOpenChange={setOpen}
       >
         {state.why && <p className="task-line__update">{upperFirst(state.why, i18n.language)}</p>}
         {question ? (
@@ -445,6 +451,7 @@ function TaskLineRow({
   menu,
   stop,
   time,
+  onOpenChange,
 }: {
   number?: number;
   title: string;
@@ -453,7 +460,8 @@ function TaskLineRow({
   /** In place of the tone's own mark. */
   icon?: IconName;
   asks?: boolean;
-  state: string;
+  /** Null until it is known, and for a task that is gone or out of the reader's reach. */
+  state: string | null;
   /** What it said, does or asks. */
   children?: ReactNode;
   /** The one way in. */
@@ -462,6 +470,7 @@ function TaskLineRow({
   menu?: ReactNode;
   stop?: ReactNode;
   time?: ReactNode;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const { org } = useOrg();
   const agent = useDirectory(org.id).anyAgent(agentId ?? "");
@@ -480,6 +489,7 @@ function TaskLineRow({
           onOpenChange={(next) => {
             hold();
             setOpen(next);
+            onOpenChange?.(next);
           }}
           summary={
             <>
@@ -498,14 +508,16 @@ function TaskLineRow({
                   <span className="task-line__name">{agent.name}</span>
                 </span>
               )}
-              <span className="task-line__state">
-                <Chip
-                  tone={asks ? "waiting" : undefined}
-                  {...(tone === "working" ? { lead: <Spinner size={14} /> } : { icon: icon ?? TONE_ICON[tone] })}
-                >
-                  {state}
-                </Chip>
-              </span>
+              {state && (
+                <span className="task-line__state">
+                  <Chip
+                    tone={asks ? "waiting" : undefined}
+                    {...(tone === "working" ? { lead: <Spinner size={14} /> } : { icon: icon ?? TONE_ICON[tone] })}
+                  >
+                    {state}
+                  </Chip>
+                </span>
+              )}
             </>
           }
         />
@@ -578,18 +590,19 @@ export function TaskLine({
   const { org, me } = useOrg();
   const read = useIssue(org.id, number);
   const issue = read.data?.id === issueId ? read.data : null;
-  const work = issue?.backgroundWork ?? null;
+  const work = issue && lineWorkOf(issue);
   const lineOf = useWorkLineOf(work);
+  const reads = useOpensConversation(org.id, work?.channelId);
   if (!issue || !work) {
-    const status = issue?.status ?? "in_progress";
+    const run = issue && runLineOf(issue);
     return (
       <TaskLineRow
         number={number}
         title={issue?.title ?? title}
-        agentId={agentId}
-        tone="queued"
-        icon={STATUS_ICON[status]}
-        state={t(`issues.status.${status}`)}
+        agentId={issue?.work?.agentId ?? agentId}
+        tone={run?.tone ?? "queued"}
+        {...(issue && !run ? { icon: STATUS_ICON[issue.status] } : {})}
+        state={run ? upperFirst(t(run.state), i18n.language) : issue && t(`issues.status.${issue.status}`)}
         way={<OpenTask number={number} label={t("work.openConversation")} />}
       />
     );
@@ -604,13 +617,15 @@ export function TaskLine({
   // Work that goes on in another conversation opens there: nothing of it is in the task's own. So does what a work in
   // the main timeline asked or answered there: the task's conversation is the thread under its card.
   const inTask = conversationIsWork(issue) && (!target || threadId === issue.conversation?.rootId);
-  const elsewhere = inTask ? null : { channelId: work.channelId, threadId };
-  const at = target ?? (elsewhere ? messageId : null);
+  // A task everyone sees can go on in a conversation only some people do: for the others, the task is all there is.
+  const away = !reads && !conversationIsWork(issue);
+  const elsewhere = inTask || away ? null : { channelId: work.channelId, threadId };
+  const at = away ? null : (target ?? (elsewhere ? messageId : null));
   return (
     <TaskLineRow
       number={number}
       title={issue.title}
-      agentId={agentId}
+      agentId={work.agentId}
       tone={state.tone}
       asks={waitsOnReader(work, me.user.id)}
       state={upperFirst(state.state, i18n.language)}
@@ -619,7 +634,7 @@ export function TaskLine({
           number={number}
           elsewhere={elsewhere}
           at={at ?? undefined}
-          label={view.result?.label ?? t("work.openConversation")}
+          label={(!away && view.result?.label) || t("work.openConversation")}
         />
       }
       stop={state.tone === "working" && stopButton}
