@@ -16,6 +16,7 @@ import {
 
 /** A small app: a tool per thing the tests ask. */
 export const SMALL_APP = `
+import https from "node:https";
 let served = 0;
 const tools = {
   add: ({ a, b }) => a + b,
@@ -30,6 +31,7 @@ const tools = {
   hears: ({ deaf }, _, signal) => new Promise((done) => { const busy = setTimeout(done, 60_000); if (!deaf) signal.addEventListener("abort", () => { clearTimeout(busy); done("told: " + signal.reason); }); }),
   get: async ({ url }) => { const r = await fetch(url); return { status: r.status, text: await r.text(), headers: [...r.headers] }; },
   post: async ({ url, body }) => (await fetch(url, { method: "POST", body, headers: { "x-mine": "yes" } })).text(),
+  asNode: ({ url, body }) => new Promise((done, fail) => { const r = https.request(url, { method: "POST", headers: { "x-mine": "yes" } }, (a) => { let text = ""; a.on("data", (some) => { text += some; }); a.on("end", () => done({ status: a.statusCode, theirs: a.headers["x-theirs"], text })); }); r.on("error", fail); r.end(body); }),
   tries: async ({ url }) => { try { await fetch(url); return "went through"; } catch (e) { return { name: e.name, code: e.code, what: e.what, seconds: e.seconds, retryable: e.retryable, message: e.message, cause: e.cause?.code }; } },
   moved: async ({ url }) => { const r = await fetch(url, { redirect: "manual", headers: { authorization: "Bearer mine" } }); return { status: r.status, to: r.headers.get("location") }; },
   head: async ({ url }) => { const r = await fetch(url, { method: "HEAD" }); return { status: r.status, length: r.headers.get("content-length") }; },
@@ -326,9 +328,12 @@ export function appSandboxContract(name: string, sandbox: () => AppSandbox) {
       const url = "https://api.example.com/v1/orders?page=2";
       expect(await call("post", { url, body: "héllo" }, { ask })).toMatchObject({ value: "kept" });
       expect(await call("get", { url }, { ask })).toMatchObject({ value: { status: 201, text: "kept" } });
+      const asNode = await call("asNode", { url, body: "héllo" }, { ask });
+      expect(asNode).toMatchObject({ value: { status: 201, theirs: "1", text: "kept" } });
       expect(seen).toEqual([
         ["POST", url, "yes", "héllo", []],
         ["GET", url, null, "", []],
+        ["POST", url, "yes", "héllo", []],
       ]);
     });
 
