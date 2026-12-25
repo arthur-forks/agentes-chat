@@ -37,6 +37,7 @@ export function AppProfiles({ machine: m, rows }: { machine: Machine; rows: AppP
         {rows.map((row) => (
           <SettingRow
             key={row.id}
+            fit
             lead={<AppMark color={workspaceAppColor(row.id)} name={row.name} size={20} />}
             title={row.name}
             status={row.line}
@@ -69,7 +70,7 @@ export function AppProfiles({ machine: m, rows }: { machine: Machine; rows: AppP
           closeLabel={t("common.close")}
         >
           <DialogBody>
-            <SettingRows>
+            <SettingRows dialog>
               {app.each.map(({ id, title, size }) => (
                 <SettingRow key={id} title={title} status={size}>
                   <Button
