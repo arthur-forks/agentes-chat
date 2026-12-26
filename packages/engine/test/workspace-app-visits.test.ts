@@ -331,9 +331,6 @@ describe("who lets it", () => {
     const none = (reason?: string) => [[{ code: "no_browser", retryable: true, ...(reason && { reason }) }]];
     expect(await app.visit({ do: [["open"]] })).toEqual(none("switched_off"));
     await lets(true);
-    computer.offline = true;
-    expect(await app.visit({ do: [["open"]] })).toEqual(none("offline"));
-    computer.offline = false;
     computer.refuses = "paused";
     expect(await app.visit({ do: [["open"]] })).toEqual(none("computer_paused"));
   });
@@ -467,21 +464,46 @@ describe("how long one lasts", () => {
     expect(await endings()).toEqual(["step_ended"]);
   });
 
-  test.each(["pause", "archive", "hold"] as const)("an app stopped by %p lets its kept browser go", async (act) => {
+  const STOPS = ["pause", "archive", "hold", "delete"] as const;
+  async function stop(how: (typeof STOPS)[number]) {
+    if (how === "delete") await deleteWorkspaceApp(app.deps as never, app.asking);
+    else if (how === "hold")
+      await setAppHold(app.deps as never, app.f.org.id, app.app.id, { held: true, reason: null, notice: "silent" });
+    else await changeAppState(app.deps, app.asking, how);
+  }
+
+  test.each(STOPS)("an app stopped by %p lets its kept browser go", async (how) => {
     await open();
     await resting();
-    if (act === "hold") {
-      await setAppHold(app.deps as never, app.f.org.id, app.app.id, { held: true, reason: null, notice: "silent" });
-    } else await changeAppState(app.deps, app.asking, act);
+    await stop(how);
     await app.tick();
     expect(computer.open.size).toBe(0);
     expect(await endings()).toEqual(["stopped"]);
   });
 
-  test("paused while a command is in flight: that one ends, and the next is refused", async () => {
+  test("deleted while its computer is away, its kept browser closes there once that is back", async () => {
+    await open();
+    await resting();
+    computer.offline = true;
+    await stop("delete");
+    await app.tick();
+    expect(computer.open.size).toBe(1);
+    computer.offline = false;
+    await app.tick();
+    expect(computer.open.size).toBe(0);
+    expect(computer.lets).toEqual([{ op: "visit.forget", app: app.app.id }]);
+  });
+
+  // Null: its code is ended there and then, and asks for no more.
+  test.each([
+    ["pause", "person"],
+    ["archive", "archived"],
+    ["hold", null],
+    ["delete", null],
+  ] as const)("%p while a command is in flight: that one ends, and no other gets there", async (how, reason) => {
     await open();
     computer.does = async () => {
-      if (computer.commands.length === 0) await changeAppState(app.deps, app.asking, "pause");
+      if (computer.commands.length === 0) await stop(how);
       return { value: "read" };
     };
     const id = await app.start("work", { steps: [{ do: [["open"], ["text", "#a"], ["text", "#b"]] }] });
@@ -490,10 +512,8 @@ describe("how long one lasts", () => {
     expect(computer.commands).toHaveLength(1);
     expect(computer.open.size).toBe(0);
     const [step] = await app.stepRows(id);
-    expect(JSON.parse(step?.result ?? "null")?.said).toEqual([
-      ...[null, "read"],
-      expect.objectContaining({ code: "paused" }),
-    ]);
+    const said = [null, "read", expect.objectContaining({ code: "paused", reason })];
+    expect(JSON.parse(step?.result ?? "{}").said).toEqual(reason ? said : undefined);
   });
 });
 

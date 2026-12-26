@@ -17,7 +17,8 @@ const { outbox } = schema;
  * is cancelled only its clean-up is there to run. Its execution is looked up a row at a time, not joined: a join may read and
  * sort a line of thousands for the ten asked for.
  */
-const due = (at: Date) => sql`w.queued_at is null and w.due_at <= ${at.toISOString()}::timestamptz and (
+const due = (at: Date) => sql`w.queued_at is null and not w.waits_for_computer
+  and w.due_at <= ${at.toISOString()}::timestamptz and (
   select e.state <> 'halted' and e.ended_at is null and (e.began_at is not null or e.state = 'cancelled')
   from workspace_app_executions e where e.id = w.execution_id)`;
 
@@ -69,7 +70,8 @@ async function fill(deps: AppExecutionDeps, app: AppRef): Promise<number> {
     const [line] = rowsOf<{ inside: number; solo_inside: boolean; solo: string | null }>(
       await tx.execute(sql`
         with lone as materialized (
-          select id, execution_id, queued_at, due_at from workspace_app_execution_work where app_id = ${app.id} and solo
+          select id, execution_id, queued_at, due_at, waits_for_computer from workspace_app_execution_work
+          where app_id = ${app.id} and solo
         )
         select count(*)::int as inside, exists (select 1 from lone where queued_at is not null) as solo_inside,
           (select w.id from lone w where ${due(now)}

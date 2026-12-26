@@ -9,6 +9,7 @@ import { outcomeOf } from "../assignments/outcome";
 import { assignments, byId, endAssignments } from "../assignments/state";
 import type { AppRef } from "../database";
 import { actsSql } from "../standing";
+import { callBack } from "./away";
 import { endCancelled } from "./cancel";
 import { afterwards } from "./decide";
 import { tellAnswers, tellEnds, tellHandOffs, withExecution } from "./events";
@@ -166,6 +167,7 @@ export function createAppExecutions(deps: AppExecutionDeps): AppExecutions {
       const now = clock();
       await endTimes(now);
       await begin(now, ["sleeping"]);
+      await callBack(deps, now);
       for (const app of await appsInLine(deps, now)) await feedLine(deps, app);
     },
     async sweep() {

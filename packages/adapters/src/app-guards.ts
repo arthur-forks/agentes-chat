@@ -953,6 +953,15 @@ export const APP_HAND_OFF_AWAY_MS = 2 * MINUTE;
 export const APP_HAND_OFF_LOOK_MS = 30 * SECOND;
 /** How long a Step waits for a free browser, where its own time lets it. Chosen, not yet measured. */
 export const APP_VISIT_WAIT_MS = 5 * MINUTE;
+/**
+ * Work that waits for a computer that is off (ADR 0411 §12). As the computer comes back, the pieces of an app that are
+ * tried at once, no more than the browsers it may have there: what is left stays where it is. One that found it off all the
+ * same is tried again after so long. After an hour the app's owner is told, and each day after that.
+ */
+export const APP_AWAY_BACK_AT_ONCE = 4;
+export const APP_AWAY_AGAIN_MS = 10 * SECOND;
+export const APP_AWAY_TOLD_MS = 60 * MINUTE;
+export const APP_AWAY_REMIND_MS = 24 * 60 * MINUTE;
 /** A navigation, and then it is stopped: a page that asked for a certificate failed by itself after 30 s. */
 export const APP_VISIT_NAVIGATION_MS = 30 * SECOND;
 /** How long an element is waited for, and the most `waitFor` may ask for. Chosen, not yet measured. */

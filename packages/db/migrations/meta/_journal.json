@@ -3543,6 +3543,13 @@
       "when": 1798244200652,
       "tag": "0546_workspace_app_audit_index",
       "breakpoints": true
+    },
+    {
+      "idx": 547,
+      "version": "7",
+      "when": 1798245392680,
+      "tag": "0547_app_work_waits_for_computer",
+      "breakpoints": true
     }
   ]
 }

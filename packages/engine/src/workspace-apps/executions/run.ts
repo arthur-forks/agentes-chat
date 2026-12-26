@@ -4,6 +4,7 @@
  * leaves it to be done again.
  */
 import {
+  APP_AWAY_AGAIN_MS,
   APP_CALL_MS,
   APP_EXECUTION_MS,
   APP_EXECUTION_STEPS,
@@ -49,6 +50,7 @@ import { appVersionProgram, processOf, refOf, testedAs, versionOf } from "../ver
 import { declaredView } from "../views/approved";
 import { declaredBrowsers } from "../visits/approved";
 import type { VisitLine } from "../visits/ask";
+import { ComputerAway } from "../visits/computer";
 import { keepLooking } from "../while-allowed";
 import { executionAccounts } from "./accounts";
 import { windDown } from "./cancel";
@@ -85,6 +87,8 @@ import {
 
 /** What a piece of work is back in the line with: no place, and no try that holds it. */
 const NO_PLACE = { queuedAt: null, claim: null, claimedAt: null };
+/** The same of a Step whose try failed: whatever it waited for before is over. */
+const TRIED = { ...NO_PLACE, waitedSince: null };
 
 /** While an app's tables are being changed its Steps wait, a moment most often. */
 export const UPDATING_MS = 1000;
@@ -179,7 +183,7 @@ export async function runWork(deps: AppExecutionDeps, logs: ExecutionLogs, job: 
   const { workId, appId } = job.payload as { workId: string; appId: string };
   const taken = await take(deps, workId, job.id);
   if (taken) {
-    const { answer, begun, wasTold, changes, visits } = await call(deps, taken);
+    const { answer, begun, wasTold, isAway, changes, visits } = await call(deps, taken);
     const { ex, step, work: mine } = taken;
     const app = { id: ex.appId, orgId: ex.orgId };
     const at = mine.claimedAt ?? new Date();
@@ -193,6 +197,11 @@ export async function runWork(deps: AppExecutionDeps, logs: ExecutionLogs, job: 
       changes,
       visits,
     });
+    if (isAway && step) {
+      await closeVisits(deps, taken);
+      await waitForComputer(deps, { ...taken, step });
+      return void (await fillPlaces(deps, app));
+    }
     // One that was told to stop has ended, whatever it was that ended it.
     const fault = answer.ok || wasTold ? null : await faultOf(deps, answer.error, begun);
     // It may have been another one's fault that ended the process, unless it ran alone.
@@ -237,7 +246,15 @@ function whenCancelled({ db }: AppExecutionDeps, { id }: Execution): { signal: A
 async function call(
   deps: AppExecutionDeps,
   taken: Taken,
-): Promise<{ answer: AppAnswer; begun: Begun; wasTold: boolean; changes: TableChanges; visits: VisitLine[] }> {
+): Promise<{
+  answer: AppAnswer;
+  begun: Begun;
+  wasTold: boolean;
+  /** Its computer is off, so it was given up as it asked for something there. */
+  isAway: boolean;
+  changes: TableChanges;
+  visits: VisitLine[];
+}> {
   const { ex, step, version, work, accounts } = taken;
   const app = refOf(version);
   const begun: Begun = { step: false, refused: [] };
@@ -245,6 +262,7 @@ async function call(
   const changes: TableChanges = {};
   const visits: VisitLine[] = [];
   const over = new AbortController();
+  const away = new AbortController();
   const timeoutMs = step?.options?.timeoutMs;
   const asked = step ? { execution: ex.id, step: step.id, claim: work.claim } : undefined;
   const asStep = answerApp({ ...deps, executions: deps }, app, {
@@ -287,6 +305,8 @@ async function call(
       if (!begun.step) throw refusal("failed", { reason: "outside_step" });
       return await asStep(request, whole);
     } catch (error) {
+      // Nothing of the code goes on from here, not what it does of a refusal either: it is done again from its start.
+      if (error instanceof ComputerAway) away.abort(error);
       if (error instanceof AppRefusal) begun.refused.push(error.failure);
       throw error;
     }
@@ -301,10 +321,12 @@ async function call(
       name: ex.name,
       caller,
       timeoutMs,
+      signal: away.signal,
       stop: cancelled?.signal,
       ask,
     })
-    .catch((error) => {
+    .catch((error): AppAnswer => {
+      if (error instanceof ComputerAway) return { ok: false, error: error.failure, logs: [] };
       // The Version's files couldn't be read: the storage's fault, and nothing ran.
       deps.log?.warn("an execution's code couldn't be run", { executionId: ex.id, error: String(error) });
       throw new BusyJobError(`its code couldn't be read: ${error}`, APP_SANDBOX_AWAY_MS);
@@ -317,6 +339,7 @@ async function call(
     answer: (await deps.accounts?.clean(app, accounts, answer)) ?? answer,
     begun,
     wasTold: cancelled?.signal.aborted === true,
+    isAway: away.signal.aborted,
     changes,
     visits: await fitTargets(deps, app, accounts, visits),
   };
@@ -433,6 +456,35 @@ async function settle(
 const isAside = async (tx: Transaction, id: string) =>
   (await tx.select({ aside: steps.aside }).from(steps).where(eq(steps.id, id)))[0]?.aside === true;
 
+/**
+ * Sets a Step aside until its computer is back (ADR 0411 §12): none of its tries is counted, and it holds no place. It comes
+ * back by `away.ts`.
+ */
+async function waitForComputer(deps: AppExecutionDeps, taken: Taken & { step: ExecutionStep }): Promise<void> {
+  const { step } = taken;
+  await settle(deps, taken, async (tx, ex, now) => {
+    const isOver = ex.state === "cancelled" ? step.kind !== "cleanup" : await isAside(tx, step.id);
+    if (!isOver) {
+      const waits = {
+        waitsForComputer: true,
+        waitedSince: sql`coalesce(${work.waitedSince}, ${now.toISOString()}::timestamptz)`,
+      };
+      await tx
+        .update(work)
+        .set({
+          ...NO_PLACE,
+          ...waits,
+          begun: sql`${work.begun} - 1`,
+          dueAt: new Date(now.getTime() + APP_AWAY_AGAIN_MS),
+        })
+        .where(eq(work.id, step.id));
+      return;
+    }
+    await tx.delete(work).where(eq(work.id, step.id));
+    if (ex.state === "cancelled") await windDown(tx, [ex], now);
+  });
+}
+
 async function stepEnded(
   deps: AppExecutionDeps,
   taken: Taken & { step: ExecutionStep },
@@ -459,7 +511,7 @@ async function stepEnded(
       return;
     }
     if (!isCancelled && wentOff) {
-      await tx.update(work).set(NO_PLACE).where(eq(work.id, step.id));
+      await tx.update(work).set(TRIED).where(eq(work.id, step.id));
       await haltExecution(tx, ex, { why: error ? "body_failed" : "another_path", op, error }, now);
       return;
     }
@@ -486,7 +538,7 @@ async function stepEnded(
     if (at) {
       await tx
         .update(work)
-        .set({ ...NO_PLACE, failures, dueAt: at })
+        .set({ ...TRIED, failures, dueAt: at })
         .where(eq(work.id, step.id));
       return;
     }
