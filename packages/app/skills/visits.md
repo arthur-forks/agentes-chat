@@ -329,4 +329,6 @@ it is on, with `look_at_app` and `visit` (`testing.md`): the way to learn why an
 
 - One app has at most half of the browsers its computer takes at once, and 2 on a small one: the others wait for one.
   Agents and people go first.
+- A page left to a person or an agent holds its browser until it ends. With hundreds of records, have your code let one such
+  page wait at a time, or a few captchas stop all the others.
 - One computer's page may be slow. Give the Step a `timeout` that fits all it does.

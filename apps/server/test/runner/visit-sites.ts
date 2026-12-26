@@ -115,9 +115,10 @@ export type Page = (request: Request) => Response | Promise<Response>;
 
 /**
  * Services at `*.example.org` that ask whoever calls for a certificate, and show nothing to one that has none. Each page says
- * whose it was, and of `/orders` the names of what was sent there. `port` 443 and 8443 lead to the same one.
+ * whose it was, and of `/orders` the names of what was sent there. `port` 443 and 8443 lead to the same one. `answer`: what
+ * they say in place of that, to whom.
  */
-export function serveCertificateSites() {
+export function serveCertificateSites(answer?: (request: Request, subject: string | null) => Promise<Response>) {
   const { key, certificate } = makeCertificate({ name: "/CN=example.org" });
   /** Who came, as `host subject`, with the port where the address has one. */
   const came: string[] = [];
@@ -139,6 +140,27 @@ export function serveCertificateSites() {
         const name =
           subject === null ? "nobody" : (/^CN=(.*)$/m.exec(subject)?.[1] ?? "somebody").replace(/\\(.)/g, "$1");
         came.push(`${host} ${name}`);
+        if (answer) {
+          const [line = "", ...lines] = said.split("\r\n");
+          const cookie =
+            lines
+              .find((one) => /^cookie:/i.test(one))
+              ?.slice("cookie:".length)
+              .trim() ?? "";
+          const request = new Request(`https://${host}${line.split(" ")[1]}`, { headers: { cookie } });
+          void answer(request, subject && name).then(async (said) => {
+            const body = Buffer.from(await said.arrayBuffer());
+            const headers = [...said.headers].map(([key, value]) => `${key}: ${value}`);
+            const head = [
+              `HTTP/1.1 ${said.status} OK`,
+              ...headers,
+              "connection: close",
+              `content-length: ${body.length}`,
+            ];
+            socket.end(Buffer.concat([Buffer.from(`${head.join("\r\n")}\r\n\r\n`), body]));
+          });
+          return;
+        }
         const page = `<!doctype html><meta charset=utf-8><title>t</title><h1 id="notices">${Bun.escapeHTML(name)}</h1><input id="pass" type="password"><a href="/">Again</a>`;
         const head = [
           "HTTP/1.1 200 OK",
@@ -159,7 +181,8 @@ export function serveCertificateSites() {
 }
 
 export function serveSites(
-  pages: Record<string, Page>,
+  /** By their paths, or what answers for all of them. */
+  pages: Record<string, Page> | Page,
   large?: ReturnType<typeof serveLarge>,
   signed?: ReturnType<typeof serveCertificateSites>,
 ) {
@@ -175,7 +198,9 @@ export function serveSites(
       const { pathname } = new URL(request.url);
       const host = request.headers.get("host") ?? "";
       if (host !== "shop.example.com") others.push(`${host}${pathname}`);
-      return pages[pathname]?.(request) ?? new Response("none", { status: 404 });
+      return (
+        (typeof pages === "function" ? pages : pages[pathname])?.(request) ?? new Response("none", { status: 404 })
+      );
     },
   });
   const open = Bun.serve({

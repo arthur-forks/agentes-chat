@@ -24,6 +24,8 @@
 #   scripts/app-sandbox-test.sh inbox 2g     by hand alone: the WhatsApp inbox of docs/examples, built and called, by
 #                                            Meta's API and by a phone
 #   scripts/app-sandbox-test.sh brain 2g     by hand alone: the second brain of docs/examples, its nights and its answers
+#   scripts/app-sandbox-test.sh month 2g     by hand alone: the monthly documents of docs/examples, a whole month of 300
+#                                            clients whose portals fail; MONTH_CLIENTS=60 before it for fewer
 #   scripts/app-sandbox-test.sh libraries 2g by hand alone: real npm packages, from the public registry (libraries.ts)
 #
 # What follows a container's memory goes to `bun test` (`-t "a loop"`), or says which libraries.
@@ -44,7 +46,7 @@ beside=()
 export LANDLOCK_ABI=${LANDLOCK_ABI:-99}
 case ${1:-} in
   "") ;;
-  limits | together | lasting | build | files | listeners | sockets | standing | trying | inbox | brain | libraries)
+  limits | together | lasting | build | files | listeners | sockets | standing | trying | inbox | brain | month | libraries)
     suite=$1
     export APP_SANDBOX_MEMORY=${2:?how much memory: 1g or 2g}
     files+=(-f "$tests/limits.yml")
@@ -79,6 +81,9 @@ case ${1:-} in
       AGENTES_MEMORY=4g
     elif [ "$suite" = brain ]; then
       run=(test --timeout 60000 ./packages/engine/test/second-brain.test.ts)
+      AGENTES_MEMORY=4g
+    elif [ "$suite" = month ]; then
+      run=(test ./packages/engine/test/regulatory-process-month.test.ts)
       AGENTES_MEMORY=4g
     fi
     if [ "$suite" = build ] || [ "$suite" = libraries ]; then
@@ -142,7 +147,7 @@ if [ "$suite" = listeners ]; then
   exit
 fi
 if [ -n "$suite" ]; then
-  in_server env APP_SANDBOX_LIMITS=1 bun "${run[@]}" "$@"
+  in_server env APP_SANDBOX_LIMITS=1 MONTH_CLIENTS="${MONTH_CLIENTS:-300}" bun "${run[@]}" "$@"
   exit
 fi
 

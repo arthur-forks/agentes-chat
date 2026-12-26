@@ -58,7 +58,10 @@ export function standInBrowser(serve: Serve) {
       );
       const headers = { cookie: its.join("; ") };
       asked.push(url.href);
-      const answer = await serve(new Request(url, { headers, ...(sends && { method: "POST", body: sends }) }), tab.subject);
+      const answer = await serve(
+        new Request(url, { headers, ...(sends && { method: "POST", body: sends }) }),
+        tab.subject,
+      );
       for (const line of answer.headers.getSetCookie()) {
         const [, name = "", value = ""] = /^([^=]+)=([^;]*)/.exec(line) ?? [];
         if (/Max-Age=0/.test(line)) tab.cookies.delete(`${host} ${name}`);
@@ -105,7 +108,8 @@ export function standInBrowser(serve: Serve) {
       if (!element) return refused("element_not_found", { what: said(from as VisitTarget) });
       const answer = await press(tab, element);
       if (answer?.status === 598) return refused("navigation_stalled", { reason: "download" });
-      if (!answer?.body) return refused("element_not_found", { what: said(from as VisitTarget), reason: "no_download" });
+      if (!answer?.body)
+        return refused("element_not_found", { what: said(from as VisitTarget), reason: "no_download" });
       return computer.makes("document", new Uint8Array(await answer.arrayBuffer()));
     }
     if (!("target" in command)) throw new Error(`the stand-in browser has no ${command.verb}`);

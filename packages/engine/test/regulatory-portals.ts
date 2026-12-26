@@ -25,7 +25,10 @@ export const HOSTS = {
 };
 const MINUTE = 60_000;
 
-const page = (body: string, { status = 200, headers = {} }: { status?: number; headers?: Record<string, string> } = {}) =>
+const page = (
+  body: string,
+  { status = 200, headers = {} }: { status?: number; headers?: Record<string, string> } = {},
+) =>
   new Response(`<!doctype html><meta charset="utf-8"><title>Portal</title>${body}`, {
     status,
     headers: { "content-type": "text/html; charset=utf-8", ...headers },
@@ -164,7 +167,8 @@ export function portalsOf(now: () => Date) {
       if (down) return down;
       if (passwords.get(`${portal} ${user}`) !== said.get("password"))
         return again('<p id="wrong-password">The user or the password is wrong</p>');
-      const isAsked = troubles.get(`${portal} ${user}`)?.[0] === "captcha" || isStanding(portal, user, "always_captcha");
+      const isAsked =
+        troubles.get(`${portal} ${user}`)?.[0] === "captcha" || isStanding(portal, user, "always_captcha");
       if (isAsked) {
         if (said.get("captcha") !== CAPTCHA) return again("<p>Type the letters</p>");
         has(portal, user, "captcha");

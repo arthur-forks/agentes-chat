@@ -12,6 +12,7 @@ import {
   APP_HALTED_JOB,
   APP_NOTICE_JOB,
   type AppScheduleDeps,
+  appAccountOfKey,
   appChanged,
   arriveAppSignIn,
   changeAppAccess,
@@ -27,11 +28,14 @@ import {
   finishAppSignIn,
   HAND_OFF_JOB,
   listAppAccounts,
+  pageUpload,
   saveSignInClient,
   startAppSignIn,
+  startPageUpload,
   tellOfHaltedNow,
 } from "../src/index";
 import { APP_CHANGED_JOB } from "../src/workspace-apps/database/changes";
+import { readZip } from "../src/zip";
 import { agentAtWork, handIn } from "./assignments-app";
 import { type MadeCertificate, makeCertificate, packCertificate } from "./certificate-files";
 import { type executionsSandbox, MINUTE, type Outside } from "./executions-app";
@@ -69,6 +73,10 @@ function mailService() {
   const drafts: { of: string; id: string; raw: string }[] = [];
   const seen: string[] = [];
   let answers = (_: Request): Response | null => null;
+  const its = {
+    /** Whether the answer to a draft it just took gets lost on its way. */
+    lost: () => false,
+  };
   const server = Bun.serve({
     port: 0,
     hostname: "127.0.0.1",
@@ -94,18 +102,21 @@ function mailService() {
       if (url.pathname === "/gmail/v1/users/me/drafts" && request.method === "GET") {
         const id = url.searchParams.get("q")?.replace("rfc822msgid:", "");
         const found = drafts.filter((one) => one.of === of && one.raw.includes(`Message-ID: <${id}>`));
-        return Response.json(found.length > 0 ? { drafts: found.map(({ id }) => ({ id })) } : { resultSizeEstimate: 0 });
+        return Response.json(
+          found.length > 0 ? { drafts: found.map(({ id }) => ({ id })) } : { resultSizeEstimate: 0 },
+        );
       }
       if (url.pathname === "/upload/gmail/v1/users/me/drafts" && request.method === "POST") {
         if (request.headers.get("content-type") !== "message/rfc822") return new Response("no email", { status: 400 });
         const draft = { of, id: `draft-${drafts.length + 1}`, raw: await request.text() };
         drafts.push(draft);
+        if (its.lost()) return new Response("gone", { status: 502 });
         return Response.json({ id: draft.id });
       }
       return new Response("nothing here", { status: 404 });
     },
   });
-  return {
+  return Object.assign(its, {
     drafts,
     seen,
     answers: (how: typeof answers) => {
@@ -120,7 +131,7 @@ function mailService() {
       resolve: async () => [{ address: "93.184.216.34", family: 4 as const }],
     } satisfies Outside,
     stop: () => server.stop(true),
-  };
+  });
 }
 
 /** What the agent was told, as text, and the number that the brief gave to a link. */
@@ -136,7 +147,11 @@ export const nthOf = (request: ModelRequest, link: string) =>
 export type ProcessApp = Awaited<ReturnType<typeof processApp>>;
 type Client = { id: string; name?: string; papers?: PortalOf[]; keeper?: string | null };
 
-export async function processApp(sandbox: ReturnType<typeof executionsSandbox>, files = TIMED) {
+/** `browserOf`: a stand-in for the browser, with pages from what is given to it, unless a test has a real one. */
+export async function processApp(
+  sandbox: ReturnType<typeof executionsSandbox>,
+  { files = TIMED, browserOf = standInBrowser } = {},
+) {
   let answers: (request: ModelRequest) => FakeReply = () => handIn({ link: null });
   /** How often the agent was asked. */
   const asked: string[] = [];
@@ -147,7 +162,7 @@ export async function processApp(sandbox: ReturnType<typeof executionsSandbox>, 
   const mail = mailService();
   let clock = () => new Date();
   const portals = portalsOf(() => clock());
-  const browser = standInBrowser(portals.handle);
+  const browser = browserOf(portals.handle);
   let desk = "";
   const a = await visitsApp(sandbox, {
     files,
@@ -203,7 +218,9 @@ export async function processApp(sandbox: ReturnType<typeof executionsSandbox>, 
 
   /** Straight in the app's own tables. */
   async function inTables<Row = Record<string, unknown>>(statement: (schema: string) => string): Promise<Row[]> {
-    const found = await f.pglite?.query<{ of: string }>("select nspname as of from pg_namespace where nspname ~ '^app_'");
+    const found = await f.pglite?.query<{ of: string }>(
+      "select nspname as of from pg_namespace where nspname ~ '^app_'",
+    );
     return (await f.pglite?.query<Row>(statement(String(found?.rows[0]?.of))))?.rows ?? [];
   }
   /** Sets every clock there is: the server's, and the app's own. */
@@ -232,11 +249,15 @@ export async function processApp(sandbox: ReturnType<typeof executionsSandbox>, 
   /** Everything there is to do at this moment, as the workers, the people and the agent would do it. */
   async function settle() {
     for (let i = 0; i < 3000; i++) {
-      await Promise.all([executions.tick(), schedules.tick(), changes.tick()]);
+      await Promise.all([executions.tick(), schedules.tick(), changes.tick(), a.visits.tick()]);
       const now = new Date(Math.max(a.now().getTime(), Date.now() + 1000));
       const did = await drainOutbox(f.db, jobs, { now });
       await a.visits.settled();
-      if (did + (await peopleCome()) === 0) return;
+      if (did + (await peopleCome()) > 0) continue;
+      // What a browser downloaded is as old as the test's clock says, and what the code asks of its files goes by the
+      // computer's: a file of the days to come is one that `deletePrefix` leaves.
+      await f.db.execute(sql`update workspace_app_stored_files set created_at = now() where created_at > now()`);
+      return;
     }
     throw new Error("it never came to rest");
   }
@@ -249,6 +270,7 @@ export async function processApp(sandbox: ReturnType<typeof executionsSandbox>, 
       union all select due_at from workspace_app_execution_work where due_at > ${now}::timestamptz
       union all select due_at from workspace_app_schedules where due_at > ${now}::timestamptz
       union all select due_at from workspace_app_schedule_firings where state = 'going' and due_at > ${now}::timestamptz
+      union all select due_at from workspace_app_hand_offs where state = 'waiting' and due_at > ${now}::timestamptz
     ) t`)) as unknown as { rows: { at: string | Date | null }[] };
     const at = rows[0]?.at;
     return at ? new Date(at) : null;
@@ -294,7 +316,8 @@ export async function processApp(sandbox: ReturnType<typeof executionsSandbox>, 
     async connect(client: string, papers: PortalOf[] = ["revenue", "city", "fund"], password = PASSWORD) {
       for (const portal of papers) {
         const account = `${portal}_login`;
-        const given = { over: null, key: client, unchecked: true } as const;
+        const known = await appAccountOfKey(f.db, a.asking, account, client).catch(() => null);
+        const given = { over: known?.form?.over ?? null, key: client, unchecked: true } as const;
         if (portal === "revenue") {
           certificate = makeCertificate({ name: `/CN=${client}`, key: certificate?.key });
           const file = { file: packCertificate(certificate, { password: "x" }), password: "x" };
@@ -315,8 +338,10 @@ export async function processApp(sandbox: ReturnType<typeof executionsSandbox>, 
     },
     /** Somebody signs in to their mailbox, and lets the app use it while they are away, or only while they are there. */
     async lendMail(userId = f.owner.id, away = true) {
-      const read = async () => (await listAppAccounts(f.db, as(userId), PUBLIC_URL)).find(({ account }) => account === "mail");
-      const pasted = (await listAppAccounts(f.db, a.asking, PUBLIC_URL)).find(({ account }) => account === "mail")?.signIn?.paste;
+      const read = async () =>
+        (await listAppAccounts(f.db, as(userId), PUBLIC_URL)).find(({ account }) => account === "mail");
+      const pasted = (await listAppAccounts(f.db, a.asking, PUBLIC_URL)).find(({ account }) => account === "mail")
+        ?.signIn?.paste;
       if (pasted)
         await saveSignInClient(
           signIn,
@@ -333,17 +358,30 @@ export async function processApp(sandbox: ReturnType<typeof executionsSandbox>, 
     },
     /** The app's own page on a client's month. */
     open: (client: string, month: string) => a.call("months.open", { client, month }),
+    /** A person picks a file on the page and gives it as one of a client's documents. */
+    async byHand(client: string, month: string, paper: PortalOf, words: string) {
+      const { folder: to } = await its.open(client, month);
+      const data = new TextEncoder().encode(words);
+      const { id } = await startPageUpload(a.deps, a.asking, { to, name: `${paper}.pdf`, size: data.length });
+      const upload = pageUpload(a.deps, a.asking, id);
+      await upload.take(1, async () => data);
+      const { path } = await upload.finish();
+      await a.call("months.add", { client, month, paper, path });
+    },
     papers: async (client: string, month: string): Promise<Record<string, string>> => {
       const { papers } = await a.call("months.open", { client, month });
       return Object.fromEntries(
-        papers.map((one: Record<string, string>) => [one.paper, [one.state, one.how ?? one.why].filter(Boolean).join(": ")]),
+        papers.map((one: Record<string, string>) => [
+          one.paper,
+          [one.state, one.how ?? one.why].filter(Boolean).join(": "),
+        ]),
       );
     },
     /** What waits in people's inboxes of the app's own notices. */
     inbox: async () => {
       const its = and(isNull(notifications.doneAt), eq(notifications.kind, "workspace_app_notice"));
       const rows = await f.db.select().from(notifications).where(its);
-      return rows.map(({ userId, latest }) => ({ userId, title: latest.title, line: latest.excerpt }));
+      return rows.map(({ userId, latest }) => ({ userId, title: latest.title, line: latest.text }));
     },
     halted: () => f.db.$count(schema.workspaceAppExecutions, eq(schema.workspaceAppExecutions.state, "halted")),
     async power(on: boolean) {
@@ -356,6 +394,21 @@ export async function processApp(sandbox: ReturnType<typeof executionsSandbox>, 
       await a.close();
     },
   };
-  await goTo(a.now());
+  // On the second of a month, whatever day it is today: its schedule has gone by, and the date is far.
+  const today = a.now();
+  await goTo(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 2, 12)));
+  await settle();
   return its;
+}
+
+/** An email's headers, its text, and what is in the zip that is attached to it, by path. */
+export function zipOf(raw: string) {
+  const border = /boundary="([^"]+)"/.exec(raw)?.[1] ?? "";
+  const [headers = "", ...parts] = raw.split(`--${border}`);
+  const read = (part = "") => Buffer.from(part.slice(part.indexOf("\r\n\r\n")).replace(/\s/g, ""), "base64");
+  const attached = parts[1]?.includes("application/zip")
+    ? readZip(new Uint8Array(read(parts[1])), { maxFiles: 9, maxBytes: 9_000_000 })
+    : null;
+  const zip = attached && Object.fromEntries(attached.map(({ path, data }) => [path, new TextDecoder().decode(data)]));
+  return { headers, text: read(parts[0]).toString(), zip, parts };
 }
