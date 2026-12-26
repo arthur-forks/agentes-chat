@@ -2207,7 +2207,7 @@ export function askVisits(visits: VisitsHere, req: VisitRequest) {
     case "visit.send":
       return visits.send(req);
     case "visit.key":
-      return visits.keyFor(req.visit);
+      return visits.keyFor(req);
     case "visit.close":
       return visits.close(req.visit);
     case "visit.profiles":

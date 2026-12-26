@@ -594,6 +594,7 @@ message's own (`MAX_MESSAGE_LENGTH`).
 | A Visit's time | 15 minutes |
 | A kept Visit's idle time | 10 minutes, 2 with a certificate |
 | A kept Visit while a hand-off waits for a person | 24 hours, 10 minutes with a certificate |
+| A certificate as it goes to a Visit's computer, packed anew and sealed | 192 KB |
 | What a hand-off's card says to do | 500 characters |
 | Whoever has control and doesn't look at the page, before another may come | 2 minutes |
 | Between two looks at whether a browser that waits is still open | 30 s |

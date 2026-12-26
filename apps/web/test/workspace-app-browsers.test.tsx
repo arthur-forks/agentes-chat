@@ -109,6 +109,21 @@ describe("what whoever manages apps approves", () => {
     ]);
   });
 
+  test("one that shows a certificate says so, and goes to no computer where apps share a user", async () => {
+    await inbox(
+      {
+        pieces: [fakeBrowserPiece("portal", { certificates: ["portal"] }), fakeBrowserPiece("bank", { label: "Bank" })],
+      },
+      [fakeAppComputer("Studio", { whyNoCertificate: "no_certificates" }), fakeAppComputer("Server")],
+    );
+    expect(screen().getAllByText(/^Ele mostra o certificado de portal/)).toHaveLength(1);
+    // The computer of either is that of both.
+    expect(
+      (await options("Escolher computador: Bank")).map((one) => one.getAttribute("aria-disabled") === "true"),
+    ).toEqual([true, false]);
+    expect(screen().getAllByText(/modo sistema/).length).toBeGreaterThan(0);
+  });
+
   test("where no computer is connected, that is what it says", async () => {
     await inbox({ pieces: [fakeBrowserPiece("portal")] }, []);
     const list = screen().getByRole("combobox", { name: PICK }) as HTMLButtonElement;
@@ -178,6 +193,18 @@ describe("Workspace apps on a computer's page", () => {
     expect(within(card() as HTMLElement).getByText("Desligado")).toBeTruthy();
     expect(within(card() as HTMLElement).queryByRole("button", { name: /^Desligar/ })).toBeNull();
     expect(state.calls.some(({ method }) => method === "machines.allowTool")).toBe(false);
+  });
+
+  test("a certificate is there only while its browser is open where each app has a user of its own, else never", async () => {
+    const about = async (mode: Machine["mode"]) => {
+      await page({ apps: true }, { mode });
+      await press("Sobre Apps do workspace");
+      await settle(3);
+      return document.body.textContent ?? "";
+    };
+    expect(await about("single")).toContain("nenhum certificado é instalado aqui");
+    cleanup();
+    expect(await about("system")).toContain("só fica aqui enquanto o navegador dele está aberto");
   });
 
   test("on, it lists the apps and is turned off after a warning", async () => {

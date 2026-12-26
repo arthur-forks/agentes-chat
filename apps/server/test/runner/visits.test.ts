@@ -207,6 +207,19 @@ describe.skipIf(!canVisit)("a Visit in a real Chrome", () => {
     expect(ours).toEqual([]);
   });
 
+  test("while a form is filled in and sent, Chrome asks nobody but the app's site for anything", async () => {
+    const { run } = await computer().open();
+    await run({ verb: "goto", url: `${HOME}/log-in` });
+    await run({ verb: "fill", target: "#user", text: "ana@example.com" });
+    await run({ verb: "fill", target: "#pass", text: "Tr0ub4dor and three" });
+    // Not in the words of any dictionary.
+    await run({ verb: "fill", target: "#note", text: "Some wrds that arre misspeled" });
+    expect(await run({ verb: "click", target: "#f button" })).toEqual({ value: null });
+    // What it asks as it starts, or of a form, went out by the 8th second in every version that was tried.
+    await Bun.sleep(12_000);
+    expect({ secure: sites?.others, plain: sites?.plain }).toEqual({ secure: [], plain: [] });
+  });
+
   test("a site nobody approved is refused by any road, and so is an address inside a network", async () => {
     const { run } = await computer().open(["shop.example.com", "*.example.net"]);
     const elsewhere = refused("host_not_approved", { what: "elsewhere.example.org" });
@@ -224,7 +237,7 @@ describe.skipIf(!canVisit)("a Visit in a real Chrome", () => {
     );
     for (const url of ["file:///etc/passwd", "javascript:alert(1)", "data:text/html,x", "chrome://version", "nothing"])
       expect(await run({ verb: "goto", url })).toEqual(refused("insecure_address"));
-    expect(sites?.elsewhere()).toEqual([]);
+    expect(sites?.others).toEqual([]);
   });
 
   test("a site whose name answers from inside a network after all is left", async () => {
@@ -409,6 +422,20 @@ describe.skipIf(!canVisit)("the browser profiles of an app", () => {
     expect(await who(await open(shop, APP, client(2)))).toBe("nobody");
     expect(await who(await open(shop, OTHER, client(1)))).toBe("nobody");
     expect(await who(await open(shop, APP))).toBe("nobody");
+  });
+
+  test("a Visit opens on nothing, whatever page the one before it was on", async () => {
+    const { open } = computer();
+    await signIn(await open(shop, APP, client(3)));
+    // The page a second Visit is on is what a third would find.
+    for (const _ of [1, 2]) {
+      const { run, close } = await open(shop, APP, client(3));
+      expect(await run({ verb: "html", target: "html" })).toEqual({
+        value: "<html><head></head><body></body></html>",
+      });
+      await run({ verb: "goto", url: `${HOME}/who` });
+      await close();
+    }
   });
 
   test("it is there still once the runner starts again", async () => {

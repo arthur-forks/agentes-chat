@@ -929,6 +929,14 @@ export const APP_VISIT_SCREEN_LINES = 5000;
 export const APP_HAND_OFF_MS = 24 * 60 * MINUTE;
 /** What its card says the browser waits for, in characters. Chosen, not yet measured. */
 export const APP_HAND_OFF_CHARS = 500;
+/**
+ * One that holds a certificate (ADR 0411 §9), whose key is on the computer for as long: with nobody at it, whoever has it and
+ * whoever watches, and while it waits for somebody to come. Chosen, not yet measured.
+ */
+export const APP_VISIT_CERTIFICATE_IDLE_MS = 2 * MINUTE;
+export const APP_HAND_OFF_CERTIFICATE_MS = 10 * MINUTE;
+/** A certificate as it goes to the computer, packed with whoever signed it. Measured: the largest `APP_CERTIFICATE_BYTES` takes fits. */
+export const APP_VISIT_CERTIFICATE_BYTES = 192 * KiB;
 /** Without the picture this long, whoever has control lost it: another may come. Chosen, not yet measured. */
 export const APP_HAND_OFF_AWAY_MS = 2 * MINUTE;
 /** How often a server asks the computer whether the browser of one that waits is there still. Chosen, not yet measured. */

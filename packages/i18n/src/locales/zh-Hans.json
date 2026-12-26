@@ -18875,7 +18875,8 @@
         "devin": "类似 Claude Code，使用 Devin 账号。仅限允许的文件夹。",
         "opencode": "类似 Claude Code，使用 OpenCode 的免费模型或 OpenCode 密钥。仅限允许的文件夹。",
         "commands": "运行终端命令，比如测试和构建。",
-        "apps": "工作区为这台电脑批准的应用会在这里打开浏览器。它们在浏览器中保存的内容留在这台电脑的用户下，也不会在这里安装任何证书。"
+        "apps": "工作区为这台电脑批准的应用会在这里打开浏览器。它们在浏览器中保存的内容留在这台电脑的用户下，也不会在这里安装任何证书。",
+        "appsSystem": "工作区为这台电脑批准的应用会在这里打开浏览器，每个应用使用自己的用户。应用在浏览器中保存的内容留在该用户下。应用出示的证书只在其浏览器打开期间存在于这里。"
       },
       "commandsWarn": "命令可能会访问这台电脑的其他部分，而不只是允许的文件夹。",
       "on": "开启",
@@ -28085,6 +28086,7 @@
       "redirected": "{{host}} 把调用转到了别处（{{status}}），系统没有跟随。",
       "handshakeFailed": "无法打开与 {{host}} 的连接。",
       "navigationStalled": "{{host}} 没有加载完成。",
+      "certificateStalled": "页面可能正从账号地址之外请求证书。",
       "insecureAddress": "访问只能打开 https 地址。",
       "elementNotFound": "{{seconds}} 秒后仍未出现。",
       "fieldMasked": "该字段中有已输入的机密内容，无法读取。",
@@ -29039,7 +29041,9 @@
       "pickPerson": "选择一个人",
       "browser": "它可以在一台电脑的浏览器中打开 {{hosts}}",
       "browserLine": "这是一个完整的浏览器。只检查页面本身的地址。",
+      "browserCertificate": "它会出示 {{accounts}} 的证书，且只在该账号的地址出示。浏览器打开期间，密钥在那台电脑上，之后会被移除。",
       "browserOff": "电脑的主人不允许任何应用在上面打开浏览器。",
+      "noCertificates": "证书只能放到每个应用都以自己的用户身份工作的电脑上（系统模式）。",
       "makesFiles": "它可以在 Drive 中创建文件",
       "makesPages": "它可以创建 Wiki 页面",
       "makesTasks": "它可以创建任务",

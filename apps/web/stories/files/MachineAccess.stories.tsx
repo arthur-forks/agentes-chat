@@ -28,7 +28,11 @@ const MAC_PAGE = `/org/${ORG_ID}/settings/devices/${MAC}`;
 const SITE = "/Users/sam/Projects/acme-site";
 
 /** The Devices fixture, with the MacBook as the machine it reports: two folders it lets agents into, its tools. */
-const prepare = (api: ApiClient, tools: Partial<NonNullable<Machine["access"]>["tools"]> = {}) => {
+const prepare = (
+  api: ApiClient,
+  tools: Partial<NonNullable<Machine["access"]>["tools"]> = {},
+  more: Partial<Machine> = {},
+) => {
   fakeDevicesOf.get(api)?.set(acmeDevices(NOW));
   fakeMachinesOf.get(api)?.pair({
     id: MAC,
@@ -41,6 +45,7 @@ const prepare = (api: ApiClient, tools: Partial<NonNullable<Machine["access"]>["
       ],
       tools: { claude: true, codex: true, commands: true, browser: false, ...tools },
     },
+    ...more,
   });
 };
 
@@ -84,29 +89,38 @@ const FILINGS = {
   },
   openedAt: new Date(NOW.getTime() - 3_600_000).toISOString(),
 };
+type Play = (t: TFunction) => Promise<void>;
 /** Workspace apps on this computer, by what its owner decided. `undefined`: its agentes.chat is of before it could. */
-const appsOnIt = (apps: boolean | undefined, play?: () => Promise<void>): StoryObj =>
+const appsOnIt = (apps: boolean | undefined, play?: Play, more: Partial<Machine> = {}): StoryObj =>
   screen(MAC_PAGE, {
     state: () => ({
       ...acmeState(),
       openedApps: [fakeWorkspaceApp()],
       appComputers: { apps: { [MAC]: [ORDERS, FILINGS] } },
     }),
-    prepare: (api) => prepare(api, apps === undefined ? {} : { apps }),
-    play: async () => {
+    prepare: (api) => prepare(api, apps === undefined ? {} : { apps }, more),
+    play: async (context) => {
       const card = await waitFor(() => {
         const one = document.querySelector<HTMLElement>('[aria-labelledby="sec-machine-apps"]');
         if (!one) throw new Error("No card yet");
         return one;
       });
       card.scrollIntoView({ block: "center" });
-      await play?.();
+      await play?.(storyI18n(context).t);
     },
   });
 export const AppsOff = appsOnIt(false);
 export const AppsOn = appsOnIt(true);
 export const AppsOnOldRunner = appsOnIt(undefined);
-type Play = (t: TFunction) => Promise<void>;
+/** Where each app has a user of its own, what the switch lets: a certificate is there while its browser is open. */
+export const AppsOfTheirOwnUsers = appsOnIt(
+  true,
+  async (t) => {
+    const name = t("common.about", { label: t("settings.workspaceApps.title") });
+    await userEvent.click(await within(document.body).findByRole("button", { name }));
+  },
+  { mode: "system" },
+);
 /** The browser profiles that apps keep on it (ADR 0110, its addendum), under the shared ones. */
 const keptProfiles = (count: number | null, play?: Play): StoryObj =>
   screen(MAC_PAGE, {

@@ -1,6 +1,6 @@
 {
-  "id": "df2756d3-c022-4c9a-bcf1-16cd5495f117",
-  "prevId": "4f7681a3-bbac-4bf7-b0d9-813a292e40be",
+  "id": "d71292db-0056-42c4-9906-67f31d579f17",
+  "prevId": "eeefd790-4ea2-4c21-a289-7377474010bb",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -50024,6 +50024,13 @@
           "primaryKey": false,
           "notNull": true
         },
+        "certificates": {
+          "name": "certificates",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
         "approved_by_user_id": {
           "name": "approved_by_user_id",
           "type": "text",
@@ -50509,6 +50516,18 @@
         "account_person": {
           "name": "account_person",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "account_key": {
+          "name": "account_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "certificate_account_id": {
+          "name": "certificate_account_id",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },

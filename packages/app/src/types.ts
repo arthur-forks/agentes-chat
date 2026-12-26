@@ -319,9 +319,10 @@ export interface BrowserHandle {
   /**
    * `profile`: a key of your own, such as a client's id. The browser comes back as the last Visit with that key left it,
    * still signed in where that one signed in. Without it the browser is a fresh one, and nothing of it is kept.
-   * `account`: the account of this app whose fields `fillSecret` types, and `person` whose, where each connects their own.
+   * `account`: the account of this app whose fields `fillSecret` types and whose certificate its pages are shown. `key`: which
+   * one, of an account with `many`. `person`: whose, where each connects their own.
    */
-  open(options?: { profile?: string; account?: string; person?: string }): Promise<Visit>;
+  open(options?: { profile?: string; account?: string; key?: string; person?: string }): Promise<Visit>;
   resume(handle: string): Promise<Visit>;
   /** Deletes the browser profile of this key with its sign-ins, once the computer is on. A Visit that has it open ends. */
   deleteProfile(key: string): Promise<void>;

@@ -206,6 +206,17 @@ export async function openCertificateFile(
   };
 }
 
+/** Packed anew as a file, with whoever signed it, that this password opens. Null: no program here makes one. */
+export async function packCertificate(
+  { key, certificate, chain }: KeptCertificate,
+  password: string,
+  opening: Opening,
+): Promise<Buffer | null> {
+  const stdin = Buffer.from([key, certificate, ...chain].join("\n"));
+  const ran = await runOpenssl({ args: ["pkcs12", "-export", "-passout", "fd:3"], stdin, password, ...opening });
+  return "out" in ran ? ran.out : null;
+}
+
 /** As a connection of the server's takes it: with whoever signed it, for a service that knows only the last of them. */
 export const shownAs = ({ key, certificate, chain }: KeptCertificate) => ({
   key,

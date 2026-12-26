@@ -299,7 +299,12 @@ function someoneChanges(what: "agent" | "person", from: Declaration, to: Declara
 }
 function browserChanges(from: Declaration, to: Declaration): AppVersionChange[] {
   const [before, now] = [from, to].map((one) => {
-    return new Map(declaredBrowsers(one).map(({ need, sites }) => [need, [...sites].sort().join(" ")]));
+    return new Map(
+      declaredBrowsers(one).map(({ need, sites, certificates = [] }) => [
+        need,
+        [[...sites].sort(), [...certificates].sort()].map((names) => names.join(" ")).join("; "),
+      ]),
+    );
   }) as [Map<string, string>, Map<string, string>];
   return namedChanges("browser", [...before.keys()], [...now.keys()], (name) => before.get(name) === now.get(name));
 }

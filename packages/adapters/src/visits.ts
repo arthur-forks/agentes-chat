@@ -6,6 +6,7 @@
 import {
   APP_FILE_BYTES,
   APP_VISIT_ATTRIBUTES,
+  APP_VISIT_CERTIFICATE_BYTES,
   APP_VISIT_ELEMENT_MAX_MS,
   APP_VISIT_HOLD_MS,
   APP_VISIT_PRESSES,
@@ -45,6 +46,24 @@ export interface VisitSecretCommand {
   hosts: string[];
   keyId: string;
   box: SecretBox;
+}
+/**
+ * The certificate a Visit's browser shows (ADR 0411 §9), to `hosts` and to no other address. `box`: a `VisitCertificateFile`
+ * as JSON, sealed to the key `visit.key` gave before the Visit opened (`visitCertificateAad`).
+ */
+export interface VisitCertificate {
+  /** Each an exact name, with its port where that isn't 443. */
+  hosts: string[];
+  keyId: string;
+  box: SecretBox;
+}
+/** One packed for this Visit alone. */
+export interface VisitCertificateFile {
+  /** PKCS#12, in base64. */
+  file: string;
+  password: string;
+  /** The common name of its subject, by which Chrome is told of it. Null: it has none. */
+  name: string | null;
 }
 /**
  * Makes a file on the computer (ADR 0411 §11), of `most` bytes: it stays in the Visit's own folder until `visit.send` or
@@ -271,6 +290,26 @@ function readFileCommand(v: Record<string, unknown>): VisitFileCommand | null {
   const from = readFrom(v.from);
   if (from === null || (timeoutMs !== undefined && !isUpTo(timeoutMs, APP_VISIT_ELEMENT_MAX_MS))) return null;
   return { verb, from, most, ...(timeoutMs === undefined ? {} : { timeoutMs }) };
+}
+
+/** The certificate a Visit is to open with. Null: it is none. */
+export function readVisitCertificate(v: unknown): VisitCertificate | null {
+  if (!isRecord(v)) return null;
+  const [hosts, box] = [readVisitSites(v.hosts), parseSecretBox(v.box, APP_VISIT_CERTIFICATE_BYTES)];
+  if (!hosts || hosts.some((host) => host.includes("*")) || !box || typeof v.keyId !== "string") return null;
+  return v.keyId.length <= 40 ? { hosts, keyId: v.keyId, box } : null;
+}
+/** What its box holds. */
+export function readVisitCertificateFile(json: string): VisitCertificateFile | null {
+  let v: unknown;
+  try {
+    v = JSON.parse(json);
+  } catch {
+    return null;
+  }
+  if (!isRecord(v) || typeof v.file !== "string" || typeof v.password !== "string") return null;
+  const isWhole = v.file.length > 0 && /^[\w-]{1,200}$/.test(v.password);
+  return isWhole ? { file: v.file, password: v.password, name: typeof v.name === "string" ? v.name : null } : null;
 }
 
 /** The command, made of its known parts alone, or null: it is none. */

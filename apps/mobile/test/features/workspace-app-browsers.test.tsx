@@ -26,8 +26,8 @@ const on = (row: string, action: string) => pressAction(named(row), action);
 describe("a browser it asks to drive", () => {
   const PICK = "Pick a computer: Filing the monthly report";
   const ROW = "It can open portal.example.com";
-  const open = async (computers: WorkspaceAppComputer[]) => {
-    const request = fakeReachRequest({ pieces: [fakeBrowserPiece("portal")] });
+  const open = async (computers: WorkspaceAppComputer[], piece = fakeBrowserPiece("portal")) => {
+    const request = fakeReachRequest({ pieces: [piece] });
     const state = seedState({
       appAccesses: [fakeAppAccess({ request })],
       appTools: [fakeAppTools()],
@@ -47,6 +47,16 @@ describe("a browser it asks to drive", () => {
     await press(/^Office Mac/);
     await press("Approve");
     expect(sent(state, "decideRequest")).toEqual([["ask-1", [{ id: "browser:portal", computer: mac.id }]]]);
+  });
+
+  test("one that shows a certificate says so, and goes to no computer where apps share a user", async () => {
+    const computers = [fakeAppComputer("Studio", { whyNoCertificate: "no_certificates" }), fakeAppComputer("Server")];
+    await open(computers, fakeBrowserPiece("portal", { certificates: ["portal"] }));
+    expect(words()).toContain("It shows the certificate of portal, only at the account's addresses.");
+    await on(ROW, PICK);
+    expect(words()).toContain("where each app works as its own user (system mode)");
+    expect(named("Studio")).toMatch(/\(off\)$/);
+    expect(named("Server")).not.toMatch(/\(off\)$/);
   });
 
   test("where no computer is connected, that is what it says", async () => {

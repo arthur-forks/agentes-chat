@@ -484,9 +484,18 @@ export type WorkspaceAppReachPiece = {
   | { kind: "agent"; need: string; label: string }
   /**
    * It may drive a browser on a connected computer (ADR 0411), held to these sites. Whoever approves it picks the
-   * computer: `now` is the id of the one the app has already. `adds`: of one approved before, the sites that are new.
+   * computer: `now` is the id of the one the app has already. `adds`: of one approved before, the sites that are new, and
+   * empty where only a certificate is. `certificates`: the accounts whose certificate it shows there (§9).
    */
-  | { kind: "browser"; need: string; label: string; sites: string[]; adds?: string[]; now?: string }
+  | {
+      kind: "browser";
+      need: string;
+      label: string;
+      sites: string[];
+      adds?: string[];
+      certificates?: string[];
+      now?: string;
+    }
   /** It may ask a person to come to a page of its browser (ADR 0411 §10), whom whoever approves it picks. */
   | { kind: "person"; need: string; label: string }
 );
@@ -495,8 +504,13 @@ export interface WorkspaceAppComputer {
   id: string;
   name: string;
   online: boolean;
-  /** `old_runner`: its agentes.chat is too old. `switched_off`: its owner lets no app. */
-  why: "old_runner" | "switched_off" | null;
+  /**
+   * `old_runner`: its agentes.chat is too old. `switched_off`: its owner lets no app. `no_certificates`: the browser shows a
+   * certificate, whose key goes to no computer where apps share an OS user with anything else.
+   */
+  why: "old_runner" | "switched_off" | "no_certificates" | null;
+  /** The same for a browser that shows a certificate. Of the ones to pick from; absent from a server of before it could. */
+  whyNoCertificate?: WorkspaceAppComputer["why"];
 }
 /** An app whose browser runs on a computer, and when it last opened one. */
 export interface AppOnComputer {
@@ -620,6 +634,8 @@ export interface WorkspaceAppAccess {
     /** What the app says it is for. Null: its live Version doesn't have it. */
     label: string | null;
     sites: string[];
+    /** The accounts whose certificate it shows. */
+    certificates?: string[];
     computer: WorkspaceAppComputer;
     approvedAt: string;
     openedAt: string | null;

@@ -1,7 +1,21 @@
 /** Nothing listens there, and only root could: where a Visit's Chrome sends what is plain HTTP. */
 const NOWHERE = "127.0.0.1:1";
-/** Features off beside the ones of every browser: they take a plain address to its https one in place of refusing it. */
-const FEATURES_OFF = ["HttpsUpgrades", "HttpsFirstBalancedModeAutoEnable"];
+/** Features off beside the ones of every browser. */
+const FEATURES_OFF = [
+  // They take a plain address to its https one in place of refusing it.
+  ...["HttpsUpgrades", "HttpsFirstBalancedModeAutoEnable"],
+  // Google gets a description of each form of the page, and is asked at each start whether this browser may have its AI search.
+  ...["AutofillServerCommunication", "AimEnabled", "AimServerEligibilityEnabled"],
+];
+/**
+ * What else Chrome asks by itself: a Visit's page is nobody's business but its site's. The last two are for what no switch turns
+ * off in Chrome 156, who is signed in to Google and a component's update: they go where all plain HTTP does. The dictionaries
+ * of its spell checker are the profile's to leave out (`prepareProfile`).
+ */
+const QUIET = [
+  ...["--disable-background-networking", "--disable-domain-reliability", "--disable-sync"],
+  ...["--gaia-url=http://localhost", "--component-updater=url-source=http://localhost/"],
+];
 const [OFF, PROXY] = ["--disable-features=", "--proxy-server="];
 /**
  * This computer by any name Chrome holds as safe as https. A page may open a plain `ws://` there, from a worker or another
@@ -9,11 +23,19 @@ const [OFF, PROXY] = ["--disable-features=", "--proxy-server="];
  */
 const THIS_COMPUTER = ["localhost", "*.localhost", "127.*", "::1", "::ffff:7f*"];
 
+/**
+ * Not a Visit's: with it the pages of the Visit before open again by themselves, and the one that came meanwhile is at
+ * times lost to them. What only lasts as long as the browser is open is kept another way (`VisitPage.quit`).
+ */
+const RESTORE = "--restore-last-session";
+
 /** The command line of an agent's Chrome as a Visit has it: plain HTTP goes nowhere, and nothing to this computer itself. */
 export function visitChromeArgs(args: readonly string[]): string[] {
   const its = (flag: string) => args.find((arg) => arg.startsWith(flag))?.slice(flag.length);
   const proxy = its(PROXY) ?? "direct://";
-  const others = args.filter((arg) => ![OFF, PROXY, "--proxy-bypass-list="].some((flag) => arg.startsWith(flag)));
+  const others = args.filter(
+    (arg) => ![OFF, PROXY, RESTORE, "--proxy-bypass-list="].some((flag) => arg.startsWith(flag)),
+  );
   return [
     `${OFF}${[its(OFF), ...FEATURES_OFF].filter(Boolean).join(",")}`,
     `${PROXY}http=${NOWHERE};https=${proxy}`,
@@ -26,6 +48,7 @@ export function visitChromeArgs(args: readonly string[]): string[] {
     // A picture is drawn anew as dots take a typed value's place: drawn in part, the edge of the first dot is a shade off by
     // how wide the letter under it was.
     "--disable-partial-raster",
+    ...QUIET,
     ...others,
   ];
 }

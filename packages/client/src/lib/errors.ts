@@ -97,6 +97,7 @@ const KNOWN = {
   "workspace_app.no_version": "errors.workspaceApps.noVersion",
   "workspace_app.no_such_subject": "errors.workspaceApps.subjectGone",
   "workspace_app.no_such_computer": "errors.workspaceApps.noComputer",
+  "workspace_app.computer_no_certificates": "workspaceApps.reach.noCertificates",
   "workspace_app.audience_full": "errors.workspaceApps.audienceFull",
   "workspace_app.tool_changed": "errors.workspaceApps.toolChanged",
   "workspace_app.tool_decides_nothing": "errors.workspaceApps.toolChanged",

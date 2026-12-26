@@ -54,6 +54,7 @@ import {
 } from "./supervisor";
 import { type HostedExit, TaskManager } from "./tasks";
 import { sweepCertificates } from "./vault";
+import { CertificateStores } from "./visit-certificates";
 import { isVisitRequest, OUTSIDE, Visits, type VisitsOptions } from "./visits";
 
 /**
@@ -986,6 +987,8 @@ export async function runAppWorker(o: AppWorkerOptions): Promise<number> {
     // Root knows the server's address and holds the token.
     server: { url: "http://supervisor", token: "", fetch: link.fetch },
     onEnd: (visit, reason) => link.visitEnded(visit, reason),
+    // This process is the app's own OS user, whose home nobody else reads.
+    certificates: new CertificateStores({ home: o.dir, log }),
     ...o.visits,
   });
   link.onVisitEnd = (visit, reason) => visits.endOne(visit, reason);

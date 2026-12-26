@@ -2,18 +2,24 @@ import { appProfilesOn, appsOnComputer, browserComputers, deleteAppProfiles } fr
 import { createRoute, z } from "@hono/zod-openapi";
 import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
 
+const why = z.enum(["old_runner", "switched_off", "no_certificates"]).nullable();
 /** A computer that an app's browser is on, or may be. */
 export const AppComputer = z
   .object({
     id: z.uuid(),
     name: z.string(),
     online: z.boolean(),
-    why: z.enum(["old_runner", "switched_off"]).nullable().openapi({
+    why: why.openapi({
       description:
-        "Why it opens no browser for apps. `old_runner`: its agentes.chat has to be updated first. `switched_off`: whoever connected it lets no app.",
+        "Why it opens no browser for apps. `old_runner`: its agentes.chat has to be updated first. `switched_off`: whoever connected it lets no app. `no_certificates`: it doesn't serve the whole workspace in system mode, so it gets no key of a certificate that the browser shows.",
     }),
   })
   .openapi("WorkspaceAppComputer");
+
+/** One that whoever approves a browser may choose. */
+const AppComputerChoice = AppComputer.extend({
+  whyNoCertificate: why.openapi({ description: "The same of a browser that shows a certificate" }),
+}).openapi("WorkspaceAppComputerChoice");
 
 /** The connected computers on which Workspace apps drive a browser (ADR 0411 §2). */
 export function workspaceAppVisitsRoutes(deps: AppDeps) {
@@ -31,7 +37,7 @@ export function workspaceAppVisitsRoutes(deps: AppDeps) {
       summary: "The computers an app's browser may run on, and why the others can't",
       description: "For whoever holds `manage_apps`, who chooses one as they approve it.",
       request: { params: OrgParams },
-      responses: { 200: json(z.object({ computers: z.array(AppComputer) })), ...errors },
+      responses: { 200: json(z.object({ computers: z.array(AppComputerChoice) })), ...errors },
     }),
     async (c) => {
       const asking = { ...c.req.valid("param"), userId: c.get("user").id };

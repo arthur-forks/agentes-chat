@@ -3,22 +3,28 @@ import { lookup } from "node:dns/promises";
 import { mkdir, rm } from "node:fs/promises";
 import path from "node:path";
 import {
+  APP_HAND_OFF_CERTIFICATE_MS,
   APP_HAND_OFF_MS,
+  APP_VISIT_CERTIFICATE_IDLE_MS,
   APP_VISIT_COMMANDS,
   APP_VISIT_IDLE_MS,
   APP_VISIT_MS,
   appVisitsAtOnce,
 } from "@agenteschat/adapters/app-guards";
 import type { MachineReplies, MachineRequest } from "@agenteschat/adapters/machine-protocol";
-import { openSecret, visitSecretAad } from "@agenteschat/adapters/secret-box";
+import { openSecret, visitCertificateAad, visitSecretAad } from "@agenteschat/adapters/secret-box";
 import {
   isVisitProfileKey,
+  readVisitCertificate,
+  readVisitCertificateFile,
   readVisitCommand,
   readVisitDrive,
   readVisitFileTo,
   readVisitSites,
   VISIT_HOLDERS,
   type VisitAnswer,
+  type VisitCertificate,
+  type VisitCertificateFile,
   type VisitCommand,
   type VisitDriven,
   type VisitEnd,
@@ -31,10 +37,11 @@ import {
   type VisitSecretCommand,
   type VisitSeen,
 } from "@agenteschat/adapters/visits";
-import type { BrowserManager, OwnChrome } from "./browser";
+import { type BrowserManager, type OwnChrome, prepareProfile } from "./browser";
 import { onOwnNetwork, publicAddress } from "./egress";
 import { RunnerError } from "./errors";
 import { RunnerVault } from "./vault";
+import type { CertificateStores } from "./visit-certificates";
 import { VisitFiles, type VisitServer } from "./visit-files";
 import { readHands } from "./visit-hands";
 import { VisitOver, VisitPage, type VisitPageOptions } from "./visit-page";
@@ -54,6 +61,7 @@ const LOOK_MS = 2000;
 const LOOK_EVERY_MS = 250;
 /** Past a day of the server's, whose clock is another. */
 const HAND_OFF_SPARE_MS = 60 * 60_000;
+const NO_CERTIFICATES = "Only an app's own user on a computer in system mode opens a browser that shows a certificate";
 /** In a kept profile's folder, beside Chrome's own: the cookies Chrome forgets as it closes. */
 const SESSION = "session.json";
 /** The server's own ids, of a Visit and of an app. */
@@ -130,6 +138,8 @@ interface OpenVisit {
   /** Its folder, named here: the profile's own, or one that goes with the Visit. */
   folder: string;
   profile?: KeptProfile;
+  /** Where the certificate it shows is (`CertificateStores`), which goes with it whatever becomes of its profile. */
+  certificate?: string;
   /** Its files' folder, which goes with it whatever becomes of its profile. */
   files: VisitFiles;
   /** Fires as it ends: a file on its way stops. */
@@ -144,8 +154,8 @@ interface OpenVisit {
   /** Commands asked and not answered yet, the one that runs among them. */
   asked: number;
   queue: Promise<unknown>;
-  /** Who has it in place of its app's code, and since when. `awayMs`: how long others had it before. */
-  held?: { by: Exclude<VisitHolder, "code">; at: number };
+  /** Who has it in place of its app's code, from when it is anybody else's (`at`), and theirs (`since`). `awayMs`: how long others had it before. */
+  held?: { by: Exclude<VisitHolder, "code">; at: number; since: number };
   awayMs: number;
   /** The picture somebody waits for. */
   look?: Promise<VisitLook | null>;
@@ -159,6 +169,8 @@ export interface VisitsOptions extends Pick<VisitPageOptions, "lookup" | "isPubl
   log: (line: string) => void;
   /** Without one it moves no files. */
   server?: VisitServer;
+  /** Without them it opens none that shows a certificate: this isn't an app's own OS user. */
+  certificates?: CertificateStores;
   keeps?: VisitProfilesOptions["keeps"];
   browsers: Pick<BrowserManager, "startVisitChrome" | "stopVisitChrome" | "agentsOpen" | "atOnce" | "settled">;
   now?: () => number;
@@ -217,6 +229,8 @@ export class Visits {
   /** The Chromes an earlier run left are stopped by `BrowserManager` as it starts, then their profiles go. */
   private async clear() {
     await this.opts.browsers.settled();
+    // Before the folders of the Visits, by which root knows that something was left (`appsWithLeft`).
+    await this.opts.certificates?.clear();
     await rm(this.folder, { recursive: true, force: true }).catch((error: unknown) =>
       this.opts.log(`the folders of earlier Visits stayed: ${error instanceof Error ? error.message : error}`),
     );
@@ -231,13 +245,23 @@ export class Visits {
   }
 
   /** `visit.open`. It takes its place at once and gives it back if its Chrome doesn't start. */
-  async open(asked: { visit: unknown; app: unknown; sites: unknown; key?: unknown }): Promise<VisitOpened> {
+  async open(asked: {
+    visit: unknown;
+    app: unknown;
+    sites: unknown;
+    key?: unknown;
+    certificate?: unknown;
+  }): Promise<VisitOpened> {
     const { visit: id, app } = visitIds(asked);
     const { key } = asked;
     const sites = readVisitSites(asked.sites);
     if (!sites) throw new RunnerError("bad_request", "A Visit has the sites it may open");
     if (key !== undefined && !isVisitProfileKey(key))
       throw new RunnerError("bad_request", "A browser profile is named by a digest");
+    const certificate = asked.certificate === undefined ? null : readVisitCertificate(asked.certificate);
+    if (asked.certificate !== undefined && !certificate)
+      throw new RunnerError("bad_request", "A certificate comes sealed, for hosts by name");
+    if (certificate && !this.opts.certificates) throw new RunnerError("unsupported", NO_CERTIFICATES);
     if (this.isClosed) throw new RunnerError("browser_unavailable", "The runner is stopping");
     if (this.live.has(id) || this.ended.has(id)) throw new RunnerError("bad_request", "That Visit was opened before");
     const { browsers } = this.opts;
@@ -265,7 +289,8 @@ export class Visits {
       const profile = path.join(visit.folder, "profile");
       await mkdir(profile, { recursive: true, mode: 0o700 });
       await visit.files.make();
-      if (!visit.end) await this.start(visit, profile, sites);
+      const shows = certificate && !visit.end ? await this.keepCertificate(visit, certificate) : undefined;
+      if (!visit.end) await this.start(visit, profile, sites, shows);
     } catch (error) {
       failed = error;
     }
@@ -287,13 +312,30 @@ export class Visits {
     throw new RunnerError("browser_unavailable", "The browser was closed while it opened. Try again.");
   }
 
-  private async start(visit: OpenVisit, profile: string, sites: string[]) {
-    const { chrome, identity, proxied } = await this.opts.browsers.startVisitChrome(profile);
+  /** Its certificate in a store of its own, before the Chrome that reads it starts. */
+  private async keepCertificate(visit: OpenVisit, { keyId, hosts, box }: VisitCertificate) {
+    const stores = this.opts.certificates as CertificateStores;
+    const file = await this.opened(visit, { keyId, box }, visitCertificateAad({ keyId, visit: visit.id, hosts }));
+    const its: VisitCertificateFile | null = readVisitCertificateFile(file);
+    if (!its) throw new RunnerError("bad_request", "That is no certificate of a Visit");
+    visit.certificate = stores.newFolder();
+    const store = await stores.make(visit.certificate, its);
+    return { store, certificate: { hosts, name: its.name } };
+  }
+
+  private async start(
+    visit: OpenVisit,
+    profile: string,
+    sites: string[],
+    shows?: Awaited<ReturnType<Visits["keepCertificate"]>>,
+  ) {
+    const { chrome, identity, proxied } = await this.opts.browsers.startVisitChrome(profile, shows);
     visit.chrome = chrome;
     void chrome.exited.then(() => this.end(visit, "browser_gone"));
     const { lookup, isPublic, navigationMs, elementMs } = this.opts;
     visit.page = await VisitPage.open(`ws://127.0.0.1:${chrome.port}${chrome.wsPath ?? ""}`, {
       ...{ sites, identity, proxied, lookup, isPublic, navigationMs, elementMs, files: visit.files },
+      showsCertificate: shows !== undefined,
     });
     visit.page.onOver = () => this.end(visit, "browser_gone");
     if (visit.profile) await visit.page.bringBack(path.join(visit.folder, SESSION));
@@ -375,7 +417,7 @@ export class Visits {
     if (by === "code") {
       visit.awayMs += visit.held ? at - visit.held.at : 0;
       visit.held = undefined;
-    } else visit.held = { by, at: visit.held?.at ?? at };
+    } else visit.held = { by, at: visit.held?.at ?? at, since: at };
     visit.lastUsed = at;
     return { held: true };
   }
@@ -477,18 +519,29 @@ export class Visits {
     });
   }
 
-  /** `visit.key`: for one value that is typed in this Visit. Its other half stays in this process's memory. */
-  async keyFor(id: unknown): Promise<MachineReplies["visit.key"]> {
-    const visit = typeof id === "string" ? this.live.get(id) : undefined;
+  /**
+   * `visit.key`: for one value that is typed in this Visit or, with its `app`, for the certificate it is about to open with.
+   * Its other half stays in this process's memory.
+   */
+  async keyFor(asked: { visit: unknown; app?: unknown }): Promise<MachineReplies["visit.key"]> {
+    if (asked.app !== undefined) {
+      if (!this.opts.certificates) throw new RunnerError("unsupported", NO_CERTIFICATES);
+      return { vaultKey: await this.vault.issueKey(visitIds({ ...asked }).visit) };
+    }
+    const visit = typeof asked.visit === "string" ? this.live.get(asked.visit) : undefined;
     if (!visit?.page) throw new RunnerError("not_found", "That Visit isn't open here");
     return { vaultKey: await this.vault.issueKey(visit.id) };
   }
-  private async unseal(
-    { id: visit }: OpenVisit,
-    { keyId, hosts, box }: Pick<VisitSecretCommand, "keyId" | "hosts" | "box">,
+  private unseal(visit: OpenVisit, { keyId, hosts, box }: Pick<VisitSecretCommand, "keyId" | "hosts" | "box">) {
+    return this.opened(visit, { keyId, box }, visitSecretAad({ keyId, visit: visit.id, hosts }));
+  }
+  private async opened(
+    { id }: OpenVisit,
+    { keyId, box }: Pick<VisitSecretCommand, "keyId" | "box">,
+    aad: string,
   ): Promise<string> {
-    const key = this.vault.takeKey(visit, keyId);
-    const value = key && (await openSecret(key, box, visitSecretAad({ keyId, visit, hosts })).catch(() => null));
+    const key = this.vault.takeKey(id, keyId);
+    const value = key && (await openSecret(key, box, aad).catch(() => null));
     if (!value) throw new RunnerError("bad_request", "The key that value was sealed to is gone, or was another's");
     return value;
   }
@@ -519,14 +572,17 @@ export class Visits {
   private sweep() {
     const now = this.now();
     for (const visit of this.live.values()) {
-      const { held } = visit;
+      const { held, certificate } = visit;
       // The code's time stands still while somebody else has it, for a day at most: the server ends it before that.
       const isOver = held
-        ? now - held.at >= APP_HAND_OFF_MS + HAND_OFF_SPARE_MS
+        ? now - held.at >= APP_HAND_OFF_MS + HAND_OFF_SPARE_MS ||
+          (certificate !== undefined && held.by === "nobody" && now - held.since >= APP_HAND_OFF_CERTIFICATE_MS)
         : now - visit.openedAt - visit.awayMs >= APP_VISIT_MS;
+      // The key of a certificate is on this computer meanwhile: an agent that thinks for long is no use of it either.
+      const idleMs = certificate === undefined ? APP_VISIT_IDLE_MS : APP_VISIT_CERTIFICATE_IDLE_MS;
+      const waits = held && (held.by === "nobody" || (held.by === "agent" && certificate === undefined));
       if (isOver) void this.end(visit, "time");
-      else if (held && held.by !== "person") continue;
-      else if (visit.asked === 0 && visit.page && now - visit.lastUsed >= APP_VISIT_IDLE_MS)
+      else if (!waits && visit.asked === 0 && visit.page && now - visit.lastUsed >= idleMs)
         void this.end(visit, "idle");
     }
   }
@@ -581,10 +637,15 @@ export class Visits {
     return visit.released.promise;
   }
 
-  private async stop({ page, chrome, folder, profile, files }: OpenVisit) {
+  private async stop({ page, chrome, folder, profile, files, certificate }: OpenVisit) {
     if (profile && page) await page.quit(path.join(folder, SESSION));
     page?.close();
     if (chrome) await this.opts.browsers.stopVisitChrome(chrome);
+    if (certificate !== undefined) {
+      await this.opts.certificates?.drop(certificate);
+      // The rules that named it go from a profile that stays.
+      if (profile) prepareProfile(path.join(folder, "profile"), undefined, undefined, { certificate: null });
+    }
     for (const one of profile ? [files.folder] : [files.folder, folder])
       await rm(one, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch((error: unknown) =>
         this.opts.log(`a Visit's folder stayed: ${error instanceof Error ? error.message : error}`),
@@ -599,5 +660,7 @@ export class Visits {
     this.isClosed = true;
     clearInterval(this.timer);
     await this.closeAll();
+    // One that was opening too: a certificate may still have been on its way into a folder.
+    await Promise.all([...this.holding].map((visit) => visit.released.promise));
   }
 }

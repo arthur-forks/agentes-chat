@@ -20153,7 +20153,8 @@
         "devin": "Come Claude Code, con un account Devin. Solo nelle cartelle consentite.",
         "opencode": "Come Claude Code, con i modelli gratuiti di OpenCode o una chiave OpenCode. Solo nelle cartelle consentite.",
         "commands": "Esegue comandi del Terminale, come test e build.",
-        "apps": "Le app che il tuo spazio di lavoro approva per questo computer aprono qui un browser. Quello che vi conservano resta nell'utente di questo computer, e qui non viene installato alcun certificato."
+        "apps": "Le app che il tuo spazio di lavoro approva per questo computer aprono qui un browser. Quello che vi conservano resta nell'utente di questo computer, e qui non viene installato alcun certificato.",
+        "appsSystem": "Le app che il tuo spazio di lavoro approva per questo computer aprono qui un browser, ognuna con un proprio utente. Quello che un'app vi conserva resta in quell'utente. Un certificato mostrato da un'app è qui solo finché il suo browser è aperto."
       },
       "commandsWarn": "I comandi possono raggiungere altre parti del computer, non solo le cartelle consentite.",
       "on": "Attivo",
@@ -29684,6 +29685,7 @@
       "redirected": "{{host}} ha mandato la chiamata altrove ({{status}}) e non è stata seguita.",
       "handshakeFailed": "Non è stato possibile aprire la connessione con {{host}}.",
       "navigationStalled": "{{host}} non ha finito di caricarsi.",
+      "certificateStalled": "La pagina potrebbe chiedere un certificato da fuori degli indirizzi dell'account.",
       "insecureAddress": "Una Visita apre solo indirizzi https.",
       "elementNotFound": "Non è comparso dopo {{seconds}} s.",
       "fieldMasked": "Quel campo contiene un segreto digitato e non può essere letto.",
@@ -30750,7 +30752,9 @@
       "pickPerson": "Scegli una persona",
       "browser": "Può aprire {{hosts}} in un browser su un computer",
       "browserLine": "È un browser completo. Viene controllato solo l'indirizzo della pagina stessa.",
+      "browserCertificate": "Mostra il certificato di {{accounts}}, solo agli indirizzi dell'account. La chiave è su quel computer finché il browser è aperto, poi viene rimossa.",
       "browserOff": "Il proprietario del computer non lascia aprire un browser a nessuna app.",
+      "noCertificates": "Un certificato può andare solo su un computer dove ogni app lavora con un proprio utente (modalità sistema).",
       "makesFiles": "Può creare file nel Drive",
       "makesPages": "Può creare pagine wiki",
       "makesTasks": "Può creare attività",

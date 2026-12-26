@@ -360,7 +360,10 @@ export const TakingAnAgentBack = at({ access: working, play: asks('[role="tabpan
 /** Browsers on a connected computer: one it opens, one whose computer lets no app any more, and one it was never given. */
 const drives: Partial<FakeAppAccess> = {
   browsers: [
-    fakeGivenBrowser("portal", { openedAt: new Date(NOW.getTime() - 3_600_000).toISOString() }),
+    fakeGivenBrowser("portal", {
+      certificates: ["portal"],
+      openedAt: new Date(NOW.getTime() - 3_600_000).toISOString(),
+    }),
     fakeGivenBrowser("bank", {
       label: LONG_WORK,
       sites: ["bank.example.com", "*.quarterly-statements-with-the-bank-of-the-south-region.accounting.example.com"],

@@ -322,7 +322,7 @@ prototypes drew and under §4 to §7. What is still to be worded, by the ADR tha
 
 - **The sidebar and an app's page** (ADR 0401): the strip over a Draft's page, and what the screens say
   where apps are off, with the reason where the server's database is why (ADR 0404).
-- **A request for Reach** (ADR 0401, with ADR 0408, 0409 and 0411): the piece for a host whose `POST` only reads, for a certificate's key on the computer of a Visit, and for the Sign-in client an account
+- **A request for Reach** (ADR 0401, with ADR 0408, 0409 and 0411): the piece for a host whose `POST` only reads, and for the Sign-in client an account
   will use, with the line for when none is saved yet. Also the count of App skills on
   the piece that offers tools, and the list of npm packages.
 - **What a person lends** (ADR 0411): the three statements of a computer's "Apps" switch.

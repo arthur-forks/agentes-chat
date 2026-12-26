@@ -1,0 +1,33 @@
+name: Certificates in the next Chrome
+
+# A Visit's Chrome shows a certificate by a setting Chrome doesn't document (ADR 0411 §9), and a computer's Chrome updates
+# itself. Once a day the runner's tests of it run on each of Chrome's channels as it is that day: a change in Chrome is
+# seen here weeks before it reaches a computer. CI runs the same tests on fixed versions (`visit-certificates`).
+on:
+  schedule:
+    - cron: "49 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  certificates:
+    name: ${{ matrix.channel }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        channel: [stable, beta, dev]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - name: NSS tools
+        uses: ./.github/actions/apt-packages
+        with:
+          packages: libnss3-tools
+      - run: scripts/visit-certificates-test.sh ${{ matrix.channel }}

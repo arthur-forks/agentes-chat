@@ -39,6 +39,8 @@ export const workspaceAppBrowsers = pgTable(
     machineId: uuid().notNull(),
     /** Exact names and `*.name`, as outside hosts are written. */
     sites: jsonb().$type<string[]>().notNull(),
+    /** The app's accounts whose certificate's key may be on that computer for as long as a Visit lasts (ADR 0411 §9). */
+    certificates: jsonb().$type<string[]>().notNull().default([]),
     approvedByUserId: text().references(() => users.id, { onDelete: "set null" }),
     approvedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     /** When a Visit last opened a browser for it. */
@@ -98,6 +100,10 @@ export const workspaceAppVisits = pgTable(
     /** The app's account whose fields the platform types in it, and whose own it is where each person connects theirs. */
     account: text(),
     accountPerson: text(),
+    /** Which of a collection, by the app's own key. */
+    accountKey: text(),
+    /** The connected account whose certificate its browser shows, and whose key is on the computer until it closes. */
+    certificateAccountId: uuid(),
     /** Its Step left it open. */
     kept: boolean().notNull().default(false),
     /** Null: its app's code has it. */

@@ -19425,7 +19425,8 @@
         "devin": "Claude Code gibi, bir Devin hesabıyla. Yalnızca izin verilen klasörlerde.",
         "opencode": "Claude Code gibi, OpenCode'un ücretsiz modelleri veya bir OpenCode anahtarıyla. Yalnızca izin verilen klasörlerde.",
         "commands": "Test ve derleme gibi Terminal komutları çalıştırır.",
-        "apps": "Çalışma alanınızın bu bilgisayar için onayladığı uygulamalar burada bir tarayıcı açar. Tarayıcıda sakladıkları bu bilgisayarın kullanıcısında kalır ve buraya hiçbir sertifika kurulmaz."
+        "apps": "Çalışma alanınızın bu bilgisayar için onayladığı uygulamalar burada bir tarayıcı açar. Tarayıcıda sakladıkları bu bilgisayarın kullanıcısında kalır ve buraya hiçbir sertifika kurulmaz.",
+        "appsSystem": "Çalışma alanınızın bu bilgisayar için onayladığı uygulamalar burada, her biri kendi kullanıcısıyla, bir tarayıcı açar. Bir uygulamanın tarayıcıda sakladıkları o kullanıcıda kalır. Bir uygulamanın gösterdiği sertifika yalnızca tarayıcısı açıkken burada durur."
       },
       "commandsWarn": "Komutlar yalnızca izin verilen klasörlere değil, bilgisayarın başka yerlerine de erişebilir.",
       "on": "Açık",
@@ -28679,6 +28680,7 @@
       "redirected": "{{host}} çağrıyı başka bir yere yönlendirdi ({{status}}) ve bu izlenmedi.",
       "handshakeFailed": "{{host}} ile bağlantı açılamadı.",
       "navigationStalled": "{{host}} yüklenmesini tamamlamadı.",
+      "certificateStalled": "Sayfa, hesabın adresleri dışından bir sertifika istiyor olabilir.",
       "insecureAddress": "Bir Ziyaret yalnızca https adreslerini açar.",
       "elementNotFound": "{{seconds}} sn sonra da görünmedi.",
       "fieldMasked": "O alanda yazılmış bir gizli bilgi var ve okunamaz.",
@@ -29689,7 +29691,9 @@
       "pickPerson": "Bir kişi seç",
       "browser": "Bir bilgisayardaki tarayıcıda şunları açabilir: {{hosts}}",
       "browserLine": "Bu tam bir tarayıcıdır. Yalnızca sayfanın kendi adresi denetlenir.",
+      "browserCertificate": "Şu sertifikayı yalnızca hesabın adreslerinde gösterir: {{accounts}}. Anahtar, tarayıcı açık olduğu sürece o bilgisayarda durur, sonra kaldırılır.",
       "browserOff": "Bilgisayarın sahibi hiçbir uygulamanın orada tarayıcı açmasına izin vermiyor.",
+      "noCertificates": "Bir sertifika yalnızca her uygulamanın kendi kullanıcısıyla çalıştığı bir bilgisayara gidebilir (sistem modu).",
       "makesFiles": "Drive'da dosya oluşturabilir",
       "makesPages": "Wiki sayfası oluşturabilir",
       "makesTasks": "Görev oluşturabilir",

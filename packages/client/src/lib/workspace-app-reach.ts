@@ -156,6 +156,8 @@ export function useReachTicks({ id, pieces }: Pick<WorkspaceAppReachRequest, "id
     /** Which one a place or an agent is. Picking it ticks it. */
     pick: (piece: string, place: string) =>
       setState({ ...now, picks: { ...now.picks, [piece]: place }, ticks: new Set([...now.ticks, piece]) }),
+    /** One of its browsers shows a certificate, which few computers may: all of an app's are on one. */
+    showsCertificate: pieces.some((piece) => piece.kind === "browser" && (piece.certificates ?? []).length > 0),
     /** The computer of one browser, which all of an app's share (ADR 0411 §2). Picking it ticks that one. */
     pickComputer: (piece: string, computer: string) => {
       const all = pieces.filter(({ kind }) => kind === "browser").map(({ id }) => [id, computer]);
@@ -239,7 +241,7 @@ export function pieceTitle(t: TFunction, piece: WorkspaceAppReachPiece, names: R
   if (piece.kind === "person") return t("workspaceApps.reach.person", { label: fieldsSaid(t, [piece.label]) });
   if (piece.kind === "makes") return makesTitle(t, piece.what);
   if (piece.kind === "browser")
-    return t("workspaceApps.reach.browser", { hosts: joinNames(piece.adds ?? piece.sites, t) });
+    return t("workspaceApps.reach.browser", { hosts: joinNames(piece.adds?.length ? piece.adds : piece.sites, t) });
   if (piece.kind === "place")
     return t(`workspaceApps.reach.${placeAsks(piece)}`, { label: fieldsSaid(t, [piece.label]) });
   const who = subjectName(t, piece.who, names);
@@ -251,6 +253,10 @@ export const makesTitle = (t: TFunction, what: WorkspaceAppMakes) => t(`workspac
 const MAKES_TITLES = { files: "makesFiles", pages: "makesPages", tasks: "makesTasks" } as const;
 /** What the app says it needs a thing for. */
 export const forLine = (t: TFunction, label: string) => t("workspaceApps.reads.for", { label: fieldsSaid(t, [label]) });
+
+/** Of a browser that shows the certificates of these accounts: where their keys are meanwhile (ADR 0411 §9). */
+export const certificateLine = (t: TFunction, accounts: readonly string[] = []) =>
+  accounts.length > 0 ? [t("workspaceApps.reach.browserCertificate", { accounts: joinNames(accounts, t) })] : [];
 
 /** What it asks to do in a place, or in one it has already. */
 function placeAsks({ is, posts, reads, adds }: PlacePiece) {
@@ -277,7 +283,10 @@ export function pieceNotes(t: TFunction, piece: WorkspaceAppReachPiece): string[
   if (piece.kind === "place") return placeNotes(t, piece);
   if (piece.kind === "agent") return [t("workspaceApps.reach.agentLine")];
   if (piece.kind === "person") return [t("workspaceApps.reach.personLine")];
-  if (piece.kind === "browser") return [forLine(t, piece.label), t("workspaceApps.reach.browserLine")];
+  if (piece.kind === "browser") {
+    const itself = [forLine(t, piece.label), t("workspaceApps.reach.browserLine")];
+    return [...itself, ...certificateLine(t, piece.certificates)];
+  }
   if (piece.kind === "view" || piece.kind === "makes")
     return [forLine(t, piece.label), t(`workspaceApps.reach.${piece.kind}Line`)];
   if (piece.kind === "audience") return piece.privately ? privatelyNotes(t, piece.privately) : [];

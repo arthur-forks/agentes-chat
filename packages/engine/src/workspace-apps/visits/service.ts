@@ -6,23 +6,29 @@
 import {
   APP_HAND_OFF_AWAY_MS,
   APP_HAND_OFF_LOOK_MS,
+  APP_VISIT_CERTIFICATE_BYTES,
+  APP_VISIT_CERTIFICATE_IDLE_MS,
   APP_VISIT_IDLE_MS,
   APP_VISIT_MS,
   APP_VISIT_SECRET_LEAST,
   APP_VISIT_WAIT_MS,
   type AppFailure,
   AppRefusal,
+  type MachineOp,
+  type MachineReplies,
+  type MachineRequest,
   type PubSub,
   readVisitFile,
   VISIT_ENDS,
   VISIT_HANDS_PROTOCOL,
+  type VisitCertificate,
   type VisitCommand,
   type VisitHolder,
   type VisitRefusal,
   type VisitTarget,
   type VisitValue,
 } from "@agenteschat/adapters";
-import { sealSecret, visitSecretAad } from "@agenteschat/adapters/secret-box";
+import { sealSecret, visitCertificateAad, visitSecretAad } from "@agenteschat/adapters/secret-box";
 import {
   and,
   type Database,
@@ -38,9 +44,11 @@ import {
   type Transaction,
 } from "@agenteschat/db";
 import { UUID } from "../../authority";
-import { type MachineCaller, MachineRequestError } from "../../machine-hub";
+import { type MachineCaller, MachineRequestError, requestTimeoutMs } from "../../machine-hub";
 import { MachineOfflineError } from "../../machines";
-import type { AccountsAsking, AppAccounts } from "../accounts/service";
+import { requireKey } from "../accounts/held";
+import { notLent } from "../accounts/own";
+import type { AccountsAsking, AppAccounts, DeclaredAccounts } from "../accounts/service";
 import { NotTaken, weighPath } from "../app-files/path";
 import { type AppFileDeps, doneBefore, oneFileIsAtMost } from "../app-files/records";
 import type { AppRef } from "../database";
@@ -55,6 +63,7 @@ import { addUse, dayOf } from "../usage/store";
 import { approvedBrowsers, type BrowserNeed, sitesOf } from "./approved";
 import { switchedOffSql, whyNoApps } from "./bind";
 import { type AgentPages, createAgentPages } from "./by-agent";
+import { packedFor, shownTo, showsCertificate } from "./certificates";
 import { type NoBrowserWhy, whyNothing } from "./computer";
 import { lendFile, mostFor, takeFile, type VisitMake } from "./files";
 import { createProfileRemovals, oweRemoval, profileDigest } from "./profiles";
@@ -77,7 +86,7 @@ export interface AppVisitsDeps extends Pick<AppFileDeps, "blobs" | "appDatabases
   db: Database;
   machines: Pick<MachineCaller, "call">;
   /** Null, or left out: this server keeps no App accounts, and types nothing of one. */
-  accounts?: Pick<AppAccounts, "toType" | "noteUse"> | null;
+  accounts?: Pick<AppAccounts, "toType" | "toShow" | "noteUse"> | null;
   /** Tells whoever looks at a channel of the card posted there, and the workers of what is in the outbox. */
   pubsub?: PubSub;
   wake?: () => void;
@@ -99,8 +108,12 @@ export interface VisitAsking extends AccountsAsking {
 export interface VisitOptions {
   /** The app's own key of the browser profile it comes back to. Left out: a new one, which goes with the Visit. */
   profile?: string;
-  /** The account whose fields the platform types in it, and whose own it is, as `ctx.accounts` takes it. */
+  /**
+   * The account whose fields the platform types in it, and whose certificate its browser shows, as `ctx.accounts` takes it:
+   * `key` for which of a collection, `person` for whose own it is.
+   */
   account?: string;
+  key?: string;
   person?: string;
 }
 
@@ -275,7 +288,44 @@ export function createAppVisits({
     const [machine] = await db.select().from(machines).where(eq(machines.id, approved.machineId));
     const why = machine ? whyNoApps(machine) : "offline";
     if (why) throw noBrowser(why);
-    return { machineId: approved.machineId, sites };
+    return { machine: machine as typeof machines.$inferSelect, sites, certificates: approved.certificates };
+  }
+
+  /** What its browser shows of the account it opens with. Null: nothing, for the account has no certificate for its sites. */
+  async function certificateFor(
+    app: AppRef,
+    asking: VisitAsking,
+    { machine, sites, certificates }: Awaited<ReturnType<typeof placeFor>>,
+    { need, ...its }: { need: string; account: string; key?: string; person?: string },
+  ) {
+    const { account } = its;
+    if (!showsCertificate(asking.accounts[account] as DeclaredAccounts[string], sites)) return null;
+    if (!certificates.includes(account)) throw refusal("not_bound", { what: need });
+    const why = whyNoApps(machine, { toShow: true });
+    if (why) throw noBrowser(why);
+    if (!accounts) throw refusal("unreachable", { reason: "server", retryable: true });
+    const { id, kept, hosts: goesTo } = await accounts.toShow(app, asking, its);
+    const hosts = shownTo(goesTo, sites);
+    // Whoever's own it is, or whoever approved the account, let it go to other addresses alone.
+    if (hosts.length === 0)
+      throw its.person === undefined ? refusal("not_bound", { what: account }) : refusal("not_lent", notLent(account));
+    const file = await packedFor(app.orgId, kept);
+    if (!file) {
+      log?.warn("a certificate wasn't packed for a Visit: is openssl installed?", { app: app.id });
+      throw refusal("unreachable", { reason: "server", retryable: true });
+    }
+    return { id, hosts, json: JSON.stringify(file) };
+  }
+
+  /** The certificate as one `visit.open` takes it: sealed to a key that is good for that one. */
+  async function sealedFor(
+    app: AppRef,
+    { visit, machineId, hosts, json }: { visit: string; machineId: string; hosts: string[]; json: string },
+  ): Promise<VisitCertificate> {
+    const { vaultKey } = await hub.call(machineId, { op: "visit.key", visit, app: app.id });
+    const { keyId, publicKey } = vaultKey;
+    const aad = visitCertificateAad({ keyId, visit, hosts });
+    return { hosts, keyId, box: await sealSecret(publicKey, json, aad, APP_VISIT_CERTIFICATE_BYTES) };
   }
 
   /** The row of an open Visit this try holds, with the command it is about to do counted. */
@@ -382,11 +432,26 @@ export function createAppVisits({
       .set({ usedAt: now() })
       .where(and(eq(visits.id, id), isOpen));
 
+  /** Asks its computer. One that shows a certificate has less time with nobody at it than a request may take. */
+  async function askThere<Op extends MachineOp>(
+    { id, machineId, certificateAccountId }: VisitRow,
+    request: Extract<MachineRequest, { op: Op }>,
+  ): Promise<MachineReplies[Op]> {
+    const longest = requestTimeoutMs(request);
+    if (certificateAccountId !== null && longest > APP_VISIT_CERTIFICATE_IDLE_MS)
+      await db
+        .update(visits)
+        .set({ usedAt: new Date(now().getTime() + longest) })
+        .where(and(eq(visits.id, id), isOpen));
+    return hub.call<Op>(machineId, request);
+  }
+
   /** Has the computer do one, and hears what it came to. */
-  async function send({ id, machineId }: VisitRow, command: VisitCommand): Promise<VisitValue> {
-    const answer = await hub
-      .call(machineId, { op: "visit.do", visit: id, command })
-      .catch((error: unknown) => unheard(id, command.verb, error));
+  async function send(row: VisitRow, command: VisitCommand): Promise<VisitValue> {
+    const { id } = row;
+    const answer = await askThere(row, { op: "visit.do", visit: id, command }).catch((error: unknown) =>
+      unheard(id, command.verb, error),
+    );
     await used(id);
     if ("value" in answer) return answer.value;
     const { refused } = answer;
@@ -418,7 +483,7 @@ export function createAppVisits({
     try {
       return await takeFile(files, app, row, { made, verb, path: at, once }, async (to) => {
         isAsked = true;
-        const { sent } = await hub.call(machineId, { ...asked, to }).catch(async (error: unknown) => {
+        const { sent } = await askThere(row, { ...asked, to }).catch(async (error: unknown) => {
           // It ended with its file on the way.
           const now = await rowOf(app, id);
           if (now?.endedAt) throw expired(now);
@@ -476,23 +541,33 @@ export function createAppVisits({
     return row;
   }
 
+  let removing: Promise<void> | null = null;
   const agents = createAgentPages({ db, machines: hub, accounts, end, tellHolder, log, now });
 
   return {
-    async open(app, asking, need, { profile: key, account, person } = {}) {
+    async open(app, asking, need, { profile: client, account, key, person } = {}) {
       const { step, over } = asking;
       await requireActing(app, step);
-      if (account !== undefined && !Object.hasOwn(asking.accounts, account))
-        throw refusal("not_bound", { what: account });
-      const profile = key === undefined ? undefined : profileDigest(app, key);
-      const { machineId, sites } = await placeFor(app, asking, need);
+      if (account === undefined && key !== undefined)
+        throw new NotTaken("key says which of an account's a browser opens with: open({ account, key })");
+      if (account !== undefined) {
+        if (!Object.hasOwn(asking.accounts, account)) throw refusal("not_bound", { what: account });
+        requireKey(asking.accounts[account] as DeclaredAccounts[string], key);
+      }
+      const profile = client === undefined ? undefined : profileDigest(app, client);
+      const place = await placeFor(app, asking, need);
+      const shown =
+        account === undefined ? null : await certificateFor(app, asking, place, { need, account, key, person });
+      const { sites } = place;
+      const machineId = place.machine.id;
       const until = Math.min(now().getTime() + APP_VISIT_WAIT_MS, asking.endsAt - HEARD_MS);
       // Written before the computer hears of it: a server that ends here leaves a row that the next tick closes.
       const [row] = await db
         .insert(visits)
         .values({
           ...{ orgId: app.orgId, appId: app.id, executionId: step.execution, stepId: step.step, claim: step.claim },
-          ...{ need, machineId, sites, usedAt: now(), account, accountPerson: person },
+          ...{ need, machineId, sites, usedAt: now() },
+          ...{ account, accountPerson: person, accountKey: key, certificateAccountId: shown?.id },
         })
         .returning();
       if (!row) throw superseded();
@@ -508,14 +583,18 @@ export function createAppVisits({
           sites,
           ...(profile ? { key: profile } : {}),
         };
-        const answer = await (isClear
-          ? hub.call(machineId, asked)
-          : // Asked all the same whether it is there: one that is away isn't waited for.
-            hub
-              .call(machineId, { op: "visit.profiles", app: app.id })
-              .then(() => ({ busy: true as const, why: undefined }))
-        ).catch(async (error: unknown) => {
-          const why = whyNothing(error);
+        const ask = async () => {
+          if (!isClear) {
+            // Asked all the same whether it is there: one that is away isn't waited for.
+            await hub.call(machineId, { op: "visit.profiles", app: app.id });
+            return { busy: true as const, why: undefined };
+          }
+          const certificate = shown && (await sealedFor(app, { visit: id, machineId, ...shown }));
+          return hub.call(machineId, { ...asked, ...(certificate ? { certificate } : {}) });
+        };
+        const answer = await ask().catch(async (error: unknown) => {
+          const isRefused = shown && error instanceof MachineRequestError && error.code === "unsupported";
+          const why = isRefused ? "no_certificates" : whyNothing(error);
           if (why) await drop();
           // It may have opened with nobody to say so.
           else await end(eq(visits.id, id), "browser_gone");
@@ -591,12 +670,12 @@ export function createAppVisits({
 
     async fillSecret(app, asking, visit, target, field) {
       const row = await takeUp(app, asking, idOf(visit));
-      const { id, machineId, account, accountPerson } = row;
+      const { id, machineId, account, accountPerson, accountKey } = row;
       if (!account)
         throw new NotTaken("fillSecret types a field of the account the browser was opened with: open({ account })");
       if (!accounts) throw refusal("unreachable", { reason: "server", retryable: true });
       const person = accountPerson ?? undefined;
-      const its = await accounts.toType(app, asking, { account, field, person });
+      const its = await accounts.toType(app, asking, { account, field, person, key: accountKey ?? undefined });
       if (its === "no_such_field") throw new NotTaken(`the account ${account} has no field ${field} with a text in it`);
       const { value, hosts, itemId } = its;
       if ([...value].length < APP_VISIT_SECRET_LEAST)
@@ -718,7 +797,13 @@ export function createAppVisits({
 
     async tick() {
       const at = now();
-      await removals.work();
+      // Beside the rest: a computer that takes long to answer holds up the closing of no browser.
+      removing ??= removals
+        .work()
+        .catch((error: unknown) => log?.warn("browser profiles weren't removed yet", { error: String(error) }))
+        .finally(() => {
+          removing = null;
+        });
       const switchedOff = sql`exists (select 1 from machines m where m.id = ${visits.machineId} and ${switchedOffSql})`;
       const [some] = await db.select({ id: visits.id }).from(visits).where(eq(visits.isThere, true)).limit(1);
       if (!some) return;
@@ -747,6 +832,7 @@ export function createAppVisits({
     },
 
     async settled() {
+      await removing;
       while (closing.size > 0) await Promise.all(closing.values());
     },
   };

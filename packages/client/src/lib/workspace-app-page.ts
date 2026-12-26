@@ -194,6 +194,7 @@ const REFUSAL_SENTENCES = {
 const NO_BROWSER = {
   switched_off: "workspaceApps.reach.browserOff",
   old_runner: "errors.said.updateComputerApp",
+  no_certificates: "workspaceApps.reach.noCertificates",
   offline: "missions.computerOffline",
   computer_paused: "codeTerminal.paused",
   profile_in_use: "browser.profiles.busy",
@@ -211,6 +212,11 @@ export function appRefusalText(t: TFunction, failure: Omit<AppFailure, "retryabl
   if (code === "not_lent" && reason === "view") return t("workspaceApps.refusals.notLentView");
   if (code === "no_browser" && reason && Object.hasOwn(NO_BROWSER, reason))
     return t(NO_BROWSER[reason as keyof typeof NO_BROWSER]);
+  if (code === "navigation_stalled" && reason === "certificate")
+    return t("common.joinSentences", {
+      a: t("workspaceApps.refusals.navigationStalled", { host: what ?? "" }),
+      b: t("workspaceApps.refusals.certificateStalled"),
+    });
   const known = Object.hasOwn(REFUSAL_SENTENCES, code);
   const key = known ? REFUSAL_SENTENCES[code as keyof typeof REFUSAL_SENTENCES] : "failed";
   // `redirected` says in its reason which answer it was: "status 302".

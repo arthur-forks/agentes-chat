@@ -20448,6 +20448,8 @@ export const ptBR = {
         opencode: "Como o Claude Code, com os modelos grátis do OpenCode ou uma chave dele. Só nas pastas liberadas.",
         commands: "Roda comandos do Terminal, como testes e builds.",
         apps: "Os apps que o workspace aprova para este computador abrem um navegador aqui. O que eles guardam nele fica no usuário deste computador, e nenhum certificado é instalado aqui.",
+        appsSystem:
+          "Os apps que o workspace aprova para este computador abrem um navegador aqui, cada um com seu próprio usuário. O que um app guarda nele fica nesse usuário. Um certificado que um app mostra só fica aqui enquanto o navegador dele está aberto.",
       },
       commandsWarn: "Comandos podem chegar a outras partes do computador, não só às pastas liberadas.",
       on: "Ligado",
@@ -30305,6 +30307,7 @@ export const ptBR = {
       redirected: "{{host}} mandou a chamada para outro lugar ({{status}}), e ela não foi seguida.",
       handshakeFailed: "Não deu para abrir a conexão com {{host}}.",
       navigationStalled: "{{host}} não terminou de carregar.",
+      certificateStalled: "A página pode estar pedindo um certificado de fora dos endereços da conta.",
       /** Visita: um uso do navegador pelo código de um app, sempre com maiúscula, como Versão. */
       insecureAddress: "Uma Visita só abre endereços https.",
       elementNotFound: "Não apareceu depois de {{seconds}} s.",
@@ -31315,7 +31318,11 @@ export const ptBR = {
       pickPerson: "Escolha uma pessoa",
       browser: "Ele pode abrir {{hosts}} em um navegador num computador",
       browserLine: "É um navegador completo. Só o endereço da própria página é conferido.",
+      browserCertificate:
+        "Ele mostra o certificado de {{accounts}}, só nos endereços da conta. A chave fica nesse computador enquanto o navegador está aberto e sai depois.",
       browserOff: "O dono do computador não deixa nenhum app abrir um navegador nele.",
+      noCertificates:
+        "Um certificado só pode ir para um computador em que cada app trabalha como seu próprio usuário (modo sistema).",
       makesFiles: "Ele pode criar arquivos no Drive",
       makesPages: "Ele pode criar páginas da wiki",
       makesTasks: "Ele pode criar tarefas",

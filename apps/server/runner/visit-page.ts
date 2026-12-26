@@ -81,6 +81,8 @@ export interface VisitPageOptions {
   connect?: (url: string) => StreamSocket;
   navigationMs?: number;
   elementMs?: number;
+  /** Its Chrome shows a certificate to some addresses: any other that asks for one never loads. */
+  showsCertificate?: boolean;
 }
 
 /** The Visit's browser is gone, or was closed under the command. */
@@ -387,7 +389,8 @@ export class VisitPage {
         // An address that answers with a file has no page to show.
         failed = stalled(url, isDownload === true ? "download" : errorText);
       })
-      .catch(() => {})
+      // Its tab is gone, or never said: whatever stands there now isn't that page.
+      .catch(() => (failed = new Refused({ code: "navigation_stalled", what: url })))
       .finally(() => (isAsked = false));
     await this.settles(() => isAsked);
     if (failed) throw failed;
@@ -410,7 +413,8 @@ export class VisitPage {
           const what = tab.loading ?? (await this.address());
           tab.loading = null;
           await this.send("Page.stopLoading", {}, tab.sessionId);
-          throw new Refused({ code: "navigation_stalled", what });
+          const why = this.opts.showsCertificate ? { reason: "certificate" } : {};
+          throw new Refused({ code: "navigation_stalled", what, ...why });
         }
       }
       await sleep(20);

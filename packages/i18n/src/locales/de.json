@@ -19500,7 +19500,8 @@
         "devin": "Wie Claude Code, mit einem Devin-Konto. Nur in den erlaubten Ordnern.",
         "opencode": "Wie Claude Code, mit den kostenlosen Modellen von OpenCode oder einem OpenCode-Schlüssel. Nur in den erlaubten Ordnern.",
         "commands": "Führt Terminal-Befehle aus, etwa Tests und Builds.",
-        "apps": "Die Apps, die dein Workspace für diesen Computer genehmigt, öffnen hier einen Browser. Was sie darin behalten, bleibt beim Benutzer dieses Computers, und hier wird kein Zertifikat installiert."
+        "apps": "Die Apps, die dein Workspace für diesen Computer genehmigt, öffnen hier einen Browser. Was sie darin behalten, bleibt beim Benutzer dieses Computers, und hier wird kein Zertifikat installiert.",
+        "appsSystem": "Die Apps, die dein Workspace für diesen Computer genehmigt, öffnen hier einen Browser, jede als eigener Benutzer. Was eine App darin behält, bleibt bei diesem Benutzer. Ein Zertifikat, das eine App zeigt, ist nur hier, solange ihr Browser offen ist."
       },
       "commandsWarn": "Befehle können andere Teile des Computers erreichen, nicht nur die erlaubten Ordner.",
       "on": "An",
@@ -28762,6 +28763,7 @@
       "redirected": "{{host}} hat den Aufruf woandershin geschickt ({{status}}), und dem wurde nicht gefolgt.",
       "handshakeFailed": "Die Verbindung zu {{host}} konnte nicht geöffnet werden.",
       "navigationStalled": "{{host}} wurde nicht fertig geladen.",
+      "certificateStalled": "Vielleicht fragt die Seite unter einer Adresse außerhalb des Kontos nach einem Zertifikat.",
       "insecureAddress": "Ein Besuch öffnet nur https-Adressen.",
       "elementNotFound": "Nach {{seconds}} s nicht da.",
       "fieldMasked": "Dieses Feld enthält ein eingegebenes Geheimnis und kann nicht gelesen werden.",
@@ -29772,7 +29774,9 @@
       "pickPerson": "Person auswählen",
       "browser": "Sie kann {{hosts}} in einem Browser auf einem Computer öffnen",
       "browserLine": "Es ist ein vollständiger Browser. Nur die Adresse der Seite selbst wird geprüft.",
+      "browserCertificate": "Er zeigt das Zertifikat von {{accounts}}, nur unter den Adressen des Kontos. Der Schlüssel ist auf diesem Computer, solange der Browser offen ist, und wird danach entfernt.",
       "browserOff": "Wem der Computer gehört, lässt dort keine App einen Browser öffnen.",
+      "noCertificates": "Ein Zertifikat darf nur auf einen Computer, auf dem jede App als eigener Benutzer arbeitet (Systemmodus).",
       "makesFiles": "Sie kann Dateien im Drive erstellen",
       "makesPages": "Sie kann Wiki-Seiten erstellen",
       "makesTasks": "Sie kann Aufgaben erstellen",

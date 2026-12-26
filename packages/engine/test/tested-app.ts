@@ -67,18 +67,27 @@ export const caught = (text: string) =>
 
 /**
  * Its tool `act`, its Step, its webhooks and its message handler run the `code` they are sent.
- * `fresh`: it also asks for what nobody approved yet, one of each kind.
+ * `fresh`: it also asks for what nobody approved yet, one of each kind. `seal`: its browser
+ * shows a certificate, which leaves the whole of it to approve.
  */
-export const everything = ({ fresh = false, more = "" } = {}) => `${PRELUDE.replace(
+export const everything = ({
+  fresh = false,
+  seal = false,
+  more = "",
+}: {
+  fresh?: boolean;
+  seal?: boolean;
+  more?: string;
+} = {}) => `${PRELUDE.replace(
   "{ AppError,",
-  "{ AppError, account, hmac, generated, listener, need, none, schedule, secret, secrets, webhook,",
+  "{ AppError, account, certificate, hmac, generated, listener, need, none, schedule, secret, secrets, webhook,",
 ).replace(
   'language: "en",',
   `language: "en",
   hosts: ["api.example.com"${fresh ? ', "new.example.com"' : ""}],
   accounts: {
     shop: keyed("api.example.com"),
-    shops: account({ scope: "app", many: true, hosts: ["api.example.com"], auth: secrets({ token: secret({ label: "Token" }) }) })${fresh ? ', bank: keyed("bank.example.com")' : ""}
+    shops: account({ scope: "app", many: true, hosts: ["api.example.com"], auth: secrets({ token: secret({ label: "Token" }) }) })${fresh ? ', bank: keyed("bank.example.com")' : ""}${seal ? ', seal: account({ scope: "app", hosts: ["shop.example.com"], auth: secrets({ file: certificate({ label: "Certificate" }) }) })' : ""}
   },
   needs: {
     desk: need.channel({ label: "The desk", post: true, read: "history" }),

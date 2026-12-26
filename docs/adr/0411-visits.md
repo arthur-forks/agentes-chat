@@ -7,8 +7,8 @@
   profiles on the runner), ADR 0144 (a login sealed to a one-use key in the runner's memory), ADR 0161 (a computer
   woken by what wants it), ADR 0085 (`control_browsers`), ADR 0060 (native mode), and ADRs 0401, 0402, 0403, 0405,
   0408, 0409, 0413 and 0415 of this set
-- Code: a computer's owner allows apps, and an app's code drives a browser there (§1 to §8, §10, §11, §13, §14 and §16,
-  but for what the last lines name). On the computer: the switch in `apps/server/runner/access.ts` (`TOOL_NAMES`), each Visit
+- Code: a computer's owner allows apps, and an app's code drives a browser there (§1 to §11, §13, §14 and §16,
+  but for what the last line names). On the computer: the switch in `apps/server/runner/access.ts` (`TOOL_NAMES`), each Visit
   with a Chrome of its own in `visits.ts` (what is open, its profile, the limits, the gate), `visit-chrome.ts` (the
   command line), `visit-page.ts` (the verbs over Chrome's own protocol, the check of an address and the guard inside
   Chrome) and `visit-script.ts` (what reads the page, in a world of its own), beside agents' in `browser.ts`, which go
@@ -90,8 +90,27 @@
   the line ends the work with `visit_expired`. A Step's failure is handed over after its last try, and only with a page
   open; the Step fails still, and the error that the body catches carries the work and the page. A failure it doesn't catch
   stops that work and Halts the execution.
-  Not written yet: a certificate (§9), and with it the 10 minutes of a hand-off that holds one; and waiting for a computer
-  that is off or asleep, which fails today with `no_browser` (§12).
+  A certificate (§9), on protocol 132 (`VISIT_CERTIFICATES_PROTOCOL`). On the computer `visit-certificates.ts`: the store in
+  memory (`/dev/shm`) made with `pk12util` and `certutil`, the rules in the profile's settings file, and the sweep of what a
+  runner that died left; root installs the package those come in (`libnss3-tools`) as the first certificate comes
+  (`certificateTools` of `system-visits.ts`). On the server `visits/certificates.ts` (which browsers show one and to which
+  addresses, the file packed for one Visit, whether that is still so), `toShow` of `accounts/service.ts`, and
+  `no_certificates` of `whyNoApps` in `bind.ts`. Tests `apps/server/test/runner/visit-certificates.test.ts` and
+  `packages/engine/test/workspace-app-visit-certificates.test.ts`. The runner sets no oldest version of Chrome. The first runs in CI on 156, the
+  oldest the rule was measured on, and on two later ones, and each day on Chrome's stable, beta and dev channels as they are then
+  (`.github/workflows/chrome-certificates.yml`, `scripts/visit-certificates-test.sh`).
+  What was chosen as it was written. A Visit shows a certificate once it is opened with an account that declares one and
+  shares an exact address with the browser's sites, and there alone: with several fields of the kind, the first. The
+  person who approves the browser reads it as part of that piece, a later Version's too where the addresses are the same,
+  and an approval given without it lets none. Which of a collection a Visit signs in as is `key` beside `account`, for a
+  password as for a certificate. The account's connection changed for another ends no Visit that is open, which lasts 15
+  minutes at most; one disconnected, broken or taken back closes it at once. Handed over, the 10 minutes count
+  from when the person was asked: whoever took control within them keeps it past them, for as long as they do something
+  there every 2 minutes (looking on is not enough), and once nobody has it after them it closes. Nothing of the file, its password or the key is in an argument, the environment or a log.
+  What a Visit's Chrome asks by itself: nothing, of anybody but the app's sites. It sent Google a description of each form
+  and asked it for its AI search and for dictionaries; `visit-chrome.ts` turns those off. In Chrome 156 two have no switch,
+  who is signed in to Google and one look for updates of its components, and go where plain HTTP does, nowhere.
+  Not written yet: waiting for a computer that is off or asleep, which fails today with `no_browser` (§12).
 
 ## Context
 
@@ -133,7 +152,9 @@ watches. This ADR says what a Visit is, and what the runner gains for it.
   workspace approves to use that computer.
 - On the computer's page the switch is drawn as the other tools are. On a person's own computer it says that the
   apps the workspace approves for this computer open a browser there, that their browser profiles live under the
-  person's own OS user, and that a certificate is never installed there. Under it are the apps that use the
+  person's own OS user, and that a certificate is never installed there. In system mode it says that each app opens it as
+  a user of its own, and that a certificate is there only while a browser that shows it is open. Under it are the apps
+  that use the
   computer, each with when it last opened a browser. Turning it on or off is an audit entry (ADR 0414).
 - **The workspace's managed computer has no such switch.** Nobody paired it, and its tools are fixed (ADR 0036 §8). It
   takes apps' browsers, and approving the app's browser is the only yes.

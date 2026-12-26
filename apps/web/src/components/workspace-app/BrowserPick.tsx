@@ -14,7 +14,7 @@ export function BrowserPick({ piece, hand }: { piece: BrowserPiece; hand: Return
   const { org } = useOrg();
   const computers = useAppComputers(org.id);
   const pick = t("missions.pinned.chooseComputer");
-  const choices = computerChoices(t, computers.data ?? []);
+  const choices = computerChoices(t, computers.data ?? [], hand.showsCertificate);
   const picked = choices.find(({ id }) => id === hand.pickOf(piece));
   if (computers.isLoadingError)
     return (

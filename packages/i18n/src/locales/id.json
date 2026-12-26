@@ -18863,7 +18863,8 @@
         "devin": "Seperti Claude Code, dengan akun Devin. Hanya di folder yang diizinkan.",
         "opencode": "Seperti Claude Code, dengan model gratis OpenCode atau kunci OpenCode. Hanya di folder yang diizinkan.",
         "commands": "Menjalankan perintah Terminal, seperti tes dan build.",
-        "apps": "Aplikasi yang disetujui ruang kerjamu untuk komputer ini membuka browser di sini. Yang disimpan di dalamnya tetap di pengguna komputer ini, dan tidak ada sertifikat yang dipasang di sini."
+        "apps": "Aplikasi yang disetujui ruang kerjamu untuk komputer ini membuka browser di sini. Yang disimpan di dalamnya tetap di pengguna komputer ini, dan tidak ada sertifikat yang dipasang di sini.",
+        "appsSystem": "Aplikasi yang disetujui ruang kerjamu untuk komputer ini membuka browser di sini, masing-masing sebagai penggunanya sendiri. Yang disimpan aplikasi di dalamnya tetap di pengguna itu. Sertifikat yang ditunjukkan aplikasi hanya ada di sini selama browsernya terbuka."
       },
       "commandsWarn": "Perintah bisa menjangkau bagian lain komputer, tidak hanya folder yang diizinkan.",
       "on": "Aktif",
@@ -28004,6 +28005,7 @@
       "redirected": "{{host}} mengalihkan panggilan ke tempat lain ({{status}}), dan itu tidak diikuti.",
       "handshakeFailed": "Sambungan ke {{host}} tidak bisa dibuka.",
       "navigationStalled": "{{host}} tidak selesai dimuat.",
+      "certificateStalled": "Halaman itu mungkin meminta sertifikat dari luar alamat akun.",
       "insecureAddress": "Kunjungan hanya membuka alamat https.",
       "elementNotFound": "Tidak muncul setelah {{seconds}} dtk.",
       "fieldMasked": "Kolom itu berisi rahasia yang diketikkan dan tidak bisa dibaca.",
@@ -28958,7 +28960,9 @@
       "pickPerson": "Pilih orang",
       "browser": "Bisa membuka {{hosts}} di browser pada sebuah komputer",
       "browserLine": "Ini browser lengkap. Hanya alamat halaman itu sendiri yang diperiksa.",
+      "browserCertificate": "Browser ini menunjukkan sertifikat {{accounts}}, hanya di alamat akun itu. Kuncinya ada di komputer itu selama browser terbuka, lalu dihapus.",
       "browserOff": "Pemilik komputer tidak mengizinkan aplikasi mana pun membuka browser di sana.",
+      "noCertificates": "Sertifikat hanya boleh ada di komputer tempat setiap aplikasi bekerja sebagai penggunanya sendiri (mode sistem).",
       "makesFiles": "Bisa membuat file di Drive",
       "makesPages": "Bisa membuat halaman wiki",
       "makesTasks": "Bisa membuat tugas",

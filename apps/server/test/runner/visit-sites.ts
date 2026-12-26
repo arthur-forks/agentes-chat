@@ -2,12 +2,15 @@
  * Stand-in sites for a Visit's Chrome (ADR 0411): `https://*.example.com` and every other name lead here, over a
  * certificate made as the test runs, and so does plain HTTP, where every request that arrives is written down.
  */
+import { X509Certificate } from "node:crypto";
 import { once } from "node:events";
 import { createServer } from "node:https";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
+import { createServer as createTlsServer } from "node:tls";
 import { hasOpenssl, makeCertificate } from "../../../../packages/engine/test/certificate-files";
 import { launchChrome, type OwnChrome } from "../../runner/browser";
+import { canKeepCertificates } from "../../runner/visit-certificates";
 
 /** CI's Google Chrome, or the Chromium that Playwright keeps. */
 function findChrome(): string | null {
@@ -29,6 +32,8 @@ function findChrome(): string | null {
 }
 export const CHROME = findChrome();
 export const canVisit = CHROME !== null && hasOpenssl;
+/** With the programs too that put a certificate where Chrome reads it: `scripts/visit-certificates-test.sh` asks for them. */
+export const canShowCertificates = canVisit && canKeepCertificates();
 
 export const html = (body: string, headers: Record<string, string> = {}) =>
   new Response(`<!doctype html><title>t</title>${body}`, {
@@ -72,9 +77,92 @@ export function serveLarge() {
   };
 }
 
+/** Where everything a Chrome of these tests asks for goes: ports of this computer. */
+export interface SitePorts {
+  secure: number;
+  open: number;
+  big?: number;
+  signed?: number;
+}
+/**
+ * A real Chrome with the runner's own command line, whose names all lead there. `withoutProxy`: past the second wall, so
+ * that the first one holds alone.
+ */
+export const chromeTo =
+  ({ secure, open, big, signed }: SitePorts, { withoutProxy = false } = {}) =>
+  (exe: string, args: string[], profile: string, env?: Record<string, string>): Promise<OwnChrome> => {
+    const its = withoutProxy ? args.filter((arg) => !arg.startsWith("--proxy-")) : args;
+    // Its own come first: what they turn away leads nowhere.
+    const RULES = "--host-resolver-rules=";
+    const own = its.filter((arg) => arg.startsWith(RULES)).map((arg) => arg.slice(RULES.length));
+    const to = (names: string, port: number | undefined) => (port ? [`MAP ${names} 127.0.0.1:${port}`] : []);
+    const rules = [
+      ...own,
+      ...to("big.example.com:443", big),
+      ...[443, 8443].flatMap((port) => to(`*.example.org:${port}`, signed)),
+      ...[...to("*:443", secure), ...to("*:80", open)],
+    ];
+    const sandbox = process.env.CI ? ["--no-sandbox"] : [];
+    return launchChrome(
+      exe,
+      [...its.filter((arg) => !arg.startsWith(RULES)), ...sandbox, "--ignore-certificate-errors", `${RULES}${rules}`],
+      profile,
+      env,
+    );
+  };
+
 export type Page = (request: Request) => Response | Promise<Response>;
 
-export function serveSites(pages: Record<string, Page>, large?: ReturnType<typeof serveLarge>) {
+/**
+ * Services at `*.example.org` that ask whoever calls for a certificate, and show nothing to one that has none. Each page says
+ * whose it was, and of `/orders` the names of what was sent there. `port` 443 and 8443 lead to the same one.
+ */
+export function serveCertificateSites() {
+  const { key, certificate } = makeCertificate({ name: "/CN=example.org" });
+  /** Who came, as `host subject`, with the port where the address has one. */
+  const came: string[] = [];
+  const server = createTlsServer(
+    {
+      key,
+      cert: certificate,
+      requestCert: true,
+      rejectUnauthorized: false,
+    },
+    (socket) => {
+      socket.on("error", () => {});
+      socket.on("data", (piece) => {
+        const said = piece.toString("latin1");
+        if (!/^(GET|POST) /.test(said) || said.startsWith("GET /favicon")) return void socket.end();
+        const host = /^host: (.*?)\r?$/im.exec(said)?.[1];
+        const peer = socket.getPeerCertificate();
+        const subject = peer?.raw ? new X509Certificate(peer.raw).subject : null;
+        const name =
+          subject === null ? "nobody" : (/^CN=(.*)$/m.exec(subject)?.[1] ?? "somebody").replace(/\\(.)/g, "$1");
+        came.push(`${host} ${name}`);
+        const page = `<!doctype html><meta charset=utf-8><title>t</title><h1 id="notices">${Bun.escapeHTML(name)}</h1><input id="pass" type="password"><a href="/">Again</a>`;
+        const head = [
+          "HTTP/1.1 200 OK",
+          "content-type: text/html",
+          "connection: close",
+          "set-cookie: signed=in; Max-Age=86400",
+        ];
+        socket.end(`${head.join("\r\n")}\r\ncontent-length: ${Buffer.byteLength(page)}\r\n\r\n${page}`);
+      });
+    },
+  );
+  server.listen(0, "127.0.0.1");
+  return {
+    came,
+    port: () => (server.address() as AddressInfo).port,
+    stop: async () => void server.close(),
+  };
+}
+
+export function serveSites(
+  pages: Record<string, Page>,
+  large?: ReturnType<typeof serveLarge>,
+  signed?: ReturnType<typeof serveCertificateSites>,
+) {
   const { key, certificate } = makeCertificate({ name: "/CN=example.com" });
   /** What went out over plain HTTP, and what asked a host other than `shop.example.com`. */
   const plain: string[] = [];
@@ -98,32 +186,17 @@ export function serveSites(pages: Record<string, Page>, large?: ReturnType<typeo
       return html("<h1>plain</h1>");
     },
   });
-  /**
-   * A real Chrome with the runner's own command line, whose names all lead here. `withoutProxy`: past the second wall, so
-   * that the first one holds alone.
-   */
-  const startChrome =
-    ({ withoutProxy = false } = {}) =>
-    (exe: string, args: string[], profile: string): Promise<OwnChrome> => {
-      const its = withoutProxy ? args.filter((arg) => !arg.startsWith("--proxy-")) : args;
-      // Its own come first: what they turn away leads nowhere.
-      const RULES = "--host-resolver-rules=";
-      const own = its.filter((arg) => arg.startsWith(RULES)).map((arg) => arg.slice(RULES.length));
-      const big = large ? [`MAP big.example.com:443 127.0.0.1:${large.port()}`] : [];
-      const rules = [...own, ...big, `MAP *:443 127.0.0.1:${secure.port}`, `MAP *:80 127.0.0.1:${open.port}`];
-      const sandbox = process.env.CI ? ["--no-sandbox"] : [];
-      return launchChrome(
-        exe,
-        [...its.filter((arg) => !arg.startsWith(RULES)), ...sandbox, "--ignore-certificate-errors", `${RULES}${rules}`],
-        profile,
-      );
-    };
+  const ports = (): SitePorts => ({
+    ...{ secure: secure.port as number, open: open.port as number },
+    ...{ big: large?.port(), signed: signed?.port() },
+  });
   return {
     plain,
     others,
     /** Of those, what a page asked for: Chrome asks sites of its own for things too, whenever it likes. */
     elsewhere: () => others.filter((one) => /^[^/]*example\.(com|org|net)\//.test(one)),
-    startChrome,
+    ports,
+    startChrome: (over?: { withoutProxy?: boolean }) => chromeTo(ports(), over),
     stop: () => Promise.all([secure.stop(true), open.stop(true)]),
   };
 }

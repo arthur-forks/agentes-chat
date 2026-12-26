@@ -240,7 +240,7 @@ const DRIVES = {
 const COMPUTERS: Partial<FakeState> = {
   appComputers: {
     computers: [
-      fakeAppComputer("Office Mac"),
+      fakeAppComputer("Office Mac", { whyNoCertificate: "no_certificates" }),
       fakeAppComputer("The old laptop in the stock room of the shop of Porto Alegre", { online: false }),
       fakeAppComputer("Studio", { why: "switched_off" }),
       fakeAppComputer("Mini", { why: "old_runner" }),
@@ -250,6 +250,32 @@ const COMPUTERS: Partial<FakeState> = {
 };
 /** Browsers on a connected computer: nothing is given until whoever decides picks which one. */
 export const ItsBrowsers: StoryObj = inbox(DRIVES, shows('.wa-reach__picks [role="combobox"]'), {}, COMPUTERS);
+/** One that shows certificates says whose, and where their keys are meanwhile. */
+export const ItShowsACertificate: StoryObj = inbox(
+  {
+    pieces: [
+      fakeBrowserPiece("portal", { certificates: ["portal"] }),
+      fakeBrowserPiece("bank", {
+        label: LONG,
+        sites: [FAR],
+        certificates: ["portalDeNotasFiscaisDaPrefeitura", "bank"],
+      }),
+    ],
+  },
+  shows('.wa-reach__picks [role="combobox"]'),
+  {},
+  COMPUTERS,
+);
+/** Few computers may have its key: the others say why. */
+export const PickingAComputerForACertificate: StoryObj = inbox(
+  { pieces: [fakeBrowserPiece("portal", { certificates: ["portal"] })] },
+  async () => {
+    await press('.wa-reach__picks [role="combobox"]');
+    await found('[role="option"]');
+  },
+  {},
+  COMPUTERS,
+);
 /** The computers to pick from: one that opens none for apps says why. */
 export const PickingAComputer: StoryObj = inbox(
   DRIVES,

@@ -179,7 +179,12 @@ const Piece = z
         need: z.string().openapi({ description: "Its name in the app" }),
         label: z.string().openapi({ description: "What the app says it is for" }),
         sites: z.array(z.string()).openapi({ description: "The sites it opens, and no other" }),
-        adds: z.array(z.string()).optional().openapi({ description: "The new ones, where fewer were approved before" }),
+        adds: z.array(z.string()).optional().openapi({
+          description: "The new ones, where it was approved before. None, where only a certificate is new",
+        }),
+        certificates: z.array(z.string()).optional().openapi({
+          description: "The accounts whose certificate it shows, each key on that computer for as long as it is open",
+        }),
         now: z.string().optional().openapi({ description: "The id of the computer the app has already" }),
       })
       .openapi({
@@ -361,6 +366,7 @@ const Access = z
           need: z.string().openapi({ description: "Its name in the app" }),
           label: z.string().nullable().openapi({ description: "What the app says it is for" }),
           sites: z.array(z.string()),
+          certificates: z.array(z.string()).openapi({ description: "The accounts whose certificate it shows" }),
           computer: AppComputer,
           approvedAt: z.string(),
           openedAt: z.string().nullable().openapi({ description: "When it last opened one" }),

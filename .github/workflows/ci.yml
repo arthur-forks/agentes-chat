@@ -99,6 +99,7 @@ jobs:
       isolation: ${{ steps.groups.outputs.isolation }}
       apps: ${{ steps.groups.outputs.apps }}
       app_database: ${{ steps.groups.outputs.app_database }}
+      certificates: ${{ steps.groups.outputs.certificates }}
       rust: ${{ steps.groups.outputs.rust }}
       capture: ${{ steps.groups.outputs.capture }}
     steps:
@@ -229,6 +230,19 @@ jobs:
               - "package.json"
               - "bun.lock"
               - ".github/workflows/ci.yml"
+            # What visit-certificates runs: how the runner starts a Visit's Chrome, and what it puts beside it.
+            certificates:
+              - "apps/server/runner/visit*.ts"
+              - "apps/server/runner/browser.ts"
+              - "apps/server/runner/system-visits.ts"
+              - "apps/server/test/runner/visit*.ts"
+              - "apps/server/test/runner/system-visits.test.ts"
+              - "packages/adapters/src/visits.ts"
+              - "packages/adapters/src/secret-box.ts"
+              - "scripts/visit-certificates-test.sh"
+              - ".github/actions/apt-packages/**"
+              - "bun.lock"
+              - ".github/workflows/ci.yml"
             # What app-sandbox runs: the service, the server's side of it, and what starts them.
             apps:
               - "apps/server/app-sandbox/**"
@@ -309,7 +323,7 @@ jobs:
           say rust changed desktop
           # Slow and touched by few changes: narrowed in the merge queue too.
           if [ "$GITHUB_EVENT_NAME" = merge_group ]; then ALL=false; fi
-          for g in isolation capture apps app_database; do say "$g" changed "$g"; done
+          for g in isolation capture apps app_database certificates; do say "$g" changed "$g"; done
           # Only main saves what these two restore, and GitHub drops what nobody read lately once the repository is over its
           # 10 GB: a push to main then makes it again, instead of the next one that touches their files. Their Ubuntu
           # packages, one entry each (.github/actions/apt-packages), are also new with every version of the runner's image.
@@ -1281,6 +1295,30 @@ jobs:
       - name: Run it, attack it, stop it
         run: scripts/app-sandbox-test.sh ${{ matrix.suite || matrix.abi }}
 
+  # A Visit's Chrome shows a certificate by a setting Chrome doesn't document (ADR 0411 §9): tried in the oldest
+  # version it was made on, the one of the other tests and the newest by then. What Chrome
+  # changes later is chrome-certificates.yml's to find.
+  visit-certificates:
+    name: A certificate in Chrome (${{ matrix.chrome }})
+    needs: changes
+    if: needs.changes.outputs.certificates == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        chrome: ["156.0.8078.80", "158.0.8127.107", "162.0.8239.0"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - *setup-bun
+      - *install
+      - name: NSS tools
+        uses: ./.github/actions/apt-packages
+        with:
+          packages: libnss3-tools
+      - name: Show it, keep it from others, take it away
+        run: scripts/visit-certificates-test.sh "${{ matrix.chrome }}"
+
   # Apps' databases (ADR 0404) on docker-compose.yml's PostgreSQL, which the unit tests' PGlite can't stand in for: hostile
   # statements against another app's rows and the server's, as an ordinary user and as a superuser, the limits of time and
   # size, the standing check with changes planted, a quiet app beside ten busy ones, poolers that keep no session, and the
@@ -1798,6 +1836,7 @@ jobs:
         secrets-history,
         isolation-root,
         app-sandbox,
+        visit-certificates,
         app-database,
         compose,
         build,
@@ -1814,11 +1853,12 @@ jobs:
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: |
-          missed=$(jq -r '.changes.outputs.isolation as $isolation | .changes.outputs.apps as $apps | .changes.outputs.app_database as $app_database | del(."secrets-history", .build, .publish, ."release-install", ."release-native") | to_entries[] |
+          missed=$(jq -r '.changes.outputs.isolation as $isolation | .changes.outputs.apps as $apps | .changes.outputs.app_database as $app_database | .changes.outputs.certificates as $certificates | del(."secrets-history", .build, .publish, ."release-install", ."release-native") | to_entries[] |
             select(.value.result != "success") |
             select([.key, .value.result] != ["geometry", "skipped"]) |
             select([.key, .value.result] != ["geometry-stories", "skipped"]) |
             select([.key, .value.result, $isolation] != ["isolation-root", "skipped", "false"]) |
             select([.key, .value.result, $apps] != ["app-sandbox", "skipped", "false"]) |
+            select([.key, .value.result, $certificates] != ["visit-certificates", "skipped", "false"]) |
             select([.key, .value.result, $app_database] != ["app-database", "skipped", "false"]) | "\(.key): \(.value.result)"' <<<"$NEEDS")
           if [ -n "$missed" ]; then echo "::error::A merge queue run must run every job:"; echo "$missed"; exit 1; fi

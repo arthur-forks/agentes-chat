@@ -3,7 +3,7 @@
  * come. Its card goes to the channel as the app's, or the person hears of it in their inbox, and the row that both follow is
  * written with it.
  */
-import { APP_HAND_OFF_CHARS, APP_HAND_OFF_MS, type PubSub } from "@agenteschat/adapters";
+import { APP_HAND_OFF_CERTIFICATE_MS, APP_HAND_OFF_CHARS, APP_HAND_OFF_MS, type PubSub } from "@agenteschat/adapters";
 import { and, type Database, eq, isNull, schema, type Transaction } from "@agenteschat/db";
 import type { Message } from "../../messages";
 import { NotTaken } from "../app-files/path";
@@ -115,14 +115,15 @@ export async function giveOver(
       .update(visits)
       .set({ held: "waiting", heldAt: now, kept: true })
       .where(isTheirs(app, visit, once))
-      .returning({ id: visits.id });
+      .returning({ shows: visits.certificateAccountId });
     if (!held) throw refusal("visit_expired");
+    const waits = held.shows === null ? APP_HAND_OFF_MS : APP_HAND_OFF_CERTIFICATE_MS;
     const { orgId } = app;
     const [row] = await tx
       .insert(handOffs)
       .values({
         ...{ orgId, appId: app.id, executionId: execution, visitId: visit, need, doing, channelId, personUserId },
-        ...{ createdAt: now, dueAt: new Date(now.getTime() + APP_HAND_OFF_MS) },
+        ...{ createdAt: now, dueAt: new Date(now.getTime() + waits) },
       })
       .returning();
     const [shown] = await handOffsShown(tx, [row as HandOff]);
