@@ -292,8 +292,8 @@ describe("a file of the app's that a page is given", () => {
     const came: string[] = [];
     const again: string[] = [];
     const before = computer.does;
-    computer.does = async (command) => {
-      if (command.verb !== "upload") return before(command);
+    computer.does = async (command, visit) => {
+      if (command.verb !== "upload") return before(command, visit);
       const { pull, ...file } = command.file;
       const [row] = await db.select().from(schema.machineFilePulls).where(eq(schema.machineFilePulls.id, pull));
       expect(row?.machineId).not.toBe(theirs.id);

@@ -82,7 +82,7 @@ describe.skipIf(!hasOpenssl)("the office of the monthly documents", () => {
     expect(await p.inbox()).toEqual([]);
     await p.pass(day(18));
     const title = `Documents of ${month}: 2 clients aren't ready`;
-    expect((await p.inbox()).sort((a, b) => a.title.localeCompare(b.title))).toEqual([
+    expect((await p.inbox()).sort((a, b) => String(a.title).localeCompare(String(b.title)))).toEqual([
       { userId: p.owner, title: `Documents of ${month}: 1 client isn't ready`, line: "1 needs you" },
       { userId: p.rui, title, line: "2 need you" },
     ]);

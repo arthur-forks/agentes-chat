@@ -19,7 +19,7 @@ import { use } from "./assignments-app";
 import { executionsSandbox, PRELUDE, TABLES } from "./executions-app";
 import { channel } from "./places-app";
 import { SOURCE } from "./regulatory-process-app";
-import { SYSTEM, visitsApp } from "./visits-app";
+import { addComputer, SYSTEM, visitsApp } from "./visits-app";
 
 setDefaultTimeout(60_000);
 const sandbox = executionsSandbox();
@@ -63,10 +63,9 @@ test("an agent can read the guide's topics, sends the app's files, and it is liv
     name: "apps",
     tools: async (ctx, brief) => (await builder?.tools(ctx, brief)) ?? [],
   };
-  // Beside another app, which gives it a computer that opens browsers.
+  // Beside another app, whose server's side it shares.
   const a = await visitsApp(sandbox, {
     files: { "index.ts": `${PRELUDE}export default app({});`, ...TABLES },
-    on: SYSTEM,
     workspace: { toolSources: [late], skillTools: true, reply },
   });
   const { f, deps } = a;
@@ -97,9 +96,10 @@ test("an agent can read the guide's topics, sends the app's files, and it is liv
     ...["account:city_login", "account:fund_login", "account:mail", "account:revenue_login"],
     ...["agent:helper", "browser:city", "browser:fund", "browser:revenue", "place:desk"],
   ]);
+  const machine = await addComputer(f, SYSTEM);
   const desk = (await channel(f, { name: "documents" })).id;
   const binds = {
-    browser: { browser: { machine: a.machine.id } },
+    browser: { computer: machine.id },
     agent: { agent: { id: f.agent.id, level: "look" as const } },
     place: { place: { channel: desk } },
   };

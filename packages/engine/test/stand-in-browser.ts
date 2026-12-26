@@ -59,7 +59,7 @@ export function standInBrowser(serve: Serve) {
       const headers = { cookie: its.join("; ") };
       asked.push(url.href);
       const answer = await serve(
-        new Request(url, { headers, ...(sends && { method: "POST", body: sends }) }),
+        new Request(url.href, { headers, ...(sends && { method: "POST", body: sends }) }),
         tab.subject,
       );
       for (const line of answer.headers.getSetCookie()) {
@@ -91,7 +91,7 @@ export function standInBrowser(serve: Serve) {
     const fields = [...form.querySelectorAll("input[name]")].map(
       (field) => [field.getAttribute("name") ?? "", tab.typed.get(field.getAttribute("name") ?? "") ?? ""] as const,
     );
-    const sent = new URLSearchParams(fields.map(([name, value]) => [name, value]));
+    const sent = new URLSearchParams(fields.map(([name, value]): [string, string] => [name, value]));
     return go(tab, form.getAttribute("action") ?? tab.url, sent);
   }
 

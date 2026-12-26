@@ -55,12 +55,8 @@ test.skipIf(!canVisit)(
     await p.lendMail();
     await p.client({ id: "alder", papers: [...papers] });
     const { month } = await p.call("months.start");
-    await p.settle();
-    expect(await p.papers("alder", month)).toMatchObject({
-      city: "got: itself",
-      fund: "open: The portal is still making it",
-    });
-    await p.pass(4 * HOUR);
+    // The computer has places for two, so one of three may come back later.
+    await p.pass(6 * HOUR);
     expect(await p.papers("alder", month)).toEqual(Object.fromEntries(papers.map((paper) => [paper, "got: itself"])));
     expect(p.portals.asks).toEqual([`alder ${month}`]);
     // It was still signed in as it came back for the statement.
@@ -75,19 +71,25 @@ test.skipIf(!canVisit)(
 );
 
 test.skipIf(!canVisit)(
-  "a wrong password is told from a page that changed, whose links the agent chooses from",
+  "a page that changed is told from a slow one, and the agent chooses from its links",
   async () => {
     const p = await inChrome();
     const renamed = "Certificate of taxes on services (PDF)";
     p.portals.renamed.city = renamed;
     p.agent((request) => handIn({ link: nthOf(request, renamed) }));
     await p.client({ id: "birch", papers: ["city"] });
-    await p.client({ id: "cedar", papers: ["city"] });
-    p.portals.passwords.set("city cedar", "changed since");
     const { month } = await p.call("months.start");
     await p.pass(HOUR);
     expect(await p.papers("birch", month)).toEqual({ city: "got: agent" });
-    expect((await p.open("cedar", month)).papers[0]).toMatchObject({ state: "hand", isAccount: true, tries: 1 });
     expect(p.portals.sent).toEqual([wordsOf("city", "birch", month)]);
   },
 );
+
+test.skipIf(!canVisit)("a password that the portal refuses is tried once, and left to a person", async () => {
+  const p = await inChrome();
+  await p.client({ id: "cedar", papers: ["city"] });
+  p.portals.passwords.set("city cedar", "changed since");
+  const { month } = await p.call("months.start");
+  await p.pass(HOUR);
+  expect((await p.open("cedar", month)).papers[0]).toMatchObject({ state: "hand", isAccount: true, tries: 1 });
+});

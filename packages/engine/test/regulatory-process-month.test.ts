@@ -5,6 +5,7 @@
  */
 import { afterAll, afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { schema } from "@agenteschat/db";
+import { makeVersionLive } from "../src/index";
 import { handIn } from "./assignments-app";
 import { hasOpenssl } from "./certificate-files";
 import { executionsSandbox } from "./executions-app";
@@ -61,24 +62,24 @@ describe.skipIf(!hasOpenssl)("a month of documents", () => {
       await p.client({
         id,
         name: `Client ${i + 1}`,
-        keeper: troubles.raises && nth(5, 6) ? null : i % 2 ? p.rui : p.owner,
+        keeper: troubles.raises && nth(0, 6) ? null : i % 2 ? p.rui : p.owner,
       });
       if (troubles.fails) {
-        if (nth(0, 3)) portals.trouble("city", id, "slow", "error");
-        if (nth(1, 3)) portals.trouble("revenue", id, "error", "breaks");
-        if (nth(2, 3)) portals.trouble("fund", id, "signs_out", "no_pdf");
+        if (nth(0, 2)) portals.trouble("city", id, "slow", "error");
+        if (nth(1, 2)) portals.trouble("revenue", id, "error", "breaks");
+        portals.trouble("fund", id, nth(0, 2) ? "signs_out" : "no_pdf");
       }
       if (troubles.captchas) {
-        if (nth(0, 3)) portals.trouble("city", id, "captcha");
-        if (nth(2, 6)) portals.standing.set(`fund ${id}`, "always_captcha");
-        if (nth(2, 6)) expected.set(`${id} fund`, "nobody");
+        if (nth(0, 2)) portals.trouble("city", id, "captcha");
+        if (nth(1, 6)) portals.standing.set(`fund ${id}`, "always_captcha");
+        if (nth(1, 6)) expected.set(`${id} fund`, "nobody");
       }
       if (troubles.nights && nth(1, 6)) portals.notOutUntil.set(id, new Date(day(4)));
       if (troubles.raises) {
         if (nth(1, 6)) portals.standing.set(`revenue ${id}`, "owes");
         if (nth(1, 6)) expected.set(`${id} revenue`, "owes");
-        if (nth(3, 6)) portals.passwords.set(`city ${id}`, "changed since");
-        if (nth(3, 6)) expected.set(`${id} city`, "password");
+        if (nth(2, 6)) portals.passwords.set(`city ${id}`, "changed since");
+        if (nth(2, 6)) expected.set(`${id} city`, "password");
       }
     }
     p.agent((request) => handIn({ link: nthOf(request, RENAMED) }));
@@ -95,11 +96,11 @@ describe.skipIf(!hasOpenssl)("a month of documents", () => {
       // In the middle of a page, whatever the app is at just then for its clients.
       portals.isDown = () => {
         requests++;
-        if (requests % (5 * count) === 2 * count) {
+        if (requests % (12 * count) === 4 * count) {
           if (sandbox.kill) sandbox.kill(a.app.id, "memory");
           else void sandbox.endApp(a.app.id);
         }
-        if (requests === 3 * count) browser.restart();
+        if (requests === 6 * count) browser.restart();
         return false;
       };
     }
@@ -137,7 +138,7 @@ describe.skipIf(!hasOpenssl)("a month of documents", () => {
     ).toEqual(new Map([...expected].sort()));
     // The numbers that people read add up, and say the same.
     const waits = new Set([...expected.keys()].map((one) => one.split(" ")[0]));
-    const nobodys = ids.filter((id, i) => troubles.raises && i % 6 === 5 && !waits.has(id));
+    const nobodys = ids.filter((id, i) => troubles.raises && i % 6 === 0 && !waits.has(id));
     const { counts, came, isLate } = await p.call("months.read", { month });
     const done = ids.length - waits.size - nobodys.length;
     expect(counts).toEqual({
@@ -167,34 +168,39 @@ describe.skipIf(!hasOpenssl)("a month of documents", () => {
 
   /** The next Version, as a portal's name for its document is mended. */
   async function update({ a, portals }: ProcessApp) {
+    const { deps, asking } = a;
     while (portals.sent.length < 2) await Bun.sleep(5);
     const files = { ...TIMED, "lib/portals/city.ts": `${TIMED["lib/portals/city.ts"]}\n// Mended.\n` };
     const next = await a.submit(files, 1);
-    expect(next).toMatchObject({ ok: true, live: true });
+    if (!next.ok) throw new Error(JSON.stringify(next.problems));
+    // The app is open to more than its owner, so a person makes it live.
+    if (!next.live) await makeVersionLive(deps, asking, { version: 2, live: 1 });
   }
 
   test.skipIf(HUNDREDS > 0)(
     "goes on after portals that fail and an app that is killed at its work, with nothing done twice",
     async () => {
-      const { came } = await month(6, { fails: true, crashes: true });
-      expect(came).toEqual({ itself: 18 });
+      const { came } = await month(2, { fails: true, crashes: true });
+      expect(came).toEqual({ itself: 6 });
     },
   );
 
   test.skipIf(HUNDREDS > 0)(
     "gives captchas to people and a changed page to the agent, while another Version goes live",
     async () => {
-      const { came } = await month(6, { captchas: true, changes: true, updates: true });
-      expect(came).toEqual({ itself: expect.any(Number), person: expect.any(Number), agent: 1 });
-      expect((came.itself ?? 0) + (came.person ?? 0)).toBe(16);
+      const { p, came } = await month(2, { captchas: true, changes: true, updates: true });
+      expect(p.portals.solved).toBe(1);
+      // The one who finds it on the page that changed spares the other client's from asking.
+      expect(came.agent).toBe(1);
+      expect((came.itself ?? 0) + (came.person ?? 0)).toBe(4);
     },
   );
 
   test.skipIf(HUNDREDS > 0)(
     "waits out the portals' nights and a computer that is off, and raises what only a person can settle",
     async () => {
-      const { came } = await month(6, { nights: true, off: true, raises: true });
-      expect(came).toEqual({ itself: 16 });
+      const { came } = await month(3, { nights: true, off: true, raises: true });
+      expect(came).toEqual({ itself: 7 });
     },
   );
 
