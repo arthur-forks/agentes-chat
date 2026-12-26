@@ -107,20 +107,27 @@ describe.skipIf(!hasOpenssl)("a month of documents", () => {
     if (troubles.off) await p.goTo(new Date(day(2) + 14 * HOUR));
     if (troubles.off) await p.power(false);
     await p.call("months.start");
+    const began = performance.now();
+    /** Whoever runs hundreds of them by hand sees how far it is. */
+    const tells = (at: Date) => {
+      if (HUNDREDS === 0) return;
+      const seconds = Math.round((performance.now() - began) / 1000);
+      console.log(`${seconds} s: ${at.toISOString().slice(0, 16)}, ${portals.sent.length} documents`);
+    };
 
+    if (troubles.off) {
+      await p.pass(9 * HOUR, tells);
+      expect(portals.sent).toEqual([]);
+      await p.power(true);
+    }
     if (troubles.updates) {
       // As far as the first pages, and then the next Version.
       await Promise.all([p.settle(), update(p)]);
     }
-    if (troubles.off) {
-      await p.pass(9 * HOUR);
-      expect(portals.sent).toEqual([]);
-      await p.power(true);
-    }
     const early = await p.inbox();
-    await p.pass(new Date(day(13)));
+    await p.pass(new Date(day(13)), tells);
     expect([...early, ...(await p.inbox())]).toEqual([]);
-    await p.pass(new Date(day(22)));
+    await p.pass(new Date(day(22)), tells);
 
     // Nothing is left at work, and nothing stands still for a person to find it so.
     const work = await a.f.db.select().from(schema.workspaceAppExecutions);
