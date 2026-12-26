@@ -68,6 +68,7 @@ exists; a job that isn't here gets its line when it gets its first dialog. [`tes
 | Give files to an app, open one of its files | `usePageFiles()`: `AddFiles`, `AppFileView`; what a page asks for never draws a picker of its own |
 | Ask for a change in an app, have what failed in it fixed | its own conversation: `useAppBeside()`; `AskBuilder` |
 | Move an app as a file | `ExportPackage` from its Versions; `ImportPackage` from Workspace apps, in three steps |
+| Read what a message said before an edit | Edited, by its time: `MessageHistoryDialog` |
 | Send a message on to other conversations | Forward in the message's menu: `ForwardDialog` |
 | Ask before something that can't be undone | the kit's `Dialog size="sm"`, Cancel and a `danger` button named by its verb |
 | Stop a routine's run | `useStopRoutine()`, which asks first; an answer in a chat stops at once |

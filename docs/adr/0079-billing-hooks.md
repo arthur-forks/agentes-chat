@@ -300,3 +300,23 @@ storage that nothing above counts.
 
 The two fields are `apps` and `appSecondsPerDay`, whose meters are `apps` and `appSecondsToday`. A billing link opened
 there carries the `from` that exists, `settings`.
+
+## Amendment (2026-12-25): the plan picked before signing up (§3, §6)
+
+Someone who picks a plan and a period on the billing service's price page, or on a site that sends them through it,
+finds the onboarding's plan step open on that plan and period. This server and its app carry nothing through sign-up,
+so the e-mail code, a provider's sign-in and a reload can't lose it: the billing service keeps the pick in a cookie of
+its own, says when it ends, and names it in the answer the plan step already reads (`billing-offer`, amendment of
+2026-12-03).
+
+- **The answer** may add `"choice": { "plan", "period", "price", "billed" }`: the plan's key in `plans.json`, `month` or
+  `year`, its price a month on that period and, on a yearly one, what the year is billed, in the billing service's words
+  and the app's language. `offer`'s percent and prices are then that period's. Left out: nothing was picked. The app
+  drops one that doesn't read whole (`planChoiceOf`) or whose plan the list doesn't have, and shows the recommended plan
+  as before (`openingOfferOf`).
+- **The plan step's button** opens the billing link with `plan`, as before, and `&period=month|year` beside the token
+  when the step opened on a pick: outside the sealed claims, like the theme, since it grants nothing and Checkout shows
+  the period before anyone pays. Every plan stays one click away, and nothing opens or charges without a click.
+- Without a billing service nothing is asked, so a self-hosted server changes nothing. The desktop app's window never
+  holds the billing service's cookie, so it shows the recommended plan. The phone app shows no plan (§6).
+- Deploy order: the billing service first, then this server. An older app ignores `choice`.

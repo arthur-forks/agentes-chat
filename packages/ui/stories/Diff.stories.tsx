@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Diff, diffLines, foldDiff } from "../src/components/Diff";
+import { Diff, diffLines, diffWords, foldDiff } from "../src/components/Diff";
 
 const before = ["Answer in English.", "Be short.", "Ask Walter before spending money.", "Sign as Ada."];
 const after = [
@@ -60,6 +60,15 @@ export const Prose: Story = {
   args: {
     lines: diffLines([...longRun, "Sign as Ada."], [...longRun, "Sign as Ada and Atlas."]),
     prose: { render: (text) => <p style={{ margin: 0 }}>{text}</p>, folded: (n) => `${n} unchanged lines` },
+  },
+};
+export const Words: Story = {
+  args: {
+    words: true,
+    lines: diffWords(
+      "The release is on Wednesday, Ana tells the customers.",
+      "The release moved to Thursday at 10 AM, Ana tells the customers before noon.",
+    ),
   },
 };
 export const LongLine: Story = {

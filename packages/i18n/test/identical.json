@@ -2,6 +2,7 @@
   "app": {
     "pt-BR": [
       "settings.workspaceApps.sandbox",
+      "channel.original",
       "connectors.store.apps",
       "call.page.chat",
       "agentPage.voice.looks.natural",
@@ -407,6 +408,7 @@
     ],
     "es": [
       "settings.workspaceApps.sandbox",
+      "channel.original",
       "meetingInvite.answer.no",
       "approval.planAsk.no",
       "call.page.chat",
@@ -752,6 +754,7 @@
     ],
     "fr": [
       "settings.workspaceApps.sandbox",
+      "channel.original",
       "call.voice.noise.standard",
       "connectors.store.suggestions",
       "call.page.chat",
@@ -2236,7 +2239,6 @@
       "reach.inChannel",
       "reach.routine",
       "recurrence.wd.SA.short",
-      "repos.count",
       "roles.admin",
       "roles.adminLower",
       "rolesPage.base",
@@ -2819,8 +2821,6 @@
       "recurrence.interval",
       "recurrence.wd.MO.short",
       "recurrence.wd.WE.short",
-      "repos.count",
-      "routines.form.agent",
       "routines.form.kind.webhook",
       "routines.inChannel",
       "routines.inThread",

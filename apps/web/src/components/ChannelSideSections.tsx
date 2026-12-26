@@ -135,7 +135,7 @@ export function ChannelThreadsSection({
             const title =
               thread?.title?.trim() ||
               task?.title?.trim() ||
-              (thread && threadTitle(thread)) ||
+              (thread && threadTitle(thread, undefined, t("channel.deleted"))) ||
               t("sideColumn.threadBy", { name: authorName });
             const status = task?.provider && task.state ? codingIndicator({ ...task, state: task.state }, true) : null;
             return (
