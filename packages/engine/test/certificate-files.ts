@@ -37,6 +37,8 @@ export type KeyKind = "rsa" | "P-256" | "P-384" | "P-521" | "secp256k1" | "ed255
 export interface CertificateOptions {
   name?: string;
   kind?: KeyKind;
+  /** A key made before, for where many are made and only their names tell them apart. */
+  key?: string;
   /** Who signs it. Left out: itself. */
   by?: MadeCertificate;
   /** From and to. */
@@ -57,12 +59,12 @@ const stamp = (date: Date) => date.toISOString().replace(/[-:T]|\.\d+/g, "");
 export function makeCertificate({
   name = "/C=BR/O=Example Ltda/CN=Example Ltda",
   kind = "P-256",
+  key = openssl(["genpkey", ...algorithm(kind)]).toString(),
   by,
   dates = [new Date(Date.now() - 86_400_000), new Date(Date.now() + 365 * 86_400_000)],
   alt,
   isAuthority = false,
 }: CertificateOptions = {}): MadeCertificate {
-  const key = openssl(["genpkey", ...algorithm(kind)]).toString();
   const request = withFiles({ key, config: "[req]\ndistinguished_name=dn\n[dn]\n" }, (at) =>
     openssl(["req", "-new", "-utf8", "-key", at("key"), "-subj", name, "-config", at("config")]),
   );
