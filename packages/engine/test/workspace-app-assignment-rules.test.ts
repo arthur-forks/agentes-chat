@@ -220,7 +220,7 @@ describe("the web", () => {
     await open("look");
     await app.f.db.update(schema.agents).set({ approvalsLevel: "never" });
     const ctx = await working();
-    const call = async (name: string, input: object) => {
+    const call = async (name: string, input: Record<string, unknown>) => {
       const done = await tools().invoke(ctx, { toolUseId: crypto.randomUUID(), name, input });
       return done.type === "result" ? (done.output.data?.code ?? done.output.isError ?? "ran") : done.type;
     };

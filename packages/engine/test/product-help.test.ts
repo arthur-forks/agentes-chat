@@ -20,6 +20,7 @@ import {
   productHelp,
   productHelpGuidance,
   RIGHT_HAND,
+  setAppsOn,
   type ToolContext,
 } from "../src";
 import { MAX_LINES } from "../src/routine-events";
@@ -151,6 +152,21 @@ describe("product_help: the help pages for agents", () => {
     const costly = productHelp("ask before costly work", "en", "cloud", "settings");
     expect(costly).toContain("## Agent page › Settings › Work nobody asked for › Ask before costly work");
     expect(costly).toContain("Needs: the agent's owner, one of its editors, or the permission manage_agents.");
+  });
+
+  test("an app's own page and its settings, only where the server runs Workspace apps", () => {
+    const ask = (query: string) => productHelp(query, "en", "selfhost", "settings");
+    expect(ask("who can use a workspace app")).not.toContain("Who can use it");
+    setAppsOn(true);
+    try {
+      const who = ask("who can use a workspace app");
+      expect(who).toContain("## Settings › Apps › Made in this workspace › Reach › Who can use it");
+      expect(who).toContain("Needs: the app's owner, or the permission manage_apps.");
+      expect(ask("turn off an app's schedule")).toContain("› Reach › Schedules");
+      expect(ask("which app reads as me what I lent")).toContain("## Settings › Your account ›");
+    } finally {
+      setAppsOn(false);
+    }
   });
 
   /** What people ask most, by the place that answers it (its label keys, from the first a person opens). */

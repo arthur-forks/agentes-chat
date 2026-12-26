@@ -5,7 +5,7 @@ import map from "./settings-map.json";
  * source by `bun run settings:map` (scripts/settings-map.ts); a web test keeps it current.
  */
 export interface SettingsMapEntry {
-  /** A settings section's id, or `agent:<tab>` for a tab of an agent's page. */
+  /** A settings section's id, `agent:<tab>` for a tab of an agent's page, or `app:<tab>` for one of a Workspace app's. */
   screen: string;
   /** Label keys from Settings (or an agent's page) down to the screen, in a team workspace. */
   path: string[];

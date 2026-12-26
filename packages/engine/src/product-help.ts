@@ -6,6 +6,7 @@ import { SETTINGS_MAP, type SettingsMapEntry } from "@agenteschat/i18n/settings-
 import { placeName } from "./places";
 import { lineLocale } from "./requester";
 import type { ToolDefinition, ToolSource } from "./tools/types";
+import { areAppsOn } from "./workspace-apps/on";
 
 type Edition = Exclude<(typeof HELP_PAGES)[HelpSlug], "both">;
 
@@ -89,6 +90,15 @@ const nameWords = (name: string) => [...wordsOf(name), ...(name.includes("…") 
 const startOf = (e: SettingsMapEntry) =>
   e.screen.startsWith("agent:") ? ["palette.agentPage"] : e.path[0]?.startsWith("settings.") ? ["shell.settings"] : [];
 
+/**
+ * Whether it stands only where this server runs Workspace apps: on their screens, or named with their words. The card
+ * that says whether it does stands under the workspace's own settings either way.
+ */
+const isOfApps = (e: SettingsMapEntry) =>
+  e.screen === "lent" ||
+  (e.card === "settings.workspaceApps.title" && e.screen !== "general") ||
+  [...e.path, e.card, e.title].some((key) => key?.startsWith("workspaceApps."));
+
 /** Where a setting is, as a person clicks to it: Settings › Appearance › Sidebar › Agents in the list. */
 function settingPath(at: AppLocale, e: SettingsMapEntry, path = e.path) {
   return [...startOf(e), ...path, ...(e.card ? [e.card] : []), ...(e.title ? [e.title] : [])]
@@ -109,6 +119,9 @@ function settingText(at: AppLocale, e: SettingsMapEntry) {
       : e.screen.startsWith("agent:")
         ? ["Needs: the agent's owner, one of its editors, or the permission manage_agents."]
         : []),
+    ...(e.screen.startsWith("app:")
+      ? ["On the app's own page, opened from its row there. Needs: the app's owner, or the permission manage_apps."]
+      : []),
     ...(e.screen === "message" ? ["In the menu of a message they sent."] : []),
     ...(e.page
       ? [
@@ -151,7 +164,7 @@ const agreement = (asked: string, words: string[]) => words.reduce((best, w) => 
  * settings screen, card and control, made from the web app's source), in `locale` with English beside it (an agent may
  * ask in either), each help section with its public link. `page` keeps the search to one page (`settings`: the map).
  * Only what `edition` has: a Cloud agent never answers from the self-host install, nor a self-hosted one from the
- * Cloud's managed computer.
+ * Cloud's managed computer. A server that runs no Workspace apps says nothing of their screens.
  * ponytail: a word match (rarer words weigh more, a name's words most, the words a question is asked with none); the
  * hybrid search in `search.ts` over the pages if agents miss sections that are there.
  */
@@ -187,7 +200,7 @@ export function productHelp(query: string, locale: AppLocale, edition: Edition, 
       }));
     }),
     ...(settings ? SETTINGS_MAP : [])
-      .filter((e) => !e.edition || e.edition === edition)
+      .filter((e) => (!e.edition || e.edition === edition) && (areAppsOn() || !isOfApps(e)))
       .map((e, i) => ({
         key: `setting#${i}`,
         kind: "setting" as const,

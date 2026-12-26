@@ -47,7 +47,9 @@ export function WorkspaceAppsDataCard({ orgId }: { orgId: string }) {
                     orgId={orgId}
                     app={app}
                     what={what}
-                    title={t(`settings.import.apps.${what}`, { app: app.name })}
+                    title={t(what === "tables" ? "settings.import.apps.tables" : "settings.import.apps.files", {
+                      app: app.name,
+                    })}
                   />
                 ),
             ),

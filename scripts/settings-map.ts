@@ -62,6 +62,43 @@ const DATA_ROWS = new Set([
   "components/roles/RolesSection.tsx {i.title}",
   "components/roles/WhoDialogs.tsx WhoSees <OptionList>",
   'components/usage/AccountRows.tsx {softBreaks(s.name, "@")}',
+  'components/workspace-app/AccountKeysPage.tsx {softBreaks(title, "._")}',
+  'components/workspace-app/AppAccounts.tsx {softBreaks(account, "._")}',
+  "components/workspace-app/AppProfiles.tsx {row.name}",
+  "components/workspace-app/AppProfiles.tsx {title}",
+  'components/workspace-app/AppTools.tsx {softBreaks(tool.title, "._")}',
+  "components/workspace-app/ComputingDays.tsx {totalTitle}",
+  'components/workspace-app/LentApp.tsx {softBreaks(name, "._")}',
+  "components/workspace-app/LentApps.tsx {app.name}",
+  "components/workspace-app/MachineAppsCard.tsx {name}",
+  'components/workspace-app/OutsideHosts.tsx {softBreaks(row.title, ".")}',
+  "components/workspace-app/ReadPlaces.tsx {searches.title}",
+  'components/workspace-app/ReadPlaces.tsx {softBreaks(row.title, "-_")}',
+  'components/workspace-app/ReadPlaces.tsx {softBreaks(row.title, "._")}',
+  'components/workspace-app/ShareApp.tsx {t("workspaceApps.share.tools", { count: missing })}',
+  'components/workspace-app/SignInClients.tsx {softBreaks(one.host, "._")}',
+  'components/workspace-app/ViewReads.tsx {softBreaks(row.title, "-_")}',
+  'components/workspace-app/listeners/AppListeners.tsx {softBreaks(listener, "._-")}',
+  "components/workspace-app/manage/AppAgents.tsx {row.title}",
+  'components/workspace-app/manage/AppAgents.tsx {softBreaks(row.title, "._")}',
+  "components/workspace-app/manage/AppBrowsers.tsx {row.title}",
+  'components/workspace-app/manage/AppBrowsers.tsx {softBreaks(row.title, "._")}',
+  'components/workspace-app/manage/DataTab.tsx {softBreaks(table.name, "_.")}',
+  "components/workspace-app/manage/DeletedFiles.tsx {softBreaks(file.path)}",
+  "components/workspace-app/manage/FilesKept.tsx {fileCount(t, i18n.language, files.count)}",
+  'components/workspace-app/manage/FilesKept.tsx {softBreaks(folderName(folder), "_. -")}',
+  "components/workspace-app/manage/FilesKept.tsx {softBreaks(of)}",
+  "components/workspace-app/manage/NotifiedBeyond.tsx {name}",
+  "components/workspace-app/manage/UsageTab.tsx {title}",
+  "components/workspace-app/manage/WhoCanUse.tsx {accessText(t, access, names)}",
+  "components/workspace-app/manage/WhoCanUse.tsx {row.name}",
+  "components/workspace-app/schedules/AppSchedulePage.tsx {title}",
+  'components/workspace-app/schedules/AppSchedules.tsx {softBreaks(schedule, "._-")}',
+  'components/workspace-app/webhooks/AppWebhooks.tsx {softBreaks(webhook, "._-")}',
+  'components/workspace-app/webhooks/HaltedCalls.tsx {softBreaks(row.title, "._/")}',
+  "components/workspace-app/webhooks/WebhookCheck.tsx {title}",
+  "pages/SettingsPage.tsx {part}",
+  "pages/agent/AppWorkCard.tsx {row.name}",
   "pages/agent/AlwaysApprove.tsx {label}",
   "pages/agent/AppsCard.tsx {c.label}",
   "pages/agent/AppsCard.tsx {connection.label}",
@@ -113,6 +150,12 @@ const NOT_SETTINGS = new Set([
   "components/vault/VaultItemDialog.tsx",
   "components/vault/VaultNewDialog.tsx",
   "components/vault/VaultSection.tsx",
+  "components/workspace-app/AddSeveral.tsx",
+  "components/workspace-app/AgentPick.tsx",
+  "components/workspace-app/BrowserPick.tsx",
+  "components/workspace-app/ConnectAccount.tsx",
+  "components/workspace-app/PersonPick.tsx",
+  "components/workspace-app/PlacePick.tsx",
   "pages/agent/ActivityTab.tsx",
   "pages/agent/EmailTab.tsx",
   "pages/agent/FilesTab.tsx",
@@ -120,7 +163,7 @@ const NOT_SETTINGS = new Set([
   "pages/agent/WithWho.tsx",
 ]);
 
-/** `SettingRow`s that are no settings screen's: a form that makes something, or another page's own. `file#Part`: that
+/** `SettingRow`s that are no settings screen's: a form that makes something, a record of what ran, or another page's own. `file#Part`: that
  *  part alone, of a file whose others are settings. */
 const OUTSIDE = new Set([
   "components/AgentAudience.tsx#NewAudience",
@@ -129,6 +172,10 @@ const OUTSIDE = new Set([
   "components/missions/MissionSettings.tsx",
   "components/new-agent/NewAgentDialog.tsx",
   "components/usage/SendPicture.tsx",
+  "components/workspace-app/activity/BrowserCommands.tsx",
+  "components/workspace-app/activity/ExecutionSteps.tsx",
+  "components/workspace-app/activity/OutsideCalls.tsx",
+  "components/workspace-app/hand-offs/Watching.tsx",
   "pages/ConnectPage.tsx",
   "pages/NewAgentPage.tsx",
   "pages/RoutinesPage.tsx",
@@ -153,6 +200,9 @@ const SHARED: Record<string, string | null> = {
   "components/team/AgentsBulk.tsx": null,
   "components/usage/UsageShare.tsx": null,
   "components/widgets/PinToDashboard.tsx": null,
+  "components/workspace-app/AddSeveral.tsx": null,
+  "components/workspace-app/ConnectAccount.tsx": null,
+  "components/workspace-app/SignInClientForm.tsx": "connectors",
   "pages/agent/brain/BrainDialog.tsx": "agent:overview",
 };
 
@@ -598,6 +648,18 @@ export function settingsMap(edit = (_file: string, src: string) => src): {
   const agentTabs = roots(join(WEB, "pages/AgentPage.tsx"), "view");
   for (const tab of agentTabs.keys())
     screens.set(`agent:${tab}`, { screen: `agent:${tab}`, path: [`agentPage.tabs.${tab}`], page: "agent" });
+  // An app's own manage page (ADR 0401 §5), opened from its row under Connectors, with the pages of its pieces.
+  const inApps = (file: string) => join(WEB, "components/workspace-app", file);
+  const appTabs = roots(inApps("manage/AppManagePage.tsx"), "tab");
+  for (const tab of appTabs.keys()) {
+    const label = tab === "versions" ? "workspaceApps.versions.title" : `workspaceApps.manage.tabs.${tab}`;
+    screens.set(`app:${tab}`, {
+      screen: `app:${tab}`,
+      // By the section's own name, so its path starts in Settings: "Apps" alone is also a place of the sidebar.
+      path: ["settings.section.connectors", "workspaceApps.made", label],
+      page: "connectors",
+    });
+  }
   const starts: [string, string, string[], Heading?][] = [
     // The dialogs its "How it works" rows open, first: rendered beside the tabs.
     ["agent:overview", join(WEB, "pages/agent/Work.tsx"), ["WorkDialogs"], { key: "agent.howWorks" }],
@@ -612,6 +674,14 @@ export function settingsMap(edit = (_file: string, src: string) => src): {
     ...[...agentTabs].map(
       ([tab, names]) => [`agent:${tab}`, join(WEB, "pages/AgentPage.tsx"), names] as [string, string, string[]],
     ),
+    ...[...appTabs].map(
+      ([tab, names]) => [`app:${tab}`, inApps("manage/AppManagePage.tsx"), names] as [string, string, string[]],
+    ),
+    ["app:reach", inApps("AccountKeysPage.tsx"), ["AccountKeysPage"]],
+    ["app:reach", inApps("webhooks/AppWebhookPage.tsx"), ["AppWebhookPage"]],
+    ["app:reach", inApps("listeners/AppListenerPage.tsx"), ["AppListenerPage"]],
+    ["app:reach", inApps("schedules/AppSchedulePage.tsx"), ["AppSchedulePage"]],
+    ["lent", inApps("LentApp.tsx"), ["LentAppPage"]],
   ];
   const entries = new Map<string, SettingsMapEntry>();
   const unread = new Set<string>();

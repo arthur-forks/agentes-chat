@@ -677,6 +677,7 @@ describe("a run that holds nothing from inside", () => {
       "ask_user",
       "cancel_follow_up",
       "follow_up",
+      "hand_in_answer",
       "image_search",
       "mail_own_attachment",
       "mail_own_read",
