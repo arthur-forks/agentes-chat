@@ -552,7 +552,7 @@ const APP_ONLY: Record<string, string> = {
   "POST /workspace-apps/:app/page/opened":
     "the screen says which page of an app the person looks at, which reads what linked there (ADR 0409 §11)",
   "PUT /workspace-apps/:app/mute": "what reaches the person's own devices is theirs to quiet (ADR 0409 §11)",
-  // A large file in parts (ADR 0328): bytes on their way from a device. An AI app sends its files with file_upload.
+  // A large file in parts (ADR 0328): bytes on their way from a device. An AI app sends its files with upload_file.
   "POST /uploads": "bytes from a device, in parts",
   "POST /uploads/:uploadId/links": "bytes from a device, in parts",
   "PUT /uploads/:uploadId/parts/:number": "bytes from a device, in parts",

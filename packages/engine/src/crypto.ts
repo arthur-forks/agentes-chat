@@ -36,6 +36,7 @@ export type KeyPurpose =
   | "app-watches"
   | "app-webhooks"
   | "app-file-refs"
+  | "app-files"
   | "notifications";
 
 function deriveKey(masterSecret: string, purpose: KeyPurpose): Buffer {
