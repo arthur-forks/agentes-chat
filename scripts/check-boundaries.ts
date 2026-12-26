@@ -45,7 +45,8 @@ const NOTES: [RegExp, string][] = [
     /(?:planejamento|backend-progress|frontend-progress)\.md|docs\/prototipo|docs\/design\/telas|\btelas\//,
     "points at a private doc",
   ],
-  [/(?<![\w./-])[A-Z][A-Za-z0-9]*\.(?:dc\.)?html\b/, "names a prototype screen"],
+  // `Visit.html` is what an app's code reads of a page (ADR 0411).
+  [/(?<![\w./-])(?!Visit\.html\b)[A-Z][A-Za-z0-9]*\.(?:dc\.)?html\b/, "names a prototype screen"],
   [/claude\.ai\/(?:code\/)?artifact/, "links a private claude.ai artifact"],
 ];
 

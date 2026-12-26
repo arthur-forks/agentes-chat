@@ -423,14 +423,47 @@ describe("only its own", () => {
     expect(none).toEqual([]);
     expect(left).toMatchObject({
       id: answered,
-      body: "This message was deleted.",
-      meta: { bodyCode: "post_deleted", app: { name: "Long work" } },
+      deleted: true,
+      // Whose it was, and the reader's own words for it.
+      meta: { bodyCode: "post_deleted", app: { name: "Long work", handle: expect.any(String) } },
     });
     expect(await seen(p.results, { threadId: answered })).toHaveLength(2);
     expect(events).toContainEqual({ type: "message.deleted", channelId: p.results, messageId: alone, threadId: null });
     expect(await p.heard(`await ctx.needs.results.edit("${answered}", { text: "Back" })`)).toMatchObject({
       name: "TypeError",
     });
+  });
+});
+
+describe("whatever repeats its words follows it", () => {
+  const people = (body: string, more: object, channelId = p.results) =>
+    postPersonMessage(p.f, p.f.owner.id, p.f.org.id, channelId, { body, ...more });
+  const metaOf = async (id: string) =>
+    (await p.f.db.select().from(messages).where(eq(messages.id, id)))[0]?.meta as Record<string, unknown>;
+  /** One that a person answered with a quote and passed on elsewhere. */
+  const repeated = async () => {
+    const id = await post({ text: "14 pineapples wait for a label" });
+    const answer = await people("On it", { replyTo: id });
+    const passed = await people("", { forward: id }, p.f.general.id);
+    expect(await metaOf(answer.id)).toMatchObject({ replyTo: { excerpt: "14 pineapples wait for a label" } });
+    expect(await metaOf(passed.id)).toMatchObject({ forwarded: { body: "14 pineapples wait for a label" } });
+    return { id, answer: answer.id, passed: passed.id };
+  };
+  test("an edit is what an answer to it quotes, and never what somebody passed on", async () => {
+    const { id, answer, passed } = await repeated();
+    await p.act(`await ctx.needs.results.edit("${id}", { text: "All labels are printed" })`);
+    expect(await metaOf(answer)).toMatchObject({ replyTo: { excerpt: "All labels are printed" } });
+    expect(await metaOf(passed)).toMatchObject({ forwarded: { body: "14 pineapples wait for a label" } });
+  });
+
+  test("a deletion takes its words out of the answers, of what was passed on and of the search", async () => {
+    const { id, answer, passed } = await repeated();
+    await p.act(`await ctx.needs.results.delete("${id}")`);
+    const [quote, copy] = [await metaOf(answer), await metaOf(passed)];
+    expect(quote).toMatchObject({ replyTo: { messageId: id, deleted: true } });
+    expect(copy).toMatchObject({ forwarded: { messageId: id, body: "", authorName: "", deleted: true } });
+    expect(JSON.stringify([quote, copy])).not.toContain("pineapples");
+    expect(await p.f.db.$count(schema.searchDocuments, eq(schema.searchDocuments.sourceId, id))).toBe(0);
   });
 });
 

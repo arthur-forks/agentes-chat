@@ -3550,6 +3550,13 @@
       "when": 1798245496661,
       "tag": "0547_workspace_app_rebuilds",
       "breakpoints": true
+    },
+    {
+      "idx": 548,
+      "version": "7",
+      "when": 1798250078642,
+      "tag": "0548_workspace_app_posts_deleted",
+      "breakpoints": true
     }
   ]
 }

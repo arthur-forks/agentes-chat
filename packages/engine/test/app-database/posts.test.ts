@@ -182,7 +182,7 @@ describe.if(SERVER !== undefined)("an app's posts on two servers", () => {
     expect(await db().$count(messages, eq(messages.channelId, channelId))).toBe(APP_POSTS_A_MINUTE);
   }, 60_000);
 
-  test("an answer written as its post is deleted stands under the post's place, whichever came first", async () => {
+  test("an answer written as its post is deleted stays, and the post stays deleted, whichever came first", async () => {
     const { app, channelId, post, takeBack } = await appOf();
     const ids = await many(APP_POSTS_A_MINUTE, post);
     const values = { orgId, channelId, authorType: "person" as const, authorUserId: userId, body: "Thanks" };
@@ -198,15 +198,11 @@ describe.if(SERVER !== undefined)("an app's posts on two servers", () => {
       ]);
     });
     const left = await db()
-      .select({ id: messages.id, body: messages.body, meta: messages.meta })
+      .select({ id: messages.id, body: messages.body, deletedAt: messages.deletedAt })
       .from(messages)
-      .where(and(eq(messages.channelId, channelId), isNull(messages.threadId), isNull(messages.deletedAt)));
+      .where(and(eq(messages.channelId, channelId), isNull(messages.threadId)));
     expect(left.map(({ id }) => id).sort()).toEqual([...ids].sort());
-    for (const one of left)
-      expect(one).toMatchObject({
-        body: "This message was deleted.",
-        meta: { bodyCode: "post_deleted", app: { id: app.id, workspace: true }, readOutside: true },
-      });
+    for (const one of left) expect(one).toMatchObject({ body: "", deletedAt: expect.any(Date) });
     expect(await db().$count(heard, eq(heard.appId, app.id))).toBe(0);
   }, 60_000);
 

@@ -24,10 +24,11 @@ export interface PostedBy {
 interface Posted {
   id: string;
   authorType: string;
+  deletedAt?: Date | null;
   meta: Record<string, unknown>;
 }
 /** `meta.app` of a message that a Workspace app posted. */
-export function workspaceAppOf({ authorType, meta }: Omit<Posted, "id">): PostedBy | null {
+export function workspaceAppOf({ authorType, meta }: Pick<Posted, "authorType" | "meta">): PostedBy | null {
   const app = authorType === "app" ? (meta.app as Partial<PostedBy> | undefined) : undefined;
   return app?.workspace === true && typeof app.id === "string" ? (app as PostedBy) : null;
 }
@@ -39,14 +40,13 @@ export const postedNameSql = (id: SQL): SQL =>
 
 /** By the messages' ids: none for one that no Workspace app posted. */
 export async function postedBy(db: Executor, orgId: string, list: readonly Posted[]): Promise<Map<string, PostedBy>> {
-  const its = list.flatMap((message) => {
-    const app = workspaceAppOf(message);
-    return app ? [{ id: message.id, app }] : [];
-  });
+  // A deleted one keeps nothing of its own (ADR 0336): what the app is called is kept apart.
+  const its = list.filter((m) => m.authorType === "app" && (m.deletedAt || workspaceAppOf(m)));
   if (its.length === 0) return new Map();
   const rows = await db
     .select({
       id: posts.messageId,
+      appId: posts.appId,
       kept: posts.appName,
       name: workspaceApps.name,
       // Of one that is there: a deleted app may still be on its way out.
@@ -66,17 +66,18 @@ export async function postedBy(db: Executor, orgId: string, list: readonly Poste
     );
   const now = new Map(rows.map((row) => [row.id, row]));
   return new Map(
-    its.map(({ id, app: { id: appId, name, link } }) => {
-      const row = now.get(id);
-      return [
-        id,
-        {
-          ...{ id: appId, name: row?.name ?? row?.kept ?? name, workspace: true as const },
-          // With no app to open, its page is nowhere.
-          ...(row?.handle ? { handle: row.handle, ...(link ? { link } : {}) } : {}),
-          ...(row?.archived ? { archived: true as const } : {}),
-        },
-      ];
+    its.flatMap((message): [string, PostedBy][] => {
+      const [app, row] = [workspaceAppOf(message), now.get(message.id)];
+      const name = row?.name ?? row?.kept ?? app?.name;
+      if (name === undefined) return [];
+      const link = app?.link;
+      const posted: PostedBy = {
+        ...{ id: app?.id ?? row?.appId ?? "", name, workspace: true as const },
+        // With no app to open, its page is nowhere.
+        ...(row?.handle ? { handle: row.handle, ...(link ? { link } : {}) } : {}),
+        ...(row?.archived ? { archived: true as const } : {}),
+      };
+      return [[message.id, posted]];
     }),
   );
 }

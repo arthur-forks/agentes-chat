@@ -115,7 +115,8 @@ create table answers (
 - `reply(id, …)` answers in the thread under a post of the app's own.
 - `edit(id, …)` says all of it again. **A link or a file you leave out goes.** The files you name again are copied again only
   where they changed.
-- `delete(id)` takes it back. One that somebody answered leaves its place in the channel, without its words.
+- `delete(id)` takes it back for good, and out of whatever quoted it or passed it on. One that somebody answered leaves its
+  place in the channel, without its words.
 - An app changes only its own posts, in the channel it posted them in. For any other id it throws.
 
 **In a Step a post is made once**, whichever try gets there. Outside of one, a tool that fails after it posted has posted.

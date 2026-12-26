@@ -271,7 +271,7 @@ const POSTS = [
   posted("short", DAILY, "Nothing late today. @walter can rest.", 12),
   posted("old", { ...DAILY, archived: true }, "The summary of last month is ready.", 8),
   posted("gone", { id: "app-gone", name: "Stock count" }, "3 shelves were counted.", 6),
-  posted("empty", ORDERS, "This message was deleted.", 4, { bodyCode: "post_deleted" }),
+  { ...posted("empty", ORDERS, "Message deleted", 4, { bodyCode: "post_deleted" }), deleted: true },
   said("under", JOAO, "I kept the numbers.", 3, { threadId: "empty" }),
 ];
 /** By its mark, its name and the "App" tag: with files and a page to open, archived, deleted, and one it took back. */

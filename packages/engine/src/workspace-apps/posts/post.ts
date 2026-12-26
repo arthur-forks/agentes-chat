@@ -7,7 +7,8 @@ import { APP_POSTS_A_DAY, APP_POSTS_A_MINUTE, retryInSeconds } from "@agentescha
 import { and, eq, isNull, rowsOf, schema, sql, type Transaction } from "@agenteschat/db";
 import { type ArtifactView, insertAppFile, publishAppFiles, trashAppFiles } from "../../artifacts";
 import { recordAudit } from "../../audit";
-import { publishChannelEvent, publishMessageCreated } from "../../events";
+import { publishMessageCreated } from "../../events";
+import type { followPost as FollowPost } from "../../message-changes";
 import { isThreadArchived, type Message, withMessageDetails } from "../../messages";
 import { enqueueIndex } from "../../search";
 import { NotTaken } from "../app-files/path";
@@ -100,34 +101,36 @@ export async function placeToPost(
   return { ...place, channelId: place.channelId };
 }
 
-type OwnPost = typeof posts.$inferSelect & {
-  /** The thread it is in now: a person may have moved it. Null: it stands in the channel by itself. */
-  threadId: string | null;
-};
+interface OwnPost {
+  /** As it is now: a person may have moved it to a thread. */
+  message: Message;
+  deletedAt: Date | null;
+}
 /** A post of this very app in the channel, held. Somebody else's message is none, whoever's. */
 async function ownPost(tx: Transaction, app: AppRef, channelId: string, id: string): Promise<OwnPost> {
+  // The message first, as whoever quotes it in an answer holds it, and then the post.
+  const [message] = await tx
+    .select()
+    .from(messages)
+    .where(and(eq(messages.id, id), eq(messages.orgId, app.orgId), eq(messages.authorType, "app")))
+    .for("update");
   const [post] = await tx
     .select()
     .from(posts)
     .where(and(eq(posts.messageId, id), eq(posts.appId, app.id), eq(posts.channelId, channelId)))
     .for("update");
-  const [message] = post
-    ? await tx
-        .select({ threadId: messages.threadId })
-        .from(messages)
-        .where(and(eq(messages.id, id), eq(messages.orgId, app.orgId)))
-    : [];
   // Nor is the card of a page that waits for a person: the platform wrote that, and says how it ends (ADR 0411 §10).
   const isCard = (await tx.$count(handOffs, eq(handOffs.messageId, id))) > 0;
   if (!post || !message || isCard) throw new NoSuchPost(id);
-  const { threadId } = message;
   // Its words are kept apart from then on, and an app hears nothing of them (ADR 0190).
   const [sealed] = await tx
     .select({ id: confidentialThreads.rootMessageId })
     .from(confidentialThreads)
-    .where(and(eq(confidentialThreads.orgId, app.orgId), eq(confidentialThreads.rootMessageId, threadId ?? id)));
+    .where(
+      and(eq(confidentialThreads.orgId, app.orgId), eq(confidentialThreads.rootMessageId, message.threadId ?? id)),
+    );
   if (sealed) throw new NotTaken("that post's thread is closed to the app");
-  return { ...post, threadId };
+  return { message, deletedAt: post.deletedAt };
 }
 /** One that is still there. */
 async function livePost(tx: Transaction, app: AppRef, channelId: string, id: string): Promise<OwnPost> {
@@ -138,12 +141,12 @@ async function livePost(tx: Transaction, app: AppRef, channelId: string, id: str
 
 /** The thread that an answer to this post goes to. */
 async function threadOf(tx: Transaction, app: AppRef, channelId: string, to: string): Promise<string> {
-  const { messageId, threadId } = await livePost(tx, app, channelId, to);
+  const { threadId } = (await livePost(tx, app, channelId, to)).message;
   if (threadId)
     await livePost(tx, app, channelId, threadId).catch((error) => {
       throw error instanceof NoSuchPost ? new NotTaken("a person moved that post to a thread of theirs") : error;
     });
-  const root = threadId ?? messageId;
+  const root = threadId ?? to;
   if (await isThreadArchived(tx, app.orgId, root)) throw new NotTaken("a person archived that thread");
   return root;
 }
@@ -273,11 +276,10 @@ export async function editPost(
       if (once && (await receiptOf(tx, once)) !== null) return { before: "null" };
       over?.throwIfAborted();
       const { channelId } = await placeToPost(tx, app, declared);
-      const { threadId } = await livePost(tx, app, channelId, id);
+      const { message } = await livePost(tx, app, channelId, id);
+      const { threadId } = message;
       const has = await filesOn(tx, id);
       const files = await putFiles(tx, its, copies, { messageId: id, channelId, threadId });
-      const [message] = await tx.select().from(messages).where(eq(messages.id, id));
-      if (!message) throw new NoSuchPost(id);
       const was = Array.isArray(message.meta.artifacts) ? (message.meta.artifacts as { id: string }[]) : [];
       const refs = given.files.flatMap((path) => {
         const own = files.find((one) => one.path === path)?.ref;
@@ -293,19 +295,27 @@ export async function editPost(
         .set({ body: given.text, meta: metaOf(its, given.link, refs), editedAt: deps.now?.() ?? new Date() })
         .where(and(eq(messages.id, id), eq(messages.createdAt, message.createdAt)))
         .returning();
-      await enqueueIndex(tx, { orgId: app.orgId, kind: "message", sourceId: id });
       const more = refs.length > 0 ? { files: refs.length } : {};
       await auditPost(tx, its, "post_edited", { id, channelId, by, ...more });
+      // One said again as it was leaves the summaries that cover it as they are.
+      const follow = Bun.deepEquals(said(message), said(changed as Message))
+        ? null
+        : await followPost(deps, tx, message, changed as Message);
       if (once) await keepReceipt(tx, app.orgId, once, "null");
-      return { message: changed as Message, made: files.map(({ view }) => view), dropped };
+      return { message: changed as Message, made: files.map(({ view }) => view), dropped, follow };
     }),
   );
-  if (written.before === undefined) await tell(deps, app, written.message, written, { isNew: false });
+  if (written.before !== undefined) return;
+  await tell(deps, app, written.message, written, { isNew: false });
+  await written.follow?.(deps.db);
 }
+/** Loaded as one is changed: it imports half of the engine, which imports the apps. */
+const followPost: typeof FollowPost = async (...of) => (await import("../../message-changes")).followPost(...of);
+const said = ({ body, meta }: Message) => [body, meta.artifacts];
 
 /**
- * Takes a post of the app's own back. One that people or agents answered leaves its place in the channel, empty, so that
- * what they wrote under it stays where it is.
+ * Takes a post of the app's own back, as a person's message goes (ADR 0336), but for good: its words leave whatever copied
+ * them, and where somebody answered it leaves its place in the channel, so that what they wrote stays where it is.
  */
 export async function deletePost(
   deps: AppPlacesDeps,
@@ -319,43 +329,28 @@ export async function deletePost(
     const its = await holdActing(tx, app);
     if (once && (await receiptOf(tx, once)) !== null) return null;
     const { channelId } = await placeToPost(tx, app, declared);
-    const { threadId, deletedAt: before } = await ownPost(tx, app, channelId, id);
+    const { message: before, deletedAt: gone } = await ownPost(tx, app, channelId, id);
     // A handler that runs again takes nothing back twice.
-    if (before) return null;
+    if (gone) return null;
     const deletedAt = deps.now?.() ?? new Date();
-    const [answered] = threadId
-      ? []
-      : await tx
-          .select({ id: messages.id })
-          .from(messages)
-          .where(and(eq(messages.orgId, app.orgId), eq(messages.threadId, id), isNull(messages.deletedAt)))
-          .limit(1);
     const ids = (await filesOn(tx, id)).map(({ artifactId }) => artifactId);
     const dropped = await trashAppFiles(tx, { orgId: app.orgId, appId: app.id, ids });
-    // The words of a server of old and of whoever reads it as text: the apps say it in the reader's language.
-    const empty = {
-      body: "This message was deleted.",
-      meta: { ...metaOf(its, undefined, []), bodyCode: "post_deleted" },
-    };
     const [message] = await tx
       .update(messages)
-      .set(answered ? { ...empty, editedAt: deletedAt } : { deletedAt })
-      .where(and(eq(messages.id, id), eq(messages.orgId, app.orgId)))
+      .set({ deletedAt })
+      .where(and(eq(messages.id, id), eq(messages.createdAt, before.createdAt)))
       .returning();
     await tx.update(posts).set({ deletedAt }).where(eq(posts.messageId, id));
     // What was answered there comes no more as an answer to it.
     await dropUnheard(tx, app, id);
-    await enqueueIndex(tx, { orgId: app.orgId, kind: "message", sourceId: id });
     await auditPost(tx, its, "post_deleted", { id, channelId, by });
+    const follow = await followPost({ ...deps, artifacts: deps }, tx, before, message as Message);
     if (once) await keepReceipt(tx, app.orgId, once, "null");
-    return { message: message as Message, dropped };
+    return { channelId, dropped, follow };
   });
   if (!written) return;
-  const { message, dropped } = written;
-  if (!message.deletedAt) return tell(deps, app, message, { made: [], dropped }, { isNew: false });
-  const { channelId, threadId } = message;
-  await publishAppFiles(deps.pubsub, app.orgId, channelId, { made: [], dropped });
-  await publishChannelEvent(deps.pubsub, { type: "message.deleted", channelId, messageId: id, threadId });
+  await publishAppFiles(deps.pubsub, app.orgId, written.channelId, { made: [], dropped: written.dropped });
+  await written.follow(deps.db);
 }
 
 /** Every reader's screen is told of a change, so changes are held to a rate as posts are. */
