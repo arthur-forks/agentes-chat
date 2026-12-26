@@ -495,6 +495,12 @@ export async function capture(opts: {
   const base = `http://127.0.0.1:${server.port}`;
   const bin = findChrome();
   const profiles: string[] = [];
+  // On every way out: a run cut short skips `finally`. `launch` has killed its Chromes by then; their helpers write for a
+  // moment longer.
+  process.on("exit", () => {
+    Bun.sleepSync(500);
+    for (const p of profiles) rmSync(p, { recursive: true, force: true });
+  });
   /** Every Chrome started: a desktop's and a phone's for each worker, as it needs them, and any started in place of one. */
   const browsers: Browser[] = [];
   let product = "";
@@ -658,7 +664,6 @@ export async function capture(opts: {
   } finally {
     for (const b of browsers) b.close();
     server.stop(true);
-    for (const p of profiles) rmSync(p, { recursive: true, force: true });
   }
 }
 
@@ -680,6 +685,12 @@ if (import.meta.main) {
       "Usage: capture.ts --site <built catalog dir> --out <dir> [--only <glob>] [--ids <file>] [--slow n] [--browsers n] [--first <manifest> [--retakes n]]",
     );
   }
+  for (const [signal, code] of [
+    ["SIGINT", 130],
+    ["SIGTERM", 143],
+    ["SIGHUP", 129],
+  ] as const)
+    process.on(signal, () => process.exit(code));
   const started = Date.now();
   const manifest = await capture({
     site: values.site,

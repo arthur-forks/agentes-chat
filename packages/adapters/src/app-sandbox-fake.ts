@@ -39,6 +39,21 @@ import { type CallInFlight, InFlight } from "./app-sandbox/in-flight";
 import { type AppProgram, type BuildReply, stopMs } from "./app-sandbox/protocol";
 import { Used } from "./app-sandbox/used";
 
+/** The folders of apps still open: a test that closes no sandbox, or a run cut short, leaves none behind either. */
+const folders = new Set<string>();
+let isWatched = false;
+const removeFolder = (folder: string) => {
+  rmSync(folder, { recursive: true, force: true });
+  folders.delete(folder);
+};
+function folderForApps() {
+  if (!isWatched) process.once("exit", () => folders.forEach(removeFolder));
+  isWatched = true;
+  const folder = mkdtempSync(join(tmpdir(), "agentes-fake-apps-"));
+  folders.add(folder);
+  return folder;
+}
+
 export interface FakeAppSandbox extends AppSandbox {
   /**
    * Stops answering and ends every process, as a service that went down; `up` brings back another start of it, which
@@ -219,7 +234,7 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
     }
 
     load(program: AppProgram) {
-      root ??= mkdtempSync(join(tmpdir(), "agentes-fake-apps-"));
+      root ??= folderForApps();
       const dir = join(root, String(++next));
       this.dir = dir;
       mkdirSync(dir);
@@ -338,7 +353,7 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
     { files, appId, orgId, byPlatform }: AppBuild,
     mirror: NpmMirror,
   ): Promise<{ reply: BuildReply; files: Map<string, Uint8Array> }> => {
-    root ??= mkdtempSync(join(tmpdir(), "agentes-fake-apps-"));
+    root ??= folderForApps();
     const dir = join(root, String(++next));
     const received = join(dir, "received");
     for (const { path, data } of files) {
@@ -460,7 +475,7 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
     async close() {
       running = false;
       endAll();
-      if (root) rmSync(root, { recursive: true, force: true });
+      if (root) removeFolder(root);
       root = null;
     },
   };
