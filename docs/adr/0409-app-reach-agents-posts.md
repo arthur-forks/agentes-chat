@@ -548,6 +548,8 @@ An app never calls a model provider (ADR 0401). It gives an agent work as an Ass
   the brief, its time limit starts over, and it is told that an earlier run was cut off and may have done part of the
   work, so it checks before it acts. The same happens after a suspension. It does not answer `unavailable`, which is for
   an agent that is itself taken back, held, switched off or deleted.
+- **An administrator pauses every agent (ADR 0340).** The app goes on, and its agents' work waits: what one works on
+  stays where it was, nothing more begins, and a pause longer than a run may be held gives it again, as after a hold.
 - **The app is Archived.** Assignments in flight are stopped and its open notifications are cleared. Its posts stay.
 - **A person leaves the audience.** Their open notifications from the app are cleared, and their Lent view ends.
 - What a hold on the workspace does to the rest of this, and what the deletion of an app does, are ADR 0414's.

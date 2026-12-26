@@ -17,8 +17,11 @@ export type RunOver =
   | { status: "failed"; code: string }
   | { status: "canceled" | "superseded" | "missed"; code: string; byUserId?: string | null };
 
-/** Codes of a run that ended because its workspace may not work now: that is no ending of the Assignment. */
-const WORKSPACE_STOPPED = new Set(["org_paused", "org_suspended", "org_deleting"]);
+/**
+ * Codes of a run that ended because its workspace may not work now, or because an administrator's pause of its agents
+ * (ADR 0340) held it for too long: that is no ending of the Assignment.
+ */
+const WORKSPACE_STOPPED = new Set(["org_paused", "org_suspended", "org_deleting", "org_agents_paused"]);
 
 export async function assignmentRunOver(db: Database, run: { id: string; orgId: string }, end: RunOver): Promise<void> {
   const id = await assignmentIdOf(db, run.id);

@@ -7,8 +7,11 @@ import {
   createAppAssignments,
   deleteAgent,
   deleteWorkspaceApp,
+  endLatePausedRuns,
+  pauseAgents,
   postPersonMessage,
   purgeDeletedArtifacts,
+  resumeAgents,
   setOrgStanding,
 } from "../src/index";
 import { assignmentsApp, handIn, use } from "./assignments-app";
@@ -102,6 +105,31 @@ describe("a stop in the middle", () => {
     await app.settle();
     expect((await app.row(id)).result).toMatchObject({ status: "answered", answer: "Now." });
     expect(JSON.stringify(app.f.provider.calls.at(-1)?.request.messages)).toContain("You began this before");
+  });
+
+  test("of every agent, by an administrator: what one works on waits, nothing begins, and a long pause loses none", async () => {
+    await open();
+    const { db, org, owner, pubsub } = app.f;
+    const pausing = { db, pubsub };
+    const id = await begun();
+    await pauseAgents(pausing, owner.id, org.id);
+    const later = await app.start("ask", {});
+    app.answer(() => handIn("Too soon."));
+    await app.settle();
+    expect(await app.given(id)).toMatchObject({ state: "running", begun: 1 });
+    expect(await app.given(later)).toMatchObject({ state: "waiting", begun: 0 });
+    // Held past what a run may be: it goes back in line, where nothing begins it.
+    await endLatePausedRuns(pausing, { now: new Date(Date.now() + 8 * 24 * 60 * MINUTE) });
+    await app.assignments.sweep();
+    await app.settle();
+    expect(await app.given(id)).toMatchObject({ state: "waiting", begun: 1 });
+    expect(app.f.provider.calls).toHaveLength(0);
+    await resumeAgents(pausing, owner.id, org.id);
+    app.answer(() => handIn("Now."));
+    await app.assignments.sweep();
+    await app.settle();
+    expect((await app.row(id)).result).toMatchObject({ status: "answered", answer: "Now." });
+    expect((await app.row(later)).result).toMatchObject({ status: "answered", answer: "Now." });
   });
 
   test("of the app: what an agent works on goes on and its answer is kept, and nothing more begins", async () => {

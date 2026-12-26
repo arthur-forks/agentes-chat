@@ -125,7 +125,7 @@ export function createAgentPages({
     const [row] = await db
       .update(visits)
       .set({ usedAt: now(), commands: sql`${visits.commands} + 1` })
-      .where(and(isNull(visits.endedAt), eq(visits.held, "agent"), isApprovedSql, itsApp, isItsSql(runId)))
+      .where(and(isNull(visits.endedAt), eq(visits.held, "agent"), isApprovedSql(), itsApp, isItsSql(runId)))
       .returning();
     if (!row) throw new PageRefusal(OVER, true);
     const key = `${row.id} ${runId}`;

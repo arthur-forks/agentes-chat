@@ -333,7 +333,7 @@ export function createAppVisits({
     const [row] = await db
       .update(visits)
       .set({ usedAt: now(), commands: sql`${visits.commands} + ${more}` })
-      .where(and(isMine(app, step, id), isOpen, isNull(visits.held), isApprovedSql, itsApp))
+      .where(and(isMine(app, step, id), isOpen, isNull(visits.held), isApprovedSql(), itsApp))
       .returning();
     if (row) return row;
     await requireActing(app, step);
@@ -501,7 +501,7 @@ export function createAppVisits({
   const lend: AppVisits["lend"] = async (app, step, visit, give) => {
     const its = and(
       ...[eq(visits.id, idOf(visit)), eq(visits.appId, app.id), eq(visits.kept, true), isOpen, isNull(visits.held)],
-      ...[isApprovedSql, itsApp, or(isRestingSql, eq(visits.claim, step.claim))],
+      ...[isApprovedSql(), itsApp, or(isRestingSql, eq(visits.claim, step.claim))],
     );
     const [row] = await db.select().from(visits).where(its);
     if (!row) {
@@ -649,7 +649,7 @@ export function createAppVisits({
         .where(
           and(
             ...[eq(visits.id, id), eq(visits.appId, app.id), eq(visits.need, need), eq(visits.kept, true)],
-            ...[isOpen, isNull(visits.held), isApprovedSql, or(isRestingSql, eq(visits.claim, step.claim))],
+            ...[isOpen, isNull(visits.held), isApprovedSql(), or(isRestingSql, eq(visits.claim, step.claim))],
           ),
         )
         .returning();
@@ -807,7 +807,7 @@ export function createAppVisits({
       const switchedOff = sql`exists (select 1 from machines m where m.id = ${visits.machineId} and ${switchedOffSql})`;
       const [some] = await db.select({ id: visits.id }).from(visits).where(eq(visits.isThere, true)).limit(1);
       if (!some) return;
-      await end(and(isOpen, sql`not ${isApprovedSql}`), "taken_back");
+      await end(and(isOpen, sql`not ${isApprovedSql()}`), "taken_back");
       await end(and(isOpen, switchedOff), "switched_off");
       // While a Step holds it a command may be in flight: that one is let end, and the next is refused.
       await end(and(isOpen, isRestingSql, sql`not ${itsApp}`), "stopped");

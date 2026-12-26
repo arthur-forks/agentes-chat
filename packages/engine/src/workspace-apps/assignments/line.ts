@@ -28,6 +28,7 @@ import { routineFailureEnd } from "../../routine-ledger";
 import { openHiddenRoom } from "../../routine-room";
 import { ACTIVE_RUN_STATUSES } from "../../run-inbox";
 import { canceledBy } from "../../runs";
+import { pauseRefusal } from "../../standing";
 import type { AppRef } from "../database";
 import { tellAnswers } from "../executions/events";
 import { type AppExecutionDeps, executions, holdApp, watchName } from "../executions/state";
@@ -152,6 +153,8 @@ async function beginOf(tx: Transaction, app: AppRef, agentId: string, now: Date)
   const held = await holdApp(tx, app);
   // What agents work on goes on while an app is Paused, and nothing more begins: its workspace may be what is stopped.
   if (!held || held.pause) return [];
+  // Nor while an administrator has every agent paused (ADR 0340).
+  if (await pauseRefusal(tx, app.orgId)) return [];
   await lockAgentLine(tx, app.id, agentId);
   const its = and(eq(assignments.appId, app.id), eq(assignments.agentId, agentId));
   const free = APP_ASSIGNMENTS_AT_ONCE - (await tx.$count(assignments, and(its, eq(assignments.state, "running"))));

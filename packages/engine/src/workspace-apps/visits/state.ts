@@ -33,7 +33,7 @@ const itselfSql = sql`coalesce((select a.test_of from workspace_apps a where a.i
  * What its browser shows (ADR 0411 §9) is still the app's to show there: the account is connected, lent where it is a person's
  * own, and approved both by itself and for this browser.
  */
-const mayShowSql = sql`(${visits.certificateAccountId} is null or exists (
+const mayShowSql = () => sql`(${visits.certificateAccountId} is null or exists (
   select 1 from workspace_app_accounts
   join workspace_app_account_reach r on r.app_id = workspace_app_accounts.app_id
     and r.account = workspace_app_accounts.account and r.own = (workspace_app_accounts.person_user_id is not null)
@@ -42,10 +42,10 @@ const mayShowSql = sql`(${visits.certificateAccountId} is null or exists (
   where workspace_app_accounts.id = ${visits.certificateAccountId} and workspace_app_accounts.broken is null
     and (workspace_app_accounts.person_user_id is null or ${isLentNowSql})))`;
 /** A person's word for it stands: its Need is on that computer still, and so is what it shows. */
-export const isApprovedSql = sql`(exists (select 1 from workspace_app_browsers b
+export const isApprovedSql = () => sql`(exists (select 1 from workspace_app_browsers b
   join machines m on m.id = b.machine_id and m.deleted_at is null
   where b.app_id = ${itselfSql} and b.need = ${visits.need} and b.machine_id = ${visits.machineId})
-  and ${mayShowSql})`;
+  and ${mayShowSql()})`;
 const before = (now: Date, ms: number) => new Date(now.getTime() - ms);
 /** The key of a certificate is on its computer for as long as it is open (ADR 0411 §9). */
 const showsSql = isNotNull(visits.certificateAccountId);
