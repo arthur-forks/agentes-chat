@@ -187,7 +187,7 @@ describe("an app's browser profiles, on the page of the computer that keeps them
     expect(await on()).toMatchObject([{ app: { name: "Long work" }, profiles: null }]);
     expect(await drop()).toEqual({ later: true });
     computer.offline = false;
-    await app.visits.tick();
+    await app.tick();
     expect(computer.lets).toEqual([{ op: "visit.forget", app: app.app.id }]);
   });
 
@@ -590,6 +590,28 @@ describe("the browser profiles it comes back to", () => {
     expect(computer.lets).toHaveLength(2);
     expect(await removals()).toEqual([]);
     expect(await app.call("forgets", "")).toContain("a browser profile is named by");
+  });
+
+  test("a computer that takes long to let go of one holds up the closing of no browser", async () => {
+    await open();
+    await app.start("work", { steps: [{ do: [["open"], ["keep"]] }, "1 hour"] });
+    await app.settle();
+    expect(computer.open.size).toBe(1);
+    computer.offline = true;
+    await app.call("forgets", "ana");
+    computer.offline = false;
+    const { call } = computer;
+    const slow = Promise.withResolvers<void>();
+    computer.call = (async (id, request) => {
+      if (request.op === "visit.profile.delete") await slow.promise;
+      return call(id, request);
+    }) as typeof call;
+    app.later(APP_VISIT_IDLE_MS + 1000);
+    await app.visits.tick();
+    while (computer.open.size > 0) await Bun.sleep(5);
+    slow.resolve();
+    await app.visits.settled();
+    expect(computer.lets).toHaveLength(1);
   });
 
   test("all of them go once it is deleted, though its computer is away then", async () => {

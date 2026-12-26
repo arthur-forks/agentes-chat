@@ -541,6 +541,7 @@ export function createAppVisits({
     return row;
   }
 
+  let removing: Promise<void> | null = null;
   const agents = createAgentPages({ db, machines: hub, accounts, end, tellHolder, log, now });
 
   return {
@@ -796,6 +797,13 @@ export function createAppVisits({
 
     async tick() {
       const at = now();
+      // Beside the rest: a computer that takes long to answer holds up the closing of no browser.
+      removing ??= removals
+        .work()
+        .catch((error: unknown) => log?.warn("browser profiles weren't removed yet", { error: String(error) }))
+        .finally(() => {
+          removing = null;
+        });
       const switchedOff = sql`exists (select 1 from machines m where m.id = ${visits.machineId} and ${switchedOffSql})`;
       const [some] = await db.select({ id: visits.id }).from(visits).where(eq(visits.isThere, true)).limit(1);
       if (!some) return;
@@ -824,6 +832,7 @@ export function createAppVisits({
     },
 
     async settled() {
+      await removing;
       while (closing.size > 0) await Promise.all(closing.values());
     },
   };
