@@ -102,6 +102,19 @@ describe.skipIf(!url)("a build's turn", () => {
     expect(order).toEqual(["other", "first", "second"]);
   });
 
+  const byPlatform = (files: Record<string, string>) =>
+    sandbox().build({ orgId: "org-2", appId: "app-2", byPlatform: true, files: source(files) });
+
+  test("one that the platform began waits until no person's is left, also of those that come after it", async () => {
+    const order: string[] = [];
+    const first = build(slow(2000)).then(() => order.push("a person's"));
+    await Bun.sleep(300);
+    const itself = byPlatform(APP).then((answer) => order.push("the platform's") && built(answer));
+    await Bun.sleep(300);
+    await Promise.all([first, itself, build(APP, "org-2").then(() => order.push("a later person's"))]);
+    expect(order).toEqual(["a later person's", "a person's", "the platform's"]);
+  });
+
   test("it waits for memory and starts once there is some, and gives up when none comes", async () => {
     // Two stand-ins hold all the builds there may be at once.
     await beside("/build?mb=10");
@@ -113,10 +126,15 @@ describe.skipIf(!url)("a build's turn", () => {
       error: { code: "unreachable", reason: "server_memory", retryable: true },
     });
     expect(performance.now() - startedAt).toBeGreaterThan(7500);
-    const waiting = build(APP);
-    await Bun.sleep(1000);
+    // First in line, the platform's makes way for a person's of the same workspace.
+    const order: string[] = [];
+    const itself = byPlatform(APP).then((answer) => order.push("the platform's") && built(answer));
+    await Bun.sleep(300);
+    const waiting = build(APP, "org-2").then((answer) => order.push("a person's") && built(answer));
+    await Bun.sleep(700);
     await beside("/build/end");
-    expect(await waiting).toMatchObject({ ok: true });
+    await Promise.all([itself, waiting]);
+    expect(order).toEqual(["a person's", "the platform's"]);
   });
 
   test("whoever gives a build up leaves none behind", async () => {

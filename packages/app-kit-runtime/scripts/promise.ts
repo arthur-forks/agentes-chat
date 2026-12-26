@@ -1,12 +1,13 @@
 /**
  * What the App kit promises to every page ever written with it (ADR 0410 §9): the names it exports, each part's
- * props and what they take, what each hook answers, the icons, the tokens and the error codes. The list is
- * `packages/app-kit/promised.txt`, one fact a line, and is only ever added to:
+ * props and what they take, what each hook answers, the icons, the tokens and the error codes. And what the Authoring
+ * package promises to every app's code (ADR 0403 §10). The lists are the `promised.txt` of `packages/app-kit` and of
+ * `packages/app`, one fact a line, and are only ever added to:
  *
  *   bun packages/app-kit-runtime/scripts/promise.ts            fails when a promise is gone, or a new one isn't listed
  *   bun packages/app-kit-runtime/scripts/promise.ts --write    lists what is new; it refuses to drop anything
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import {
   API,
@@ -16,6 +17,7 @@ import {
   type Type,
   type Symbol as TypeSymbol,
 } from "typescript/unstable/async";
+import { frozenWrong } from "./frozen";
 
 /** Whether a page hands something over (`in`: a prop) or is handed it (`out`: a hook's answer). */
 type Way = "in" | "out";
@@ -28,8 +30,10 @@ export interface Promised {
   asks: Set<string>;
 }
 
-/** Reads the promises off the type files of the package in `dir`. */
-export async function promisesOf(dir: string): Promise<Promised> {
+const TYPES = (entry: string) => entry !== "./package.json";
+
+/** Reads the promises off the types of the package in `dir`. `entries`: which of its exports people write with. */
+export async function promisesOf(dir: string, entries = TYPES): Promise<Promised> {
   const config = join(resolve(dir), "tsconfig.json");
   const api = new API({ cwd: resolve(dir) });
   try {
@@ -45,10 +49,11 @@ export async function promisesOf(dir: string): Promise<Promised> {
     const walk = new Walk(checker, facts, asks);
     const functions = new Map<string, Type>();
     for (const [entry, at] of Object.entries(pkg.exports)) {
-      if (typeof at === "string") continue;
-      const source = await program.getSourceFile(join(resolve(dir), at.types));
+      if (!entries(entry)) continue;
+      const types = typeof at === "string" ? at : at.types;
+      const source = await program.getSourceFile(join(resolve(dir), types));
       const module = source && (await checker.getSymbolAtLocation(source));
-      if (!module) throw new Error(`${at.types} is no module of the project`);
+      if (!module) throw new Error(`${types} is no module of the project`);
       for (const symbol of await checker.getExportsOfModule(module)) {
         const { name } = symbol;
         facts.add(`${pkg.name}${entry.slice(1)} has ${name}`);
@@ -210,7 +215,9 @@ const around = (place: string) => place.replace(/(\.[^.()[\]]+|\(\d*\)|\[[^\]]*\
 
 /** What a page written against `before` can no longer count on. */
 export function broken(before: ReadonlySet<string>, now: Promised): string[] {
-  const known = new Set([...before].map(placeOf));
+  const known = new Set<string>();
+  // One that is several kinds of object is told by them alone, and is as known as they are.
+  for (const fact of before) for (let at = placeOf(fact); at && !known.has(at); at = around(at)) known.add(at);
   return [
     ...[...before].filter((fact) => !now.facts.has(fact)).map((fact) => `gone: ${fact}`),
     ...[...now.asks]
@@ -221,34 +228,44 @@ export function broken(before: ReadonlySet<string>, now: Promised): string[] {
 
 export const added = (before: ReadonlySet<string>, now: Promised) => [...now.facts].filter((f) => !before.has(f));
 
-const PACKAGE = join(import.meta.dir, "../../app-kit");
-export const LIST = join(PACKAGE, "promised.txt");
-export const listed = (file = LIST) => new Set(readFileSync(file, "utf8").split("\n").filter(Boolean));
+const PACKAGES = join(import.meta.dir, "../..");
+/** What apps are written with. `entries`: which exports of the package an app may import; the build answers for the rest. */
+export const PROMISING = [
+  { name: "The App kit", dir: join(PACKAGES, "app-kit"), entries: TYPES },
+  { name: "The Authoring package", dir: join(PACKAGES, "app"), entries: (entry: string) => entry === "." },
+];
+export const listed = (dir: string) =>
+  new Set(readFileSync(join(dir, "promised.txt"), "utf8").split("\n").filter(Boolean));
 
-if (import.meta.main) {
-  const write = process.argv.includes("--write");
-  const now = await promisesOf(PACKAGE);
-  let before = new Set<string>();
-  try {
-    before = listed();
-  } catch (error) {
-    if (!write) throw error;
-  }
+/** Compares a package with its list, or adds to the list what is new. Whether every promise is kept, and listed. */
+async function holds({ name, dir, entries }: (typeof PROMISING)[number], write: boolean): Promise<boolean> {
+  const list = join(dir, "promised.txt");
+  const now = await promisesOf(dir, entries);
+  const before = write && !existsSync(list) ? new Set<string>() : listed(dir);
   const gone = broken(before, now);
   const more = added(before, now);
   if (gone.length > 0) {
-    console.error(`The App kit no longer keeps ${gone.length} of its promises (ADR 0410 §9):`);
+    console.error(`${name} no longer keeps ${gone.length} of its promises (ADR 0403 §10, ADR 0410 §9):`);
     for (const line of gone) console.error(`  ${line}`);
-    console.error("Pages in use were written against them. Keep the name, and add the new one beside it.");
-    process.exit(1);
+    console.error("Apps in use were written against them. Keep the name, and add the new one beside it.");
+    return false;
   }
   if (write) {
-    writeFileSync(LIST, `${[...now.facts].sort().join("\n")}\n`);
-    console.log(`${LIST}: ${now.facts.size} promises, ${more.length} of them new`);
+    writeFileSync(list, `${[...now.facts].sort().join("\n")}\n`);
+    console.log(`${list}: ${now.facts.size} promises, ${more.length} of them new`);
   } else if (more.length > 0) {
-    console.error(`${more.length} names of the App kit are not in promised.txt yet:`);
+    console.error(`${name} has ${more.length} names that are not in its promised.txt yet:`);
     for (const line of more.slice(0, 40)) console.error(`  ${line}`);
     console.error("Once merged they are promised for good. To list them: bun run check:app-kit --write");
-    process.exit(1);
-  } else console.log(`The App kit keeps its ${before.size} promises.`);
+    return false;
+  } else console.log(`${name} keeps its ${before.size} promises.`);
+  return true;
+}
+
+if (import.meta.main) {
+  const write = process.argv.includes("--write");
+  const kept = await Promise.all(PROMISING.map((one) => holds(one, write)));
+  const wrong = frozenWrong();
+  for (const line of wrong) console.error(line);
+  if (kept.includes(false) || wrong.length > 0) process.exit(1);
 }

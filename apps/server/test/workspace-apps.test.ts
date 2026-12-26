@@ -1,4 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { orgTopic, singleStoreResolver } from "@agenteschat/adapters";
 import type { AppSandboxStatus } from "@agenteschat/adapters/app-sandbox";
 import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
@@ -13,6 +16,7 @@ import {
   PRODUCT_EVENT_JOB,
   type ProductEventPayload,
   setMemberRoles,
+  setReleased,
   submitAppVersion,
 } from "@agenteschat/engine";
 import { source } from "../../../packages/adapters/test/app-build-contract";
@@ -303,10 +307,10 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
       .organization;
 
   /** A server with one app, live, and its owner signed in. */
-  async function desk() {
+  async function desk(webDir?: string) {
     const sandbox = createFakeAppSandbox();
     const { appDatabases, start } = fakeAppDatabases();
-    t = await createTestServer({ appSandbox: sandbox, appDatabases, env: { ALLOW_SIGNUP: "true" } });
+    t = await createTestServer({ appSandbox: sandbox, appDatabases, env: { ALLOW_SIGNUP: "true" }, webDir });
     const databases = await start(t);
     const owner = browser(t);
     await signUp(owner, "owner@example.com");
@@ -332,6 +336,50 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
     const call = async (body: object) => (await owner(`${path}/call`, { method: "POST", json: body })).json();
     return { t, owner, user, app, path, call, submit, close: sandbox.close };
   }
+
+  test("is written with the major it was built with, of the two this server has, and is told to its people once it has it no more", async () => {
+    const webDir = mkdtempSync(join(tmpdir(), "two-kits-"));
+    const partsOf = (major: number) =>
+      Object.fromEntries(
+        ["core", "date", "marks"].map((name) => {
+          const [script, styles] = ["js", "css"].map((ending) => `${name}.${`${major}`.repeat(16)}.${ending}`);
+          return [name, { script, styles }];
+        }),
+      );
+    // As a release with a second major leaves them.
+    const [now, before] = [2, 1].map((major) => ({ major, parts: partsOf(major) }));
+    mkdirSync(join(webDir, "app-kit"));
+    writeFileSync(join(webDir, "index.html"), "<title>The web app</title>");
+    writeFileSync(join(webDir, "app-kit/kit.json"), JSON.stringify({ ...now, before }));
+    for (const { script, styles } of [now, before].flatMap((kit) => Object.values(kit?.parts ?? {})))
+      for (const file of [script, styles]) writeFileSync(join(webDir, "app-kit", file as string), `/* ${file} */`);
+    const { t, owner, app, path, close } = await desk(webDir);
+    const opened = async () =>
+      (await (await owner(path)).json()) as {
+        page: { kit: { major: number; scripts: string[] } } | null;
+        without?: string;
+      };
+    const builtWith = (kitMajor: number) =>
+      t.db.update(schema.workspaceAppVersions).set({ kitMajor }).where(eq(schema.workspaceAppVersions.appId, app.id));
+    try {
+      setReleased({ kit: [1, 2] });
+      for (const major of [1, 2]) {
+        await builtWith(major);
+        const { page } = await opened();
+        expect(page?.kit.major).toBe(major);
+        expect(page?.kit.scripts).toHaveLength(3);
+        for (const file of page?.kit.scripts ?? [])
+          expect(await (await owner(file)).text()).toContain(`.${`${major}`.repeat(16)}.js`);
+      }
+      setReleased({ kit: [2, 3] });
+      await builtWith(1);
+      expect(await opened()).toMatchObject({ page: null, without: "needs_update" });
+    } finally {
+      setReleased();
+      rmSync(webDir, { recursive: true, force: true });
+      await close();
+    }
+  });
 
   test("is written with this server's kit, and what it asks for is answered as its person", async () => {
     const { t, owner, user, app, path, call, close } = await desk();

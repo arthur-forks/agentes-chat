@@ -3,11 +3,11 @@ import { expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { iconShapes } from "../../ui/src/icons/data";
-import { listed } from "../scripts/promise";
+import { listed, PROMISING } from "../scripts/promise";
 
 const TYPES = join(import.meta.dir, "../../app-kit");
 const read = (file: string) => readFileSync(join(TYPES, file), "utf8");
-const promised = [...listed()];
+const promised = [...listed((PROMISING[0] as (typeof PROMISING)[0]).dir)];
 /** What a type of the package can be: `IconName: "agent"`. */
 const namesOf = (type: string) =>
   promised.flatMap((fact) => (fact.startsWith(`${type}: "`) ? [fact.slice(type.length + 3, -1)] : [])).sort();

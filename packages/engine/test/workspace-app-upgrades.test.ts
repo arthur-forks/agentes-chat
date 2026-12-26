@@ -287,7 +287,7 @@ describe("the platform's rebuild", () => {
     await changeAppState(deps, as(), "archive");
     await none();
     await changeAppState(deps, as(), "restore");
-    await setAppHold(deps, f.org.id, await idOf(), { held: true, reason: null, notice: "silent" });
+    await setAppHold({ db: f.db }, f.org.id, await idOf(), { held: true, reason: null, notice: "silent" });
     await none();
     await f.db.update(workspaceApps).set({ operatorHoldAt: null });
     await f.db.update(schema.organizations).set({ standing: "hold", standingReason: "operator" });

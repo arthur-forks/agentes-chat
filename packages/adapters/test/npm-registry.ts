@@ -8,6 +8,8 @@ export interface StandInPackage {
   dependencies?: Record<string, string>;
   /** More of its `package.json`. */
   more?: Record<string, unknown>;
+  /** The registry is in trouble whenever it is asked for. */
+  isOut?: true;
 }
 
 export async function npmRegistry(packages: readonly StandInPackage[], hostname = "127.0.0.1") {
@@ -15,6 +17,7 @@ export async function npmRegistry(packages: readonly StandInPackage[], hostname 
   const asked: string[] = [];
   const tarballs = new Map<string, Uint8Array<ArrayBuffer>>();
   const versions = new Map<string, Record<string, object>>();
+  const out = new Set(packages.filter(({ isOut }) => isOut).map(({ name }) => name));
   for (const { name, version = "1.0.0", files = {}, dependencies, more } of packages) {
     const manifest = { name, version, main: "index.js", dependencies, ...more };
     const all = { "package.json": JSON.stringify(manifest), ...files };
@@ -31,6 +34,7 @@ export async function npmRegistry(packages: readonly StandInPackage[], hostname 
     fetch(req) {
       const path = decodeURIComponent(new URL(req.url).pathname.slice(1));
       asked.push(path);
+      if (out.has(path)) return new Response("busy", { status: 503 });
       const tarball = tarballs.get(path);
       if (tarball) return new Response(tarball);
       const of = versions.get(path);

@@ -443,9 +443,11 @@ jobs:
           cat "$RUNNER_TEMP/ui-counters.txt"
           { echo '```'; cat "$RUNNER_TEMP/ui-counters.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
-      # What every app's page is written against and carries (ADR 0410 §9, §10): a name that goes, or a core that grows
-      # past its budget, fails here whatever the change was, the product's own kit included.
-      - name: App kit's promised names
+      # What every app's code and page is written against, and what a page carries (ADR 0403 §10, ADR 0410 §9, §10): a name
+      # that goes, a change to the kit's frozen major, or a core that grows past its budget, fails here whatever the change
+      # was, the product's own kit included. Programs of earlier protocol numbers run among the engine's tests
+      # (workspace-app-protocols.test.ts).
+      - name: What apps are promised
         if: success() || failure()
         run: bun run check:app-kit
       - name: App kit's weight

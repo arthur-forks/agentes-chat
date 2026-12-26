@@ -173,10 +173,11 @@ export type TestedApp = Awaited<ReturnType<typeof testedApp>>;
 export async function testedApp(
   sandbox: ReturnType<typeof executionsSandbox>,
   { outside, workspace }: Pick<NonNullable<Parameters<typeof listenersApp>[2]>, "outside" | "workspace"> = {},
+  index = everything(),
 ) {
   const made = { desk: "", papers: "", studio: "" };
   const computer = standInComputer();
-  const l = await listenersApp(sandbox, everything(), {
+  const l = await listenersApp(sandbox, index, {
     ...{ outside, workspace },
     blobsOf: (f) => f.artifactDeps.blobs,
     visitsOf(f, now, parts) {

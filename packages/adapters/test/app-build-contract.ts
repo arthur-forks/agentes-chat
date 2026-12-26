@@ -101,6 +101,7 @@ export const PACKAGES: StandInPackage[] = [
     },
     more: { types: "index.d.ts" },
   },
+  { name: "unanswered", isOut: true },
   { name: "outsider", dependencies: { hidden: "http://files.example.invalid/hidden.tgz" } },
   // A name Bun has for itself and the runtime doesn't.
   { name: "ws", files: { "index.js": 'exports.from = "the package";', "index.d.ts": "export const from: string;" } },
@@ -419,6 +420,16 @@ export default function Page() {
       });
       expect(refused(await build(asking({ nowhere: "*" }))).text).toContain("nowhere");
     });
+
+    test("a registry in trouble refuses a person's build, and is no fault of the app in one the platform began", async () => {
+      const files = source({ "index.ts": running(""), "package.json": '{ "dependencies": { "unanswered": "*" } }' });
+      const asked = { orgId: "org-1", appId: "app-1", files };
+      expect(refused(await sandbox().build(asked)).text).toContain("unanswered");
+      expect(await sandbox().build({ ...asked, byPlatform: true })).toEqual({
+        ok: false,
+        error: { code: "unreachable", reason: "npm_registry", retryable: true },
+      });
+    }, 60_000);
 
     test("a package that asks for another from elsewhere is refused, and that one is named", async () => {
       const files = {

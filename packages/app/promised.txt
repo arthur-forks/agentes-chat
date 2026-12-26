@@ -1,0 +1,2840 @@
+@agenteschat/app has Account
+@agenteschat/app has AccountChange
+@agenteschat/app has AccountOptions
+@agenteschat/app has AccountState
+@agenteschat/app has AgentHandle
+@agenteschat/app has AgentNeed
+@agenteschat/app has App
+@agenteschat/app has AppError
+@agenteschat/app has AppFiles
+@agenteschat/app has AppSocket
+@agenteschat/app has AppSocketEvents
+@agenteschat/app has ApprovalAnswer
+@agenteschat/app has Assignment
+@agenteschat/app has Auth
+@agenteschat/app has Author
+@agenteschat/app has BrowserHandle
+@agenteschat/app has BrowserNeed
+@agenteschat/app has Caller
+@agenteschat/app has CertificateField
+@agenteschat/app has CertificateHandle
+@agenteschat/app has Changes
+@agenteschat/app has ChannelHandle
+@agenteschat/app has ChannelMessage
+@agenteschat/app has ChannelNeed
+@agenteschat/app has ChannelTask
+@agenteschat/app has Ctx
+@agenteschat/app has DeclaredAccounts
+@agenteschat/app has DeclaredDurable
+@agenteschat/app has DeclaredListeners
+@agenteschat/app has DeclaredNeeds
+@agenteschat/app has DeclaredTools
+@agenteschat/app has DeclaredWebhooks
+@agenteschat/app has Definition
+@agenteschat/app has DirectoryHandle
+@agenteschat/app has DirectoryNeed
+@agenteschat/app has Durable
+@agenteschat/app has DurableHandle
+@agenteschat/app has DurableOptions
+@agenteschat/app has Duration
+@agenteschat/app has Execution
+@agenteschat/app has ExecutionState
+@agenteschat/app has FieldValues
+@agenteschat/app has Fields
+@agenteschat/app has FileBody
+@agenteschat/app has FileRef
+@agenteschat/app has FileStream
+@agenteschat/app has Firing
+@agenteschat/app has FolderFile
+@agenteschat/app has FolderHandle
+@agenteschat/app has FolderNeed
+@agenteschat/app has Found
+@agenteschat/app has FoundInView
+@agenteschat/app has HandOff
+@agenteschat/app has HandOffOutcome
+@agenteschat/app has Handlers
+@agenteschat/app has Host
+@agenteschat/app has Label
+@agenteschat/app has LentView
+@agenteschat/app has ListedExecution
+@agenteschat/app has Listener
+@agenteschat/app has ListenerHandle
+@agenteschat/app has ListenerReason
+@agenteschat/app has ListenerRun
+@agenteschat/app has ListenerStop
+@agenteschat/app has Makes
+@agenteschat/app has ManyAccounts
+@agenteschat/app has MarkColor
+@agenteschat/app has Message
+@agenteschat/app has Method
+@agenteschat/app has Need
+@agenteschat/app has NotServedYet
+@agenteschat/app has Notifications
+@agenteschat/app has OneAccount
+@agenteschat/app has Outcome
+@agenteschat/app has Page
+@agenteschat/app has PageAsked
+@agenteschat/app has PersonAccount
+@agenteschat/app has PersonHandle
+@agenteschat/app has PersonInAudience
+@agenteschat/app has PersonNeed
+@agenteschat/app has PlaceFile
+@agenteschat/app has PlainField
+@agenteschat/app has PlatformError
+@agenteschat/app has Post
+@agenteschat/app has Schedule
+@agenteschat/app has SecretField
+@agenteschat/app has SentFile
+@agenteschat/app has ShownFile
+@agenteschat/app has ShowsFiles
+@agenteschat/app has SignIn
+@agenteschat/app has Signature
+@agenteschat/app has SignatureScheme
+@agenteschat/app has SignatureSecret
+@agenteschat/app has Sql
+@agenteschat/app has StandIn
+@agenteschat/app has StartOptions
+@agenteschat/app has Started
+@agenteschat/app has Step
+@agenteschat/app has StepCtx
+@agenteschat/app has StepOptions
+@agenteschat/app has Target
+@agenteschat/app has TaskGiven
+@agenteschat/app has ThingToSee
+@agenteschat/app has Timing
+@agenteschat/app has Tool
+@agenteschat/app has ToolOptions
+@agenteschat/app has ToolTree
+@agenteschat/app has UntypedRow
+@agenteschat/app has Visit
+@agenteschat/app has Webhook
+@agenteschat/app has WebhookAnswer
+@agenteschat/app has WebhookCall
+@agenteschat/app has WebhookHandle
+@agenteschat/app has WebhookOptions
+@agenteschat/app has WikiEntry
+@agenteschat/app has WikiHandle
+@agenteschat/app has WikiNeed
+@agenteschat/app has Words
+@agenteschat/app has WorkGiven
+@agenteschat/app has Workspace
+@agenteschat/app has account
+@agenteschat/app has certificate
+@agenteschat/app has defineApp
+@agenteschat/app has durable
+@agenteschat/app has generated
+@agenteschat/app has held
+@agenteschat/app has hmac
+@agenteschat/app has listener
+@agenteschat/app has mutation
+@agenteschat/app has need
+@agenteschat/app has none
+@agenteschat/app has oauth2
+@agenteschat/app has plain
+@agenteschat/app has publicWeb
+@agenteschat/app has query
+@agenteschat/app has router
+@agenteschat/app has schedule
+@agenteschat/app has secret
+@agenteschat/app has secrets
+@agenteschat/app has shownFile
+@agenteschat/app has standardWebhooks
+@agenteschat/app has webhook
+@agenteschat/app has z
+Account: Account<S, M, F>
+AccountChange.key is always there
+AccountChange.key is never null
+AccountChange.key: string
+AccountChange.state is always there
+AccountChange.state is never null
+AccountChange.state: AccountState
+AccountChange: an object
+AccountOptions.auth: Auth
+AccountOptions.check may be left out
+AccountOptions.check(): Promise<{ as: string; }>
+AccountOptions.check(0) is always there
+AccountOptions.check(0) is never null
+AccountOptions.check(0): Ctx
+AccountOptions.check(1) is always there
+AccountOptions.check(1) is never null
+AccountOptions.check(1): string
+AccountOptions.check: a function
+AccountOptions.hosts: a list
+AccountOptions.hosts[]: string
+AccountOptions.many may be left out
+AccountOptions.many: M
+AccountOptions.many: any boolean
+AccountOptions.onChange may be left out
+AccountOptions.onChange(): Promise<void>
+AccountOptions.onChange(): void
+AccountOptions.onChange(0) is always there
+AccountOptions.onChange(0) is never null
+AccountOptions.onChange(0): Ctx
+AccountOptions.onChange(1) is always there
+AccountOptions.onChange(1) is never null
+AccountOptions.onChange(1): AccountChange
+AccountOptions.onChange: a function
+AccountOptions.reconnectAt may be left out
+AccountOptions.reconnectAt: string
+AccountOptions.scope: S
+AccountOptions.scope: any "app" | "person"
+AccountOptions: an object
+AccountState: "connected"
+AccountState: "disconnected"
+AccountState: "needs_reconnect"
+AccountState: "removed"
+AccountState: "replaced"
+AgentHandle.assign is always there
+AgentHandle.assign is never null
+AgentHandle.assign(): Promise<Assignment<output<S>>>
+AgentHandle.assign(): Promise<Assignment<string>>
+AgentHandle.assign(0): WorkGiven
+AgentHandle.assign(0): WorkGiven & { answer: S; }
+AgentHandle.assign: a function
+AgentHandle: an object
+AgentNeed.label is always there
+AgentNeed.label is never null
+AgentNeed.label: string
+AgentNeed.need is always there
+AgentNeed.need is never null
+AgentNeed.need: "agent"
+AgentNeed: an object
+App.app is always there
+App.app is never null
+App.app: Definition
+App: an object
+AppError.cause: unknown
+AppError.code is always there
+AppError.code is never null
+AppError.code: string
+AppError.message is always there
+AppError.message is never null
+AppError.message: string
+AppError.name is always there
+AppError.name is never null
+AppError.name: string
+AppError.stack is never null
+AppError.stack: string
+AppError: an object
+AppFiles.delete is always there
+AppFiles.delete is never null
+AppFiles.delete(): Promise<void>
+AppFiles.delete(0) is always there
+AppFiles.delete(0) is never null
+AppFiles.delete(0): string
+AppFiles.delete: a function
+AppFiles.deletePrefix is always there
+AppFiles.deletePrefix is never null
+AppFiles.deletePrefix(): Promise<void>
+AppFiles.deletePrefix(0) is always there
+AppFiles.deletePrefix(0) is never null
+AppFiles.deletePrefix(0): string
+AppFiles.deletePrefix: a function
+AppFiles.folder is always there
+AppFiles.folder is never null
+AppFiles.folder(): Promise<string | null>
+AppFiles.folder(0) is always there
+AppFiles.folder(0) is never null
+AppFiles.folder(0): string
+AppFiles.folder: a function
+AppFiles.list is always there
+AppFiles.list is never null
+AppFiles.list(): Promise<{ files: FileRef[]; cursor: string | null; }>
+AppFiles.list(0) is always there
+AppFiles.list(0) is never null
+AppFiles.list(0): string
+AppFiles.list(1) is never null
+AppFiles.list(1) may be left out
+AppFiles.list(1).cursor may be left out
+AppFiles.list(1).cursor: null
+AppFiles.list(1).cursor: string
+AppFiles.list(1).limit is never null
+AppFiles.list(1).limit may be left out
+AppFiles.list(1).limit: number
+AppFiles.list(1): an object
+AppFiles.list: a function
+AppFiles.move is always there
+AppFiles.move is never null
+AppFiles.move(): Promise<void>
+AppFiles.move(0) is always there
+AppFiles.move(0) is never null
+AppFiles.move(0): string
+AppFiles.move(1) is always there
+AppFiles.move(1) is never null
+AppFiles.move(1): string
+AppFiles.move: a function
+AppFiles.pack is always there
+AppFiles.pack is never null
+AppFiles.pack(): Promise<FileRef>
+AppFiles.pack(0) is always there
+AppFiles.pack(0) is never null
+AppFiles.pack(0).from is always there
+AppFiles.pack(0).from is never null
+AppFiles.pack(0).from: a list
+AppFiles.pack(0).from: a list it may change
+AppFiles.pack(0).from[]: string
+AppFiles.pack(0).to is always there
+AppFiles.pack(0).to is never null
+AppFiles.pack(0).to: string
+AppFiles.pack(0): an object
+AppFiles.pack: a function
+AppFiles.read is always there
+AppFiles.read is never null
+AppFiles.read(): Promise<FileStream>
+AppFiles.read(0) is always there
+AppFiles.read(0) is never null
+AppFiles.read(0): string
+AppFiles.read: a function
+AppFiles.send is always there
+AppFiles.send is never null
+AppFiles.send(): Promise<Response>
+AppFiles.send(0) is always there
+AppFiles.send(0) is never null
+AppFiles.send(0): URL
+AppFiles.send(0): string
+AppFiles.send(1) is always there
+AppFiles.send(1) is never null
+AppFiles.send(1).body is always there
+AppFiles.send(1).body is never null
+AppFiles.send(1).body: SentFile
+AppFiles.send(1).body[1].form is always there
+AppFiles.send(1).body[1].form is never null
+AppFiles.send(1).body[1].form: a list
+AppFiles.send(1).body[1].form: a list it may change
+AppFiles.send(1).body[1].form[]: [name: string, value: string | SentFile]
+AppFiles.send(1).body[1]: an object
+AppFiles.send(1).headers is never null
+AppFiles.send(1).headers may be left out
+AppFiles.send(1).headers: Headers
+AppFiles.send(1).headers: a list
+AppFiles.send(1).headers: a list it may change
+AppFiles.send(1).headers[2]: Record
+AppFiles.send(1).headers[]: [name: string, value: string]
+AppFiles.send(1).method is never null
+AppFiles.send(1).method may be left out
+AppFiles.send(1).method: string
+AppFiles.send(1).signal is never null
+AppFiles.send(1).signal may be left out
+AppFiles.send(1).signal: AbortSignal
+AppFiles.send(1): an object
+AppFiles.send: a function
+AppFiles.show is always there
+AppFiles.show is never null
+AppFiles.show: ShowsFiles
+AppFiles.stat is always there
+AppFiles.stat is never null
+AppFiles.stat(): Promise<FileRef | null>
+AppFiles.stat(0) is always there
+AppFiles.stat(0) is never null
+AppFiles.stat(0): string
+AppFiles.stat: a function
+AppFiles.thumbnail is always there
+AppFiles.thumbnail is never null
+AppFiles.thumbnail(): Promise<FileStream>
+AppFiles.thumbnail(0) is always there
+AppFiles.thumbnail(0) is never null
+AppFiles.thumbnail(0): string
+AppFiles.thumbnail(1) is always there
+AppFiles.thumbnail(1) is never null
+AppFiles.thumbnail(1): 480
+AppFiles.thumbnail(1): 96
+AppFiles.thumbnail(1): 960
+AppFiles.thumbnail: a function
+AppFiles.words is always there
+AppFiles.words is never null
+AppFiles.words(): Promise<Words>
+AppFiles.words(0) is always there
+AppFiles.words(0) is never null
+AppFiles.words(0): string
+AppFiles.words: a function
+AppFiles.write is always there
+AppFiles.write is never null
+AppFiles.write(): Promise<FileRef>
+AppFiles.write(0) is always there
+AppFiles.write(0) is never null
+AppFiles.write(0): string
+AppFiles.write(1) is always there
+AppFiles.write(1) is never null
+AppFiles.write(1): FileBody
+AppFiles.write(2) is never null
+AppFiles.write(2) may be left out
+AppFiles.write(2).type is never null
+AppFiles.write(2).type may be left out
+AppFiles.write(2).type: string
+AppFiles.write(2): an object
+AppFiles.write: a function
+AppFiles: an object
+AppSocket.addEventListener is always there
+AppSocket.addEventListener is never null
+AppSocket.addEventListener(): void
+AppSocket.addEventListener(0): Name
+AppSocket.addEventListener(0): any keyof AppSocketEvents
+AppSocket.addEventListener(1)(): void
+AppSocket.addEventListener(1)(0) is always there
+AppSocket.addEventListener(1)(0) is never null
+AppSocket.addEventListener(1)(0): AppSocketEvents[Name]
+AppSocket.addEventListener(1): a function
+AppSocket.addEventListener(2) may be left out
+AppSocket.addEventListener(2).once may be left out
+AppSocket.addEventListener(2).once: boolean
+AppSocket.addEventListener(2).signal may be left out
+AppSocket.addEventListener(2).signal: AbortSignal
+AppSocket.addEventListener(2): an object
+AppSocket.addEventListener: a function
+AppSocket.bufferedAmount is always there
+AppSocket.bufferedAmount is never null
+AppSocket.bufferedAmount: number
+AppSocket.close is always there
+AppSocket.close is never null
+AppSocket.close(): void
+AppSocket.close(0) may be left out
+AppSocket.close(0): number
+AppSocket.close(1) may be left out
+AppSocket.close(1): string
+AppSocket.close: a function
+AppSocket.onclose is always there
+AppSocket.onclose(): void
+AppSocket.onclose(0).code: number
+AppSocket.onclose(0).reason: string
+AppSocket.onclose(0): an object
+AppSocket.onclose: a function
+AppSocket.onclose: null
+AppSocket.onerror is always there
+AppSocket.onerror(): void
+AppSocket.onerror(0).message: string
+AppSocket.onerror(0): an object
+AppSocket.onerror: a function
+AppSocket.onerror: null
+AppSocket.onmessage is always there
+AppSocket.onmessage(): void
+AppSocket.onmessage(0).data: ArrayBuffer
+AppSocket.onmessage(0).data: string
+AppSocket.onmessage(0): an object
+AppSocket.onmessage: a function
+AppSocket.onmessage: null
+AppSocket.protocol is always there
+AppSocket.protocol is never null
+AppSocket.protocol: string
+AppSocket.readyState is always there
+AppSocket.readyState is never null
+AppSocket.readyState: number
+AppSocket.removeEventListener is always there
+AppSocket.removeEventListener is never null
+AppSocket.removeEventListener(): void
+AppSocket.removeEventListener(0): Name
+AppSocket.removeEventListener(0): any keyof AppSocketEvents
+AppSocket.removeEventListener(1)(): void
+AppSocket.removeEventListener(1)(0) is always there
+AppSocket.removeEventListener(1)(0) is never null
+AppSocket.removeEventListener(1)(0): AppSocketEvents[Name]
+AppSocket.removeEventListener(1): a function
+AppSocket.removeEventListener: a function
+AppSocket.send is always there
+AppSocket.send is never null
+AppSocket.send(): void
+AppSocket.send(0): ArrayBuffer
+AppSocket.send(0): ArrayBufferView<ArrayBufferLike>
+AppSocket.send(0): string
+AppSocket.send: a function
+AppSocket: an object
+AppSocketEvents.close is always there
+AppSocketEvents.close is never null
+AppSocketEvents.close.code is always there
+AppSocketEvents.close.code is never null
+AppSocketEvents.close.code: number
+AppSocketEvents.close.reason is always there
+AppSocketEvents.close.reason is never null
+AppSocketEvents.close.reason: string
+AppSocketEvents.close: an object
+AppSocketEvents.error is always there
+AppSocketEvents.error is never null
+AppSocketEvents.error.message is always there
+AppSocketEvents.error.message is never null
+AppSocketEvents.error.message: string
+AppSocketEvents.error: an object
+AppSocketEvents.message is always there
+AppSocketEvents.message is never null
+AppSocketEvents.message.data is always there
+AppSocketEvents.message.data is never null
+AppSocketEvents.message.data: ArrayBuffer
+AppSocketEvents.message.data: string
+AppSocketEvents.message: an object
+AppSocketEvents: an object
+ApprovalAnswer: "approved"
+ApprovalAnswer: "ask"
+ApprovalAnswer: "denied"
+Assignment.answers may be left out
+Assignment.answers: NonNullable
+Assignment.assignment: string
+Assignment.visit may be left out
+Assignment.visit: string
+Assignment: an object
+Auth[0].auth is always there
+Auth[0].auth is never null
+Auth[0].auth: "secrets"
+Auth[0].fields is always there
+Auth[0].fields is never null
+Auth[0].fields: F
+Auth[0].fields: any Fields
+Auth[0]: an object
+Auth[1].auth is always there
+Auth[1].auth is never null
+Auth[1].auth: "oauth2"
+Auth[1].fields is always there
+Auth[1].fields is never null
+Auth[1].fields: F
+Auth[1].fields: any Fields
+Auth[1].signIn is always there
+Auth[1].signIn is never null
+Auth[1].signIn: SignIn
+Auth[1]: an object
+Auth[2].auth is always there
+Auth[2].auth is never null
+Auth[2].auth: "held"
+Auth[2].fields is always there
+Auth[2].fields is never null
+Auth[2].fields: F
+Auth[2].fields: any Fields
+Auth[2]: an object
+Author.id is always there
+Author.id: null
+Author.id: string
+Author.name is always there
+Author.name is never null
+Author.name: string
+Author.type is always there
+Author.type is never null
+Author.type: "agent"
+Author.type: "app"
+Author.type: "person"
+Author: an object
+BrowserHandle.deleteProfile is always there
+BrowserHandle.deleteProfile is never null
+BrowserHandle.deleteProfile(): Promise<void>
+BrowserHandle.deleteProfile(0): string
+BrowserHandle.deleteProfile: a function
+BrowserHandle.open is always there
+BrowserHandle.open is never null
+BrowserHandle.open(): Promise<Visit>
+BrowserHandle.open(0) may be left out
+BrowserHandle.open(0).account may be left out
+BrowserHandle.open(0).account: string
+BrowserHandle.open(0).key may be left out
+BrowserHandle.open(0).key: string
+BrowserHandle.open(0).person may be left out
+BrowserHandle.open(0).person: string
+BrowserHandle.open(0).profile may be left out
+BrowserHandle.open(0).profile: string
+BrowserHandle.open(0): an object
+BrowserHandle.open: a function
+BrowserHandle.resume is always there
+BrowserHandle.resume is never null
+BrowserHandle.resume(): Promise<Visit>
+BrowserHandle.resume(0): string
+BrowserHandle.resume: a function
+BrowserHandle: an object
+BrowserNeed.label is always there
+BrowserNeed.label is never null
+BrowserNeed.label: string
+BrowserNeed.need is always there
+BrowserNeed.need is never null
+BrowserNeed.need: "browser"
+BrowserNeed.sites is always there
+BrowserNeed.sites is never null
+BrowserNeed.sites: a list
+BrowserNeed.sites: a list it may change
+BrowserNeed.sites[]: string
+BrowserNeed: an object
+Caller.agent is never null
+Caller.agent may be left out
+Caller.agent.id is always there
+Caller.agent.id is never null
+Caller.agent.id: string
+Caller.agent.name is always there
+Caller.agent.name is never null
+Caller.agent.name: string
+Caller.agent: an object
+Caller.person is never null
+Caller.person may be left out
+Caller.person.id is always there
+Caller.person.id is never null
+Caller.person.id: string
+Caller.person.level is never null
+Caller.person.level may be left out
+Caller.person.level: "edit"
+Caller.person.level: "use"
+Caller.person.name is always there
+Caller.person.name is never null
+Caller.person.name: string
+Caller.person: an object
+Caller.via is always there
+Caller.via is never null
+Caller.via: "agent"
+Caller.via: "event"
+Caller.via: "execution"
+Caller.via: "listener"
+Caller.via: "page"
+Caller.via: "schedule"
+Caller.via: "webhook"
+Caller: an object
+CertificateField.field is always there
+CertificateField.field is never null
+CertificateField.field: "certificate"
+CertificateField.label is never null
+CertificateField.label: string
+CertificateField: an object
+CertificateHandle.read is always there
+CertificateHandle.read is never null
+CertificateHandle.read(): Promise<{ certificate: string; chain: string[]; }>
+CertificateHandle.read: a function
+CertificateHandle.sign is always there
+CertificateHandle.sign is never null
+CertificateHandle.sign(): Promise<Uint8Array<ArrayBufferLike>>
+CertificateHandle.sign(0): Uint8Array<ArrayBufferLike>
+CertificateHandle.sign(1): SignatureScheme
+CertificateHandle.sign: a function
+CertificateHandle: an object
+Changes[0].changed is always there
+Changes[0].changed is never null
+Changes[0].changed: a list
+Changes[0].changed: a list it may change
+Changes[0].changed[]: T
+Changes[0].gone is always there
+Changes[0].gone is never null
+Changes[0].gone: a list
+Changes[0].gone: a list it may change
+Changes[0].gone[]: string
+Changes[0].more is always there
+Changes[0].more is never null
+Changes[0].more: boolean
+Changes[0].since is always there
+Changes[0].since is never null
+Changes[0].since: string
+Changes[0].startOver is always there
+Changes[0].startOver is never null
+Changes[0].startOver: false
+Changes[0]: an object
+Changes[1].startOver is always there
+Changes[1].startOver is never null
+Changes[1].startOver: true
+Changes[1]: an object
+ChannelHandle.changes is always there
+ChannelHandle.changes is never null
+ChannelHandle.changes(): Promise<Changes<ChannelMessage>>
+ChannelHandle.changes(0): string
+ChannelHandle.changes: a function
+ChannelHandle.copy is always there
+ChannelHandle.copy is never null
+ChannelHandle.copy(): Promise<FileRef>
+ChannelHandle.copy(0): string
+ChannelHandle.copy(1): string
+ChannelHandle.copy: a function
+ChannelHandle.delete is always there
+ChannelHandle.delete is never null
+ChannelHandle.delete(): Promise<void>
+ChannelHandle.delete(0): string
+ChannelHandle.delete: a function
+ChannelHandle.edit is always there
+ChannelHandle.edit is never null
+ChannelHandle.edit(): Promise<void>
+ChannelHandle.edit(0): string
+ChannelHandle.edit(1): Post
+ChannelHandle.edit: a function
+ChannelHandle.history is always there
+ChannelHandle.history is never null
+ChannelHandle.history(): Promise<Page & { messages: ChannelMessage[]; }>
+ChannelHandle.history(0) may be left out
+ChannelHandle.history(0): PageAsked
+ChannelHandle.history: a function
+ChannelHandle.post is always there
+ChannelHandle.post is never null
+ChannelHandle.post(): Promise<{ id: string; }>
+ChannelHandle.post(0): Post
+ChannelHandle.post: a function
+ChannelHandle.read is always there
+ChannelHandle.read is never null
+ChannelHandle.read(): Promise<FileStream>
+ChannelHandle.read(0): string
+ChannelHandle.read: a function
+ChannelHandle.reply is always there
+ChannelHandle.reply is never null
+ChannelHandle.reply(): Promise<{ id: string; }>
+ChannelHandle.reply(0): string
+ChannelHandle.reply(1): Post
+ChannelHandle.reply: a function
+ChannelHandle.show is always there
+ChannelHandle.show is never null
+ChannelHandle.show: ShowsFiles
+ChannelHandle.tasks is always there
+ChannelHandle.tasks is never null
+ChannelHandle.tasks.changes is always there
+ChannelHandle.tasks.changes is never null
+ChannelHandle.tasks.changes(): Promise<Changes<ChannelTask>>
+ChannelHandle.tasks.changes(0): string
+ChannelHandle.tasks.changes: a function
+ChannelHandle.tasks.list is always there
+ChannelHandle.tasks.list is never null
+ChannelHandle.tasks.list(): Promise<Page & { tasks: ChannelTask[]; }>
+ChannelHandle.tasks.list(0) may be left out
+ChannelHandle.tasks.list(0): PageAsked
+ChannelHandle.tasks.list: a function
+ChannelHandle.tasks: an object
+ChannelHandle: an object
+ChannelMessage.at is always there
+ChannelMessage.at is never null
+ChannelMessage.at: string
+ChannelMessage.author is always there
+ChannelMessage.author is never null
+ChannelMessage.author: Author
+ChannelMessage.editedAt is always there
+ChannelMessage.editedAt: null
+ChannelMessage.editedAt: string
+ChannelMessage.files is always there
+ChannelMessage.files is never null
+ChannelMessage.files: a list
+ChannelMessage.files: a list it may change
+ChannelMessage.files[]: PlaceFile
+ChannelMessage.id is always there
+ChannelMessage.id is never null
+ChannelMessage.id: string
+ChannelMessage.text is always there
+ChannelMessage.text is never null
+ChannelMessage.text: string
+ChannelMessage.thread is always there
+ChannelMessage.thread: null
+ChannelMessage.thread: string
+ChannelMessage: an object
+ChannelNeed.label is always there
+ChannelNeed.label is never null
+ChannelNeed.label: string
+ChannelNeed.need is always there
+ChannelNeed.need is never null
+ChannelNeed.need: "channel"
+ChannelNeed.post is never null
+ChannelNeed.post: boolean
+ChannelNeed.read is never null
+ChannelNeed.read: "from_now"
+ChannelNeed.read: "history"
+ChannelNeed: an object
+ChannelTask.assignees is always there
+ChannelTask.assignees is never null
+ChannelTask.assignees: a list
+ChannelTask.assignees: a list it may change
+ChannelTask.assignees[]: Author
+ChannelTask.at is always there
+ChannelTask.at is never null
+ChannelTask.at: string
+ChannelTask.criteria is always there
+ChannelTask.criteria is never null
+ChannelTask.criteria: a list
+ChannelTask.criteria: a list it may change
+ChannelTask.criteria[].done is always there
+ChannelTask.criteria[].done is never null
+ChannelTask.criteria[].done: boolean
+ChannelTask.criteria[].text is always there
+ChannelTask.criteria[].text is never null
+ChannelTask.criteria[].text: string
+ChannelTask.criteria[]: an object
+ChannelTask.description is always there
+ChannelTask.description is never null
+ChannelTask.description: string
+ChannelTask.due is always there
+ChannelTask.due: null
+ChannelTask.due: string
+ChannelTask.id is always there
+ChannelTask.id is never null
+ChannelTask.id: string
+ChannelTask.labels is always there
+ChannelTask.labels is never null
+ChannelTask.labels: a list
+ChannelTask.labels: a list it may change
+ChannelTask.labels[]: string
+ChannelTask.number is always there
+ChannelTask.number is never null
+ChannelTask.number: number
+ChannelTask.priority is always there
+ChannelTask.priority is never null
+ChannelTask.priority: "high"
+ChannelTask.priority: "low"
+ChannelTask.priority: "normal"
+ChannelTask.status is always there
+ChannelTask.status is never null
+ChannelTask.status: "canceled"
+ChannelTask.status: "done"
+ChannelTask.status: "in_progress"
+ChannelTask.status: "in_review"
+ChannelTask.status: "todo"
+ChannelTask.title is always there
+ChannelTask.title is never null
+ChannelTask.title: string
+ChannelTask: an object
+Ctx.accounts is always there
+Ctx.accounts is never null
+Ctx.accounts: DeclaredAccounts
+Ctx.caller is always there
+Ctx.caller is never null
+Ctx.caller: Caller
+Ctx.durable is always there
+Ctx.durable is never null
+Ctx.durable: DeclaredDurable
+Ctx.files is always there
+Ctx.files is never null
+Ctx.files: AppFiles
+Ctx.listeners is always there
+Ctx.listeners is never null
+Ctx.listeners: DeclaredListeners
+Ctx.makes is always there
+Ctx.makes is never null
+Ctx.makes: Makes
+Ctx.needs is always there
+Ctx.needs is never null
+Ctx.needs: DeclaredNeeds
+Ctx.notifications is always there
+Ctx.notifications is never null
+Ctx.notifications: Notifications
+Ctx.openSocket is always there
+Ctx.openSocket is never null
+Ctx.openSocket(): Promise<AppSocket>
+Ctx.openSocket(0) is always there
+Ctx.openSocket(0) is never null
+Ctx.openSocket(0): URL
+Ctx.openSocket(0): string
+Ctx.openSocket(1) is never null
+Ctx.openSocket(1) may be left out
+Ctx.openSocket(1).headers is never null
+Ctx.openSocket(1).headers may be left out
+Ctx.openSocket(1).headers: Record
+Ctx.openSocket(1).protocols is never null
+Ctx.openSocket(1).protocols may be left out
+Ctx.openSocket(1).protocols: a list
+Ctx.openSocket(1).protocols: a list it may change
+Ctx.openSocket(1).protocols[]: string
+Ctx.openSocket(1): an object
+Ctx.openSocket: a function
+Ctx.signal is always there
+Ctx.signal is never null
+Ctx.signal: AbortSignal
+Ctx.sql is always there
+Ctx.sql is never null
+Ctx.sql: Sql
+Ctx.tools is always there
+Ctx.tools is never null
+Ctx.tools: DeclaredTools
+Ctx.webhooks is always there
+Ctx.webhooks is never null
+Ctx.webhooks: DeclaredWebhooks
+Ctx.workspace is always there
+Ctx.workspace is never null
+Ctx.workspace: Workspace
+Ctx: an object
+DeclaredAccounts: an object
+DeclaredDurable: an object
+DeclaredListeners: an object
+DeclaredNeeds: an object
+DeclaredTools: an object
+DeclaredWebhooks: an object
+Definition.accounts is never null
+Definition.accounts may be left out
+Definition.accounts: Record
+Definition.description is always there
+Definition.description is never null
+Definition.description: string
+Definition.durable is never null
+Definition.durable may be left out
+Definition.durable: Record
+Definition.hosts is never null
+Definition.hosts may be left out
+Definition.hosts: a list
+Definition.hosts: a list it may change
+Definition.hosts[]: Host
+Definition.language is always there
+Definition.language is never null
+Definition.language: string
+Definition.lentView is never null
+Definition.lentView may be left out
+Definition.lentView.label is always there
+Definition.lentView.label is never null
+Definition.lentView.label: string
+Definition.lentView: an object
+Definition.listeners is never null
+Definition.listeners may be left out
+Definition.listeners: Record
+Definition.makes is never null
+Definition.makes may be left out
+Definition.makes.files is never null
+Definition.makes.files may be left out
+Definition.makes.files.label is always there
+Definition.makes.files.label is never null
+Definition.makes.files.label: string
+Definition.makes.files: an object
+Definition.makes.pages is never null
+Definition.makes.pages may be left out
+Definition.makes.pages.label is always there
+Definition.makes.pages.label is never null
+Definition.makes.pages.label: string
+Definition.makes.pages: an object
+Definition.makes.tasks is never null
+Definition.makes.tasks may be left out
+Definition.makes.tasks.label is always there
+Definition.makes.tasks.label is never null
+Definition.makes.tasks.label: string
+Definition.makes.tasks: an object
+Definition.makes: an object
+Definition.mark is never null
+Definition.mark may be left out
+Definition.mark.color is always there
+Definition.mark.color is never null
+Definition.mark.color: MarkColor
+Definition.mark: an object
+Definition.name is always there
+Definition.name is never null
+Definition.name: string
+Definition.needs is never null
+Definition.needs may be left out
+Definition.needs: Record
+Definition.on is never null
+Definition.on may be left out
+Definition.on: Handlers
+Definition.schedules is never null
+Definition.schedules may be left out
+Definition.schedules: Record
+Definition.tools is never null
+Definition.tools may be left out
+Definition.tools: ToolTree
+Definition.webhooks is never null
+Definition.webhooks may be left out
+Definition.webhooks: Record
+Definition: an object
+DirectoryHandle.list is always there
+DirectoryHandle.list is never null
+DirectoryHandle.list(): Promise<{ id: string; name: string; }[]>
+DirectoryHandle.list: a function
+DirectoryHandle: an object
+DirectoryNeed.emails is never null
+DirectoryNeed.emails: boolean
+DirectoryNeed.label is always there
+DirectoryNeed.label is never null
+DirectoryNeed.label: string
+DirectoryNeed.need is always there
+DirectoryNeed.need is never null
+DirectoryNeed.need: "directory"
+DirectoryNeed: an object
+Durable.atOnce is never null
+Durable.atOnce.per: unknown
+Durable.atOnce.total is never null
+Durable.atOnce.total: number
+Durable.atOnce: an object
+Durable.body: unknown
+Durable.cleanup: unknown
+Durable.durable is always there
+Durable.durable is never null
+Durable.durable: true
+Durable.input is always there
+Durable.input is never null
+Durable.input: ZodType<unknown, unknown, $ZodTypeInternals<unknown, unknown>>
+Durable.moves is never null
+Durable.moves: boolean
+Durable: an object
+DurableHandle.cancel is always there
+DurableHandle.cancel is never null
+DurableHandle.cancel(): Promise<void>
+DurableHandle.cancel(0): string
+DurableHandle.cancel: a function
+DurableHandle.get is always there
+DurableHandle.get is never null
+DurableHandle.get(): Promise<Execution | null>
+DurableHandle.get(0): string
+DurableHandle.get: a function
+DurableHandle.list is always there
+DurableHandle.list is never null
+DurableHandle.list(): Promise<{ executions: ListedExecution[]; cursor: string | null; }>
+DurableHandle.list(0) may be left out
+DurableHandle.list(0).cursor may be left out
+DurableHandle.list(0).cursor: string
+DurableHandle.list(0).limit may be left out
+DurableHandle.list(0).limit: number
+DurableHandle.list(0).state may be left out
+DurableHandle.list(0).state: ExecutionState
+DurableHandle.list(0): an object
+DurableHandle.list: a function
+DurableHandle.retry is always there
+DurableHandle.retry is never null
+DurableHandle.retry(): Promise<void>
+DurableHandle.retry(0): string
+DurableHandle.retry: a function
+DurableHandle.send is always there
+DurableHandle.send is never null
+DurableHandle.send(): Promise<void>
+DurableHandle.send(0)[0].key: string
+DurableHandle.send(0)[0]: an object
+DurableHandle.send(0)[1].id: string
+DurableHandle.send(0)[1]: an object
+DurableHandle.send(1): string
+DurableHandle.send(2) may be left out
+DurableHandle.send(2): unknown
+DurableHandle.send: a function
+DurableHandle.start is always there
+DurableHandle.start is never null
+DurableHandle.start(): Promise<Started>
+DurableHandle.start(0): I
+DurableHandle.start(1) may be left out
+DurableHandle.start(1): StartOptions
+DurableHandle.start: a function
+DurableHandle.startMany is always there
+DurableHandle.startMany is never null
+DurableHandle.startMany(): Promise<Started[]>
+DurableHandle.startMany(0): a list
+DurableHandle.startMany(0)[]: StartOptions & { input: I; }
+DurableHandle.startMany: a function
+DurableHandle: an object
+DurableOptions.atOnce may be left out
+DurableOptions.atOnce.per may be left out
+DurableOptions.atOnce.per(): string
+DurableOptions.atOnce.per(0) is always there
+DurableOptions.atOnce.per(0) is never null
+DurableOptions.atOnce.per(0): output
+DurableOptions.atOnce.per: a function
+DurableOptions.atOnce.total may be left out
+DurableOptions.atOnce.total: number
+DurableOptions.atOnce: an object
+DurableOptions.cleanup may be left out
+DurableOptions.cleanup(): Promise<void>
+DurableOptions.cleanup(): void
+DurableOptions.cleanup(0) is always there
+DurableOptions.cleanup(0) is never null
+DurableOptions.cleanup(0): StepCtx
+DurableOptions.cleanup(1) is always there
+DurableOptions.cleanup(1) is never null
+DurableOptions.cleanup(1): output
+DurableOptions.cleanup: a function
+DurableOptions.input: I
+DurableOptions.input: any ZodType<unknown, unknown, $ZodTypeInternals<unknown, unknown>>
+DurableOptions.moves may be left out
+DurableOptions.moves: boolean
+DurableOptions: an object
+Duration: `${number} day`
+Duration: `${number} days`
+Duration: `${number} hour`
+Duration: `${number} hours`
+Duration: `${number} minute`
+Duration: `${number} minutes`
+Duration: `${number} second`
+Duration: `${number} seconds`
+Duration: number
+Execution.agent is always there
+Execution.agent.need is always there
+Execution.agent.need is never null
+Execution.agent.need: string
+Execution.agent.state is always there
+Execution.agent.state is never null
+Execution.agent.state: "waiting"
+Execution.agent.state: "working"
+Execution.agent: an object
+Execution.agent: null
+Execution.endedAt is always there
+Execution.endedAt: null
+Execution.endedAt: string
+Execution.id is always there
+Execution.id is never null
+Execution.id: string
+Execution.key is always there
+Execution.key: null
+Execution.key: string
+Execution.link is always there
+Execution.link: null
+Execution.link: string
+Execution.result: unknown
+Execution.startedAt is always there
+Execution.startedAt is never null
+Execution.startedAt: string
+Execution.state is always there
+Execution.state is never null
+Execution.state: ExecutionState
+Execution.step is always there
+Execution.step: null
+Execution.step: string
+Execution.title is always there
+Execution.title: null
+Execution.title: string
+Execution: an object
+ExecutionState: "cancelled"
+ExecutionState: "done"
+ExecutionState: "halted"
+ExecutionState: "running"
+ExecutionState: "sleeping"
+ExecutionState: "waiting"
+FieldValues: an object
+Fields: an object
+FileBody: ArrayBuffer
+FileBody: Blob
+FileBody: ReadableStream<Uint8Array<ArrayBufferLike>>
+FileBody: Response
+FileBody: Uint8Array<ArrayBufferLike>
+FileBody: string
+FileBody[6].file is always there
+FileBody[6].file is never null
+FileBody[6].file: string
+FileBody[6]: an object
+FileRef.height is never null
+FileRef.height may be left out
+FileRef.height: number
+FileRef.name is always there
+FileRef.name is never null
+FileRef.name: string
+FileRef.path is always there
+FileRef.path is never null
+FileRef.path: string
+FileRef.sha256 is always there
+FileRef.sha256 is never null
+FileRef.sha256: string
+FileRef.size is always there
+FileRef.size is never null
+FileRef.size: number
+FileRef.type is always there
+FileRef.type is never null
+FileRef.type: string
+FileRef.width is never null
+FileRef.width may be left out
+FileRef.width: number
+FileRef: an object
+FileStream.__@asyncIterator@475 is always there
+FileStream.__@asyncIterator@475 is never null
+FileStream.__@asyncIterator@475(): ReadableStreamAsyncIterator<Uint8Array<ArrayBufferLike>>
+FileStream.__@asyncIterator@475(0) may be left out
+FileStream.__@asyncIterator@475(0): ReadableStreamIteratorOptions
+FileStream.__@asyncIterator@475: a function
+FileStream.bytes is always there
+FileStream.bytes is never null
+FileStream.bytes(): Promise<Uint8Array<ArrayBuffer>>
+FileStream.bytes: a function
+FileStream.cancel is always there
+FileStream.cancel is never null
+FileStream.cancel(): Promise<void>
+FileStream.cancel(0): any
+FileStream.cancel: a function
+FileStream.getReader is always there
+FileStream.getReader is never null
+FileStream.getReader(): ReadableStreamBYOBReader
+FileStream.getReader(): ReadableStreamDefaultReader<Uint8Array<ArrayBufferLike>>
+FileStream.getReader(): ReadableStreamReader
+FileStream.getReader(0) may be left out
+FileStream.getReader(0).mode: "byob"
+FileStream.getReader(0): ReadableStreamGetReaderOptions
+FileStream.getReader(0): an object
+FileStream.getReader: a function
+FileStream.locked is always there
+FileStream.locked is never null
+FileStream.locked: boolean
+FileStream.pipeThrough is always there
+FileStream.pipeThrough is never null
+FileStream.pipeThrough(): ReadableStream<T>
+FileStream.pipeThrough(0): ReadableWritablePair<T, Uint8Array<ArrayBufferLike>>
+FileStream.pipeThrough(1) may be left out
+FileStream.pipeThrough(1): StreamPipeOptions
+FileStream.pipeThrough: a function
+FileStream.pipeTo is always there
+FileStream.pipeTo is never null
+FileStream.pipeTo(): Promise<void>
+FileStream.pipeTo(0): WritableStream<Uint8Array<ArrayBufferLike>>
+FileStream.pipeTo(1) may be left out
+FileStream.pipeTo(1): StreamPipeOptions
+FileStream.pipeTo: a function
+FileStream.tee is always there
+FileStream.tee is never null
+FileStream.tee(): [ReadableStream<Uint8Array<ArrayBufferLike>>, ReadableStream<Uint8Array<ArrayBufferLike>>]
+FileStream.tee: a function
+FileStream.text is always there
+FileStream.text is never null
+FileStream.text(): Promise<string>
+FileStream.text: a function
+FileStream.values is always there
+FileStream.values is never null
+FileStream.values(): ReadableStreamAsyncIterator<Uint8Array<ArrayBufferLike>>
+FileStream.values(0) may be left out
+FileStream.values(0): ReadableStreamIteratorOptions
+FileStream.values: a function
+FileStream: an object
+Firing.missed is always there
+Firing.missed is never null
+Firing.missed: number
+Firing.slot is always there
+Firing.slot is never null
+Firing.slot: string
+Firing: an object
+FolderFile.at is always there
+FolderFile.at is never null
+FolderFile.at: string
+FolderFile.folder is always there
+FolderFile.folder is never null
+FolderFile.folder: string
+FolderFile.id is always there
+FolderFile.id is never null
+FolderFile.id: string
+FolderFile.name is always there
+FolderFile.name is never null
+FolderFile.name: string
+FolderFile.shared is always there
+FolderFile.shared is never null
+FolderFile.shared: boolean
+FolderFile.size is always there
+FolderFile.size: null
+FolderFile.size: number
+FolderFile.type is always there
+FolderFile.type is never null
+FolderFile.type: string
+FolderFile.version is always there
+FolderFile.version is never null
+FolderFile.version: number
+FolderFile: an object
+FolderHandle.changes is always there
+FolderHandle.changes is never null
+FolderHandle.changes(): Promise<Changes<FolderFile>>
+FolderHandle.changes(0): string
+FolderHandle.changes: a function
+FolderHandle.copy is always there
+FolderHandle.copy is never null
+FolderHandle.copy(): Promise<FileRef>
+FolderHandle.copy(0): string
+FolderHandle.copy(1): string
+FolderHandle.copy: a function
+FolderHandle.list is always there
+FolderHandle.list is never null
+FolderHandle.list(): Promise<Page & { files: FolderFile[]; }>
+FolderHandle.list(0) may be left out
+FolderHandle.list(0): PageAsked
+FolderHandle.list: a function
+FolderHandle.read is always there
+FolderHandle.read is never null
+FolderHandle.read(): Promise<FileStream>
+FolderHandle.read(0): string
+FolderHandle.read: a function
+FolderHandle.show is always there
+FolderHandle.show is never null
+FolderHandle.show: ShowsFiles
+FolderHandle: an object
+FolderNeed.label is always there
+FolderNeed.label is never null
+FolderNeed.label: string
+FolderNeed.need is always there
+FolderNeed.need is never null
+FolderNeed.need: "folder"
+FolderNeed: an object
+Found.at is always there
+Found.at is never null
+Found.at: string
+Found.id is always there
+Found.id is never null
+Found.id: string
+Found.kind is always there
+Found.kind is never null
+Found.kind: "file"
+Found.kind: "message"
+Found.kind: "page"
+Found.kind: "task"
+Found.need is always there
+Found.need is never null
+Found.need: string
+Found.text is always there
+Found.text is never null
+Found.text: string
+Found.title is always there
+Found.title is never null
+Found.title: string
+Found: an object
+FoundInView.at is always there
+FoundInView.at is never null
+FoundInView.at: string
+FoundInView.channel is never null
+FoundInView.channel.id is always there
+FoundInView.channel.id is never null
+FoundInView.channel.id: string
+FoundInView.channel.name is always there
+FoundInView.channel.name is never null
+FoundInView.channel.name: string
+FoundInView.channel: an object
+FoundInView.id is always there
+FoundInView.id is never null
+FoundInView.id: string
+FoundInView.kind is always there
+FoundInView.kind is never null
+FoundInView.kind: "file"
+FoundInView.kind: "message"
+FoundInView.kind: "page"
+FoundInView.kind: "task"
+FoundInView.text is always there
+FoundInView.text is never null
+FoundInView.text: string
+FoundInView.title is always there
+FoundInView.title is never null
+FoundInView.title: string
+FoundInView: an object
+HandOff.handOff: string
+HandOff.visit: string
+HandOff: an object
+HandOffOutcome.status is always there
+HandOffOutcome.status is never null
+HandOffOutcome.status: "done"
+HandOffOutcome.status: "given_up"
+HandOffOutcome.status: "out_of_time"
+HandOffOutcome.status: "stopped"
+HandOffOutcome: an object
+Handlers.message is never null
+Handlers.message may be left out
+Handlers.message(): Promise<void>
+Handlers.message(): void
+Handlers.message(0) is always there
+Handlers.message(0) is never null
+Handlers.message(0): Ctx
+Handlers.message(1) is always there
+Handlers.message(1) is never null
+Handlers.message(1): Message
+Handlers.message: a function
+Handlers.takenBack is never null
+Handlers.takenBack may be left out
+Handlers.takenBack(): Promise<void>
+Handlers.takenBack(): void
+Handlers.takenBack(0) is always there
+Handlers.takenBack(0) is never null
+Handlers.takenBack(0): Ctx
+Handlers.takenBack(1) is always there
+Handlers.takenBack(1) is never null
+Handlers.takenBack(1)[0].need is always there
+Handlers.takenBack(1)[0].need is never null
+Handlers.takenBack(1)[0].need: string
+Handlers.takenBack(1)[0]: an object
+Handlers.takenBack(1)[1].person is always there
+Handlers.takenBack(1)[1].person is never null
+Handlers.takenBack(1)[1].person: string
+Handlers.takenBack(1)[1]: an object
+Handlers.takenBack: a function
+Handlers: an object
+Host: string
+Host[1].host is always there
+Host[1].host is never null
+Host[1].host: string
+Host[1].postReads is never null
+Host[1].postReads may be left out
+Host[1].postReads: boolean
+Host[1]: an object
+Host[2].publicWeb is always there
+Host[2].publicWeb is never null
+Host[2].publicWeb: true
+Host[2]: an object
+Label.label is always there
+Label.label is never null
+Label.label: string
+Label: an object
+LentView.channels is always there
+LentView.channels is never null
+LentView.channels.history is always there
+LentView.channels.history is never null
+LentView.channels.history(): Promise<{ messages: ChannelMessage[]; next: string | null; }>
+LentView.channels.history(0) is always there
+LentView.channels.history(0) is never null
+LentView.channels.history(0): string
+LentView.channels.history(1) is never null
+LentView.channels.history(1) may be left out
+LentView.channels.history(1): PageAsked
+LentView.channels.history: a function
+LentView.channels.list is always there
+LentView.channels.list is never null
+LentView.channels.list(): Promise<{ channels: { id: string; name: string; private: boolean; }[]; next: string | null; }>
+LentView.channels.list(0) is never null
+LentView.channels.list(0) may be left out
+LentView.channels.list(0): PageAsked
+LentView.channels.list: a function
+LentView.channels: an object
+LentView.files is always there
+LentView.files is never null
+LentView.files.copy is always there
+LentView.files.copy is never null
+LentView.files.copy(): Promise<FileRef>
+LentView.files.copy(0) is always there
+LentView.files.copy(0) is never null
+LentView.files.copy(0): string
+LentView.files.copy(1) is always there
+LentView.files.copy(1) is never null
+LentView.files.copy(1): string
+LentView.files.copy: a function
+LentView.files.list is always there
+LentView.files.list is never null
+LentView.files.list(): Promise<{ files: FolderFile[]; next: string | null; }>
+LentView.files.list(0) is never null
+LentView.files.list(0) may be left out
+LentView.files.list(0): PageAsked
+LentView.files.list: a function
+LentView.files.read is always there
+LentView.files.read is never null
+LentView.files.read(): Promise<FileStream>
+LentView.files.read(0) is always there
+LentView.files.read(0) is never null
+LentView.files.read(0): string
+LentView.files.read: a function
+LentView.files.show is always there
+LentView.files.show is never null
+LentView.files.show: ShowsFiles
+LentView.files: an object
+LentView.pages is always there
+LentView.pages is never null
+LentView.pages.list is always there
+LentView.pages.list is never null
+LentView.pages.list(): Promise<{ pages: WikiEntry[]; next: string | null; }>
+LentView.pages.list(0) is never null
+LentView.pages.list(0) may be left out
+LentView.pages.list(0): PageAsked
+LentView.pages.list: a function
+LentView.pages.read is always there
+LentView.pages.read is never null
+LentView.pages.read(): Promise<(WikiEntry & { text: string; }) | null>
+LentView.pages.read(0) is always there
+LentView.pages.read(0) is never null
+LentView.pages.read(0): string
+LentView.pages.read: a function
+LentView.pages: an object
+LentView.search is always there
+LentView.search is never null
+LentView.search(): Promise<FoundInView[]>
+LentView.search(0) is always there
+LentView.search(0) is never null
+LentView.search(0): string
+LentView.search(1) is never null
+LentView.search(1) may be left out
+LentView.search(1).limit is never null
+LentView.search(1).limit may be left out
+LentView.search(1).limit: number
+LentView.search(1): an object
+LentView.search: a function
+LentView.tasks is always there
+LentView.tasks is never null
+LentView.tasks.list is always there
+LentView.tasks.list is never null
+LentView.tasks.list(): Promise<{ tasks: ChannelTask[]; next: string | null; }>
+LentView.tasks.list(0) is never null
+LentView.tasks.list(0) may be left out
+LentView.tasks.list(0): PageAsked
+LentView.tasks.list: a function
+LentView.tasks: an object
+LentView: an object
+ListedExecution.agent is always there
+ListedExecution.agent.need is always there
+ListedExecution.agent.need is never null
+ListedExecution.agent.need: string
+ListedExecution.agent.state is always there
+ListedExecution.agent.state is never null
+ListedExecution.agent.state: "waiting"
+ListedExecution.agent.state: "working"
+ListedExecution.agent: an object
+ListedExecution.agent: null
+ListedExecution.endedAt is always there
+ListedExecution.endedAt: null
+ListedExecution.endedAt: string
+ListedExecution.id is always there
+ListedExecution.id is never null
+ListedExecution.id: string
+ListedExecution.key is always there
+ListedExecution.key: null
+ListedExecution.key: string
+ListedExecution.link is always there
+ListedExecution.link: null
+ListedExecution.link: string
+ListedExecution.startedAt is always there
+ListedExecution.startedAt is never null
+ListedExecution.startedAt: string
+ListedExecution.state is always there
+ListedExecution.state is never null
+ListedExecution.state: ExecutionState
+ListedExecution.step is always there
+ListedExecution.step: null
+ListedExecution.step: string
+ListedExecution.title is always there
+ListedExecution.title: null
+ListedExecution.title: string
+ListedExecution: an object
+Listener.keyed is always there
+Listener.keyed is never null
+Listener.keyed: K
+Listener.keyed: any boolean
+Listener.listener is always there
+Listener.listener is never null
+Listener.listener: true
+Listener.run is always there
+Listener.run is never null
+Listener.run(): Promise<void>
+Listener.run(0): Ctx
+Listener.run(1): ListenerRun
+Listener.run: a function
+Listener: an object
+ListenerHandle: ListenerHandle<K>
+ListenerReason: "ended"
+ListenerReason: "killed"
+ListenerReason: "new_process"
+ListenerReason: "new_version"
+ListenerReason: "resumed"
+ListenerReason: "started"
+ListenerRun.attempt is always there
+ListenerRun.attempt is never null
+ListenerRun.attempt: number
+ListenerRun.key is always there
+ListenerRun.key is never null
+ListenerRun.key: string
+ListenerRun.onMessage is always there
+ListenerRun.onMessage is never null
+ListenerRun.onMessage(): void
+ListenerRun.onMessage(0) is always there
+ListenerRun.onMessage(0) is never null
+ListenerRun.onMessage(0)(): unknown
+ListenerRun.onMessage(0)(0) may be left out
+ListenerRun.onMessage(0)(0): unknown
+ListenerRun.onMessage(0): a function
+ListenerRun.onMessage: a function
+ListenerRun.reason is always there
+ListenerRun.reason is never null
+ListenerRun.reason: ListenerReason
+ListenerRun.signal is always there
+ListenerRun.signal is never null
+ListenerRun.signal: AbortSignal
+ListenerRun.status is always there
+ListenerRun.status is never null
+ListenerRun.status(): void
+ListenerRun.status(0) is always there
+ListenerRun.status(0) is never null
+ListenerRun.status(0): string
+ListenerRun.status: a function
+ListenerRun.stop is always there
+ListenerRun.stop is never null
+ListenerRun.stop(): void
+ListenerRun.stop(0) is always there
+ListenerRun.stop(0) is never null
+ListenerRun.stop(0): string
+ListenerRun.stop: a function
+ListenerRun: an object
+ListenerStop: "app"
+ListenerStop: "new_process"
+ListenerStop: "new_version"
+ListenerStop: "paused"
+ListenerStop: "person"
+ListenerStop: "workspace_hold"
+Makes.files is always there
+Makes.files is never null
+Makes.files.create is always there
+Makes.files.create is never null
+Makes.files.create(): Promise<{ id: string; }>
+Makes.files.create(0) is always there
+Makes.files.create(0) is never null
+Makes.files.create(0): { file: string; name?: string | undefined; } & SharedWith
+Makes.files.create: a function
+Makes.files.delete is always there
+Makes.files.delete is never null
+Makes.files.delete(): Promise<void>
+Makes.files.delete(0) is always there
+Makes.files.delete(0) is never null
+Makes.files.delete(0): string
+Makes.files.delete: a function
+Makes.files.update is always there
+Makes.files.update is never null
+Makes.files.update(): Promise<void>
+Makes.files.update(0) is always there
+Makes.files.update(0) is never null
+Makes.files.update(0): string
+Makes.files.update(1) is always there
+Makes.files.update(1) is never null
+Makes.files.update(1).file is always there
+Makes.files.update(1).file is never null
+Makes.files.update(1).file: string
+Makes.files.update(1).name is never null
+Makes.files.update(1).name may be left out
+Makes.files.update(1).name: string
+Makes.files.update(1): an object
+Makes.files.update: a function
+Makes.files: an object
+Makes.pages is always there
+Makes.pages is never null
+Makes.pages.create is always there
+Makes.pages.create is never null
+Makes.pages.create(): Promise<{ id: string; }>
+Makes.pages.create(0) is always there
+Makes.pages.create(0) is never null
+Makes.pages.create(0): { title: string; text: string; folder?: string | undefined; tags?: string[] | undefined; } & SharedWith
+Makes.pages.create: a function
+Makes.pages.delete is always there
+Makes.pages.delete is never null
+Makes.pages.delete(): Promise<void>
+Makes.pages.delete(0) is always there
+Makes.pages.delete(0) is never null
+Makes.pages.delete(0): string
+Makes.pages.delete: a function
+Makes.pages.update is always there
+Makes.pages.update is never null
+Makes.pages.update(): Promise<void>
+Makes.pages.update(0) is always there
+Makes.pages.update(0) is never null
+Makes.pages.update(0): string
+Makes.pages.update(1) is always there
+Makes.pages.update(1) is never null
+Makes.pages.update(1).tags is never null
+Makes.pages.update(1).tags may be left out
+Makes.pages.update(1).tags: a list
+Makes.pages.update(1).tags: a list it may change
+Makes.pages.update(1).tags[]: string
+Makes.pages.update(1).text is never null
+Makes.pages.update(1).text may be left out
+Makes.pages.update(1).text: string
+Makes.pages.update(1).title is never null
+Makes.pages.update(1).title may be left out
+Makes.pages.update(1).title: string
+Makes.pages.update(1): an object
+Makes.pages.update: a function
+Makes.pages: an object
+Makes.tasks is always there
+Makes.tasks is never null
+Makes.tasks.create is always there
+Makes.tasks.create is never null
+Makes.tasks.create(): Promise<{ id: string; number: number; }>
+Makes.tasks.create(0) is always there
+Makes.tasks.create(0) is never null
+Makes.tasks.create(0): TaskGiven & { for: string; } & SharedWith
+Makes.tasks.create(0): TaskGiven & { in: never; }
+Makes.tasks.create: a function
+Makes.tasks.delete is always there
+Makes.tasks.delete is never null
+Makes.tasks.delete(): Promise<void>
+Makes.tasks.delete(0) is always there
+Makes.tasks.delete(0) is never null
+Makes.tasks.delete(0): string
+Makes.tasks.delete: a function
+Makes.tasks.update is always there
+Makes.tasks.update is never null
+Makes.tasks.update(): Promise<void>
+Makes.tasks.update(0) is always there
+Makes.tasks.update(0) is never null
+Makes.tasks.update(0): string
+Makes.tasks.update(1) is always there
+Makes.tasks.update(1) is never null
+Makes.tasks.update(1): Partial<Omit<TaskGiven, "due" | "for">> & { for?: string | null | undefined; due?: string | null | undefined; status?: "canceled" | "done" | "in_progress" | "in_review" | "todo" | undefined; }
+Makes.tasks.update: a function
+Makes.tasks: an object
+Makes: an object
+ManyAccounts.connected is always there
+ManyAccounts.connected is never null
+ManyAccounts.connected(): Promise<void>
+ManyAccounts.connected(0): string
+ManyAccounts.connected(1).as: string
+ManyAccounts.connected(1): an object
+ManyAccounts.connected: a function
+ManyAccounts.get is always there
+ManyAccounts.get is never null
+ManyAccounts.get(): Promise<V>
+ManyAccounts.get(0): string
+ManyAccounts.get: a function
+ManyAccounts.list is always there
+ManyAccounts.list is never null
+ManyAccounts.list(): Promise<{ key: string; state: "connected" | "needs_reconnect"; }[]>
+ManyAccounts.list: a function
+ManyAccounts.needsReconnect is always there
+ManyAccounts.needsReconnect is never null
+ManyAccounts.needsReconnect(): Promise<void>
+ManyAccounts.needsReconnect(0): string
+ManyAccounts.needsReconnect(1): string
+ManyAccounts.needsReconnect: a function
+ManyAccounts.remove is always there
+ManyAccounts.remove is never null
+ManyAccounts.remove(): Promise<void>
+ManyAccounts.remove(0): string
+ManyAccounts.remove: a function
+ManyAccounts: an object
+MarkColor: "amber"
+MarkColor: "blue"
+MarkColor: "green"
+MarkColor: "red"
+MarkColor: "teal"
+MarkColor: "violet"
+Message.at is always there
+Message.at is never null
+Message.at: string
+Message.author is always there
+Message.author: Author
+Message.author: null
+Message.change is never null
+Message.change may be left out
+Message.change: "deleted"
+Message.change: "edited"
+Message.files is always there
+Message.files is never null
+Message.files: a list
+Message.files: a list it may change
+Message.files[]: PlaceFile
+Message.gap is never null
+Message.gap may be left out
+Message.gap: boolean
+Message.id is always there
+Message.id is never null
+Message.id: string
+Message.replyTo is always there
+Message.replyTo: null
+Message.replyTo: string
+Message.text is always there
+Message.text is never null
+Message.text: string
+Message.thread is always there
+Message.thread: null
+Message.thread: string
+Message.ways is always there
+Message.ways is never null
+Message.ways: a list
+Message.ways: a list it may change
+Message.ways[][0].need is always there
+Message.ways[][0].need is never null
+Message.ways[][0].need: string
+Message.ways[][0].person is never null
+Message.ways[][0].person may be left out
+Message.ways[][0].person: undefined
+Message.ways[][0]: an object
+Message.ways[][1].need is never null
+Message.ways[][1].need may be left out
+Message.ways[][1].need: undefined
+Message.ways[][1].person is always there
+Message.ways[][1].person is never null
+Message.ways[][1].person: string
+Message.ways[][1]: an object
+Message: an object
+Method: "DELETE"
+Method: "GET"
+Method: "PATCH"
+Method: "POST"
+Method: "PUT"
+Need: AgentNeed
+Need: BrowserNeed
+Need: ChannelNeed
+Need: DirectoryNeed
+Need: FolderNeed
+Need: PersonNeed
+Need: WikiNeed
+NotServedYet.notServedYet is always there
+NotServedYet.notServedYet is never null
+NotServedYet.notServedYet: unique symbol
+NotServedYet: an object
+Notifications.raise is always there
+Notifications.raise is never null
+Notifications.raise(): Promise<void>
+Notifications.raise(0) is always there
+Notifications.raise(0) is never null
+Notifications.raise(0).key is always there
+Notifications.raise(0).key is never null
+Notifications.raise(0).key: string
+Notifications.raise(0).line is never null
+Notifications.raise(0).line may be left out
+Notifications.raise(0).line: string
+Notifications.raise(0).link is never null
+Notifications.raise(0).link may be left out
+Notifications.raise(0).link: string
+Notifications.raise(0).title is always there
+Notifications.raise(0).title is never null
+Notifications.raise(0).title: string
+Notifications.raise(0).to is always there
+Notifications.raise(0).to is never null
+Notifications.raise(0).to: "audience"
+Notifications.raise(0).to[1].person is always there
+Notifications.raise(0).to[1].person is never null
+Notifications.raise(0).to[1].person: string
+Notifications.raise(0).to[1]: an object
+Notifications.raise(0).to[2].level is always there
+Notifications.raise(0).to[2].level is never null
+Notifications.raise(0).to[2].level: "edit"
+Notifications.raise(0).to[2].level: "use"
+Notifications.raise(0).to[2]: an object
+Notifications.raise(0).waits is never null
+Notifications.raise(0).waits may be left out
+Notifications.raise(0).waits: boolean
+Notifications.raise(0): an object
+Notifications.raise: a function
+Notifications.resolve is always there
+Notifications.resolve is never null
+Notifications.resolve(): Promise<void>
+Notifications.resolve(0) is always there
+Notifications.resolve(0) is never null
+Notifications.resolve(0): string
+Notifications.resolve: a function
+Notifications: an object
+OneAccount.connected is always there
+OneAccount.connected is never null
+OneAccount.connected(): Promise<void>
+OneAccount.connected(0).as: string
+OneAccount.connected(0): an object
+OneAccount.connected: a function
+OneAccount.get is always there
+OneAccount.get is never null
+OneAccount.get(): Promise<V>
+OneAccount.get: a function
+OneAccount.needsReconnect is always there
+OneAccount.needsReconnect is never null
+OneAccount.needsReconnect(): Promise<void>
+OneAccount.needsReconnect(0): string
+OneAccount.needsReconnect: a function
+OneAccount: an object
+Outcome[answered].answer is always there
+Outcome[answered].answer is never null
+Outcome[answered].answer: A
+Outcome[answered].files is always there
+Outcome[answered].files is never null
+Outcome[answered].files: a list
+Outcome[answered].files: a list it may change
+Outcome[answered].files[]: FileRef
+Outcome[answered].status is always there
+Outcome[answered].status is never null
+Outcome[answered].status: "answered"
+Outcome[answered]: an object
+Outcome[failed].reason is always there
+Outcome[failed].reason is never null
+Outcome[failed].reason: string
+Outcome[failed].status is always there
+Outcome[failed].status is never null
+Outcome[failed].status: "failed"
+Outcome[failed]: an object
+Outcome[out_of_budget].status is always there
+Outcome[out_of_budget].status is never null
+Outcome[out_of_budget].status: "out_of_budget"
+Outcome[out_of_budget].status: "stopped"
+Outcome[out_of_budget].status: "unavailable"
+Outcome[out_of_budget]: an object
+Page.next is always there
+Page.next: null
+Page.next: string
+Page.since is always there
+Page.since is never null
+Page.since: string
+Page: an object
+PageAsked.after may be left out
+PageAsked.after: null
+PageAsked.after: string
+PageAsked.limit is never null
+PageAsked.limit may be left out
+PageAsked.limit: number
+PageAsked: an object
+PersonAccount.connected is always there
+PersonAccount.connected is never null
+PersonAccount.connected(): Promise<void>
+PersonAccount.connected(0).as: string
+PersonAccount.connected(0): an object
+PersonAccount.connected(1) may be left out
+PersonAccount.connected(1).person: string
+PersonAccount.connected(1): an object
+PersonAccount.connected: a function
+PersonAccount.get is always there
+PersonAccount.get is never null
+PersonAccount.get(): Promise<V>
+PersonAccount.get(0) may be left out
+PersonAccount.get(0).person: string
+PersonAccount.get(0): an object
+PersonAccount.get: a function
+PersonAccount.needsReconnect is always there
+PersonAccount.needsReconnect is never null
+PersonAccount.needsReconnect(): Promise<void>
+PersonAccount.needsReconnect(0): string
+PersonAccount.needsReconnect(1) may be left out
+PersonAccount.needsReconnect(1).person: string
+PersonAccount.needsReconnect(1): an object
+PersonAccount.needsReconnect: a function
+PersonAccount: an object
+PersonHandle.id is always there
+PersonHandle.id is never null
+PersonHandle.id: NotServedYet
+PersonHandle: an object
+PersonInAudience.handle is always there
+PersonInAudience.handle: null
+PersonInAudience.handle: string
+PersonInAudience.id is always there
+PersonInAudience.id is never null
+PersonInAudience.id: string
+PersonInAudience.name is always there
+PersonInAudience.name is never null
+PersonInAudience.name: string
+PersonInAudience.picture is always there
+PersonInAudience.picture: null
+PersonInAudience.picture: string
+PersonInAudience: an object
+PersonNeed.label is always there
+PersonNeed.label is never null
+PersonNeed.label: string
+PersonNeed.need is always there
+PersonNeed.need is never null
+PersonNeed.need: "person"
+PersonNeed: an object
+PlaceFile.at is always there
+PlaceFile.at is never null
+PlaceFile.at: string
+PlaceFile.id is always there
+PlaceFile.id is never null
+PlaceFile.id: string
+PlaceFile.name is always there
+PlaceFile.name is never null
+PlaceFile.name: string
+PlaceFile.size is always there
+PlaceFile.size: null
+PlaceFile.size: number
+PlaceFile.type is always there
+PlaceFile.type is never null
+PlaceFile.type: string
+PlaceFile.version is always there
+PlaceFile.version is never null
+PlaceFile.version: number
+PlaceFile: an object
+PlainField.field is always there
+PlainField.field is never null
+PlainField.field: "plain"
+PlainField.label is never null
+PlainField.label: string
+PlainField: an object
+PlatformError.cause: unknown
+PlatformError.code is always there
+PlatformError.code is never null
+PlatformError.code: string
+PlatformError.handedTo is never null
+PlatformError.handedTo.answers is never null
+PlatformError.handedTo.answers: string
+PlatformError.handedTo.assignment is always there
+PlatformError.handedTo.assignment is never null
+PlatformError.handedTo.assignment: string
+PlatformError.handedTo.visit is always there
+PlatformError.handedTo.visit is never null
+PlatformError.handedTo.visit: string
+PlatformError.handedTo: an object
+PlatformError.message is always there
+PlatformError.message is never null
+PlatformError.message: string
+PlatformError.name is always there
+PlatformError.name is never null
+PlatformError.name: string
+PlatformError.reason is never null
+PlatformError.reason: string
+PlatformError.retryable is always there
+PlatformError.retryable is never null
+PlatformError.retryable: boolean
+PlatformError.seconds is never null
+PlatformError.seconds: number
+PlatformError.stack is never null
+PlatformError.stack: string
+PlatformError.what is never null
+PlatformError.what: string
+PlatformError: an object
+Post.files is never null
+Post.files may be left out
+Post.files: a list
+Post.files: a list it may change
+Post.files[]: string
+Post.link is never null
+Post.link may be left out
+Post.link: string
+Post.text is always there
+Post.text is never null
+Post.text: string
+Post: an object
+Schedule: { cron: string; timezone?: string | undefined; } & { schedule: true; handler(ctx: Ctx, firing: Firing): void | Promise<void>; }
+Schedule: { every: Duration; } & { schedule: true; handler(ctx: Ctx, firing: Firing): void | Promise<void>; }
+SecretField.field is always there
+SecretField.field is never null
+SecretField.field: "secret"
+SecretField.label is never null
+SecretField.label: string
+SecretField.readable is always there
+SecretField.readable is never null
+SecretField.readable: R
+SecretField.readable: any boolean
+SecretField: an object
+SentFile.end is never null
+SentFile.end may be left out
+SentFile.end: number
+SentFile.file is always there
+SentFile.file is never null
+SentFile.file: string
+SentFile.name is never null
+SentFile.name may be left out
+SentFile.name: string
+SentFile.start is never null
+SentFile.start may be left out
+SentFile.start: number
+SentFile.type is never null
+SentFile.type may be left out
+SentFile.type: string
+SentFile: an object
+ShownFile.height is never null
+ShownFile.height: number
+ShownFile.name is always there
+ShownFile.name is never null
+ShownFile.name: string
+ShownFile.ref is always there
+ShownFile.ref: null
+ShownFile.ref: string
+ShownFile.size is always there
+ShownFile.size: null
+ShownFile.size: number
+ShownFile.type is always there
+ShownFile.type is never null
+ShownFile.type: string
+ShownFile.width is never null
+ShownFile.width: number
+ShownFile: an object
+ShowsFiles(): Promise<(ShownFile | null)[]>
+ShowsFiles(): Promise<ShownFile | null>
+ShowsFiles(0) is always there
+ShowsFiles(0) is never null
+ShowsFiles(0): a list
+ShowsFiles(0): a list that may be read-only
+ShowsFiles(0): string
+ShowsFiles(0)[]: string
+ShowsFiles: a function
+SignIn.authorizationUrl is always there
+SignIn.authorizationUrl is never null
+SignIn.authorizationUrl: string
+SignIn.discoveryUrl is never null
+SignIn.discoveryUrl may be left out
+SignIn.discoveryUrl: string
+SignIn.scopes is always there
+SignIn.scopes is never null
+SignIn.scopes: a list
+SignIn.scopes: a list it may change
+SignIn.scopes[]: string
+SignIn.tokenUrl is always there
+SignIn.tokenUrl is never null
+SignIn.tokenUrl: string
+SignIn: an object
+SignatureScheme: "ecdsa-sha256"
+SignatureScheme: "ecdsa-sha384"
+SignatureScheme: "ecdsa-sha512"
+SignatureScheme: "rsa-pkcs1-sha1"
+SignatureScheme: "rsa-pkcs1-sha256"
+SignatureScheme: "rsa-pkcs1-sha384"
+SignatureScheme: "rsa-pkcs1-sha512"
+SignatureScheme: "rsa-pss-sha256"
+SignatureScheme: "rsa-pss-sha384"
+SignatureScheme: "rsa-pss-sha512"
+SignatureSecret: string
+SignatureSecret[1].generated is always there
+SignatureSecret[1].generated is never null
+SignatureSecret[1].generated: true
+SignatureSecret[1]: an object
+Signature[0].header is always there
+Signature[0].header is never null
+Signature[0].header: string
+Signature[0].prefix is never null
+Signature[0].prefix may be left out
+Signature[0].prefix: string
+Signature[0].secret is always there
+Signature[0].secret is never null
+Signature[0].secret: SignatureSecret
+Signature[0].signature is always there
+Signature[0].signature is never null
+Signature[0].signature: "hmac"
+Signature[0]: an object
+Signature[1].secret is always there
+Signature[1].secret is never null
+Signature[1].secret: SignatureSecret
+Signature[1].signature is always there
+Signature[1].signature is never null
+Signature[1].signature: "standard-webhooks"
+Signature[1]: an object
+Signature[2].signature is always there
+Signature[2].signature is never null
+Signature[2].signature: "none"
+Signature[2]: an object
+Sql.batch is always there
+Sql.batch is never null
+Sql.batch(): Promise<{ rows: UntypedRow[]; count: number; }[]>
+Sql.batch(0) is always there
+Sql.batch(0) is never null
+Sql.batch(0): a list
+Sql.batch(0): a list it may change
+Sql.batch(0)[]: [query: string, ...params: unknown[]]
+Sql.batch: a function
+Sql.exec is always there
+Sql.exec is never null
+Sql.exec(): Promise<{ rows: R[]; count: number; }>
+Sql.exec(0) is always there
+Sql.exec(0) is never null
+Sql.exec(0): string
+Sql.exec(1) is always there
+Sql.exec(1) is never null
+Sql.exec(1): a list
+Sql.exec(1): a list it may change
+Sql.exec(1)[]: unknown
+Sql.exec: a function
+Sql: an object
+StandIn: StandIn
+StartOptions.alone is never null
+StartOptions.alone may be left out
+StartOptions.alone: boolean
+StartOptions.at is never null
+StartOptions.at may be left out
+StartOptions.at: Date
+StartOptions.at: string
+StartOptions.key is never null
+StartOptions.key may be left out
+StartOptions.key: string
+StartOptions.link is never null
+StartOptions.link may be left out
+StartOptions.link: string
+StartOptions.title is never null
+StartOptions.title may be left out
+StartOptions.title: string
+StartOptions: an object
+Started.id: string
+Started.started: boolean
+Started: an object
+Step.do is always there
+Step.do is never null
+Step.do(): Promise<T>
+Step.do(0): string
+Step.do(1)(): Promise<T>
+Step.do(1)(): T
+Step.do(1)(0) is always there
+Step.do(1)(0) is never null
+Step.do(1)(0): StepCtx
+Step.do(1): StepOptions
+Step.do(1): a function
+Step.do(2)(): Promise<T>
+Step.do(2)(): T
+Step.do(2)(0) is always there
+Step.do(2)(0) is never null
+Step.do(2)(0): StepCtx
+Step.do(2): a function
+Step.do: a function
+Step.sleep is always there
+Step.sleep is never null
+Step.sleep(): Promise<void>
+Step.sleep(0): string
+Step.sleep(1): Duration
+Step.sleep: a function
+Step.sleepUntil is always there
+Step.sleepUntil is never null
+Step.sleepUntil(): Promise<void>
+Step.sleepUntil(0): string
+Step.sleepUntil(1): Date
+Step.sleepUntil(1): string
+Step.sleepUntil: a function
+Step.waitFor is always there
+Step.waitFor is never null
+Step.waitFor(): Promise<HandOffOutcome>
+Step.waitFor(): Promise<Outcome<A> | null>
+Step.waitFor(): Promise<unknown>
+Step.waitFor(): Promise<{ state: "done"; result: unknown; } | { state: "cancelled"; } | null>
+Step.waitFor(0): Assignment
+Step.waitFor(0): HandOff
+Step.waitFor(0): Started
+Step.waitFor(0): string
+Step.waitFor(1) may be left out
+Step.waitFor(1).timeout may be left out
+Step.waitFor(1).timeout: Duration
+Step.waitFor(1): an object
+Step.waitFor: a function
+Step: an object
+StepCtx.accounts is always there
+StepCtx.accounts is never null
+StepCtx.accounts: DeclaredAccounts
+StepCtx.caller is always there
+StepCtx.caller is never null
+StepCtx.caller: Caller
+StepCtx.durable is always there
+StepCtx.durable is never null
+StepCtx.durable: DeclaredDurable
+StepCtx.execution is always there
+StepCtx.execution is never null
+StepCtx.execution.describe is always there
+StepCtx.execution.describe is never null
+StepCtx.execution.describe(): Promise<void>
+StepCtx.execution.describe(0).link may be left out
+StepCtx.execution.describe(0).link: string
+StepCtx.execution.describe(0).title may be left out
+StepCtx.execution.describe(0).title: string
+StepCtx.execution.describe(0): an object
+StepCtx.execution.describe: a function
+StepCtx.execution.id is always there
+StepCtx.execution.id is never null
+StepCtx.execution.id: string
+StepCtx.execution: an object
+StepCtx.files is always there
+StepCtx.files is never null
+StepCtx.files: AppFiles
+StepCtx.listeners is always there
+StepCtx.listeners is never null
+StepCtx.listeners: DeclaredListeners
+StepCtx.makes is always there
+StepCtx.makes is never null
+StepCtx.makes: Makes
+StepCtx.needs is always there
+StepCtx.needs is never null
+StepCtx.needs: DeclaredNeeds
+StepCtx.notifications is always there
+StepCtx.notifications is never null
+StepCtx.notifications: Notifications
+StepCtx.openSocket is always there
+StepCtx.openSocket is never null
+StepCtx.openSocket(): Promise<AppSocket>
+StepCtx.openSocket(0): URL
+StepCtx.openSocket(0): string
+StepCtx.openSocket(1) may be left out
+StepCtx.openSocket(1).headers may be left out
+StepCtx.openSocket(1).headers: Record
+StepCtx.openSocket(1).protocols may be left out
+StepCtx.openSocket(1).protocols: a list
+StepCtx.openSocket(1).protocols[]: string
+StepCtx.openSocket(1): an object
+StepCtx.openSocket: a function
+StepCtx.signal is always there
+StepCtx.signal is never null
+StepCtx.signal: AbortSignal
+StepCtx.sql is always there
+StepCtx.sql is never null
+StepCtx.sql: Sql
+StepCtx.step is always there
+StepCtx.step is never null
+StepCtx.step.attempt is always there
+StepCtx.step.attempt is never null
+StepCtx.step.attempt: number
+StepCtx.step.key is always there
+StepCtx.step.key is never null
+StepCtx.step.key: string
+StepCtx.step.name is always there
+StepCtx.step.name is never null
+StepCtx.step.name: string
+StepCtx.step: an object
+StepCtx.tools is always there
+StepCtx.tools is never null
+StepCtx.tools: DeclaredTools
+StepCtx.webhooks is always there
+StepCtx.webhooks is never null
+StepCtx.webhooks: DeclaredWebhooks
+StepCtx.workspace is always there
+StepCtx.workspace is never null
+StepCtx.workspace: Workspace
+StepCtx: an object
+StepOptions.failure may be left out
+StepOptions.failure.doing: string
+StepOptions.failure.to: string
+StepOptions.failure: an object
+StepOptions.retries may be left out
+StepOptions.retries.backoff may be left out
+StepOptions.retries.backoff: "constant"
+StepOptions.retries.backoff: "exponential"
+StepOptions.retries.backoff: "linear"
+StepOptions.retries.delay may be left out
+StepOptions.retries.delay: Duration
+StepOptions.retries.limit: number
+StepOptions.retries: an object
+StepOptions.timeout may be left out
+StepOptions.timeout: Duration
+StepOptions: an object
+Target: string
+Target[1].name is always there
+Target[1].name is never null
+Target[1].name: string
+Target[1].role is always there
+Target[1].role is never null
+Target[1].role: string
+Target[1]: an object
+TaskGiven.description is never null
+TaskGiven.description: string
+TaskGiven.due is never null
+TaskGiven.due: string
+TaskGiven.for is never null
+TaskGiven.for: string
+TaskGiven.labels is never null
+TaskGiven.labels: a list
+TaskGiven.labels: a list it may change
+TaskGiven.labels[]: string
+TaskGiven.priority is never null
+TaskGiven.priority: "high"
+TaskGiven.priority: "low"
+TaskGiven.priority: "normal"
+TaskGiven.title is always there
+TaskGiven.title is never null
+TaskGiven.title: string
+TaskGiven: an object
+ThingToSee[0].need is always there
+ThingToSee[0].need is never null
+ThingToSee[0].need: string
+ThingToSee[0]: an object
+ThingToSee[1].file is always there
+ThingToSee[1].file is never null
+ThingToSee[1].file: string
+ThingToSee[1]: an object
+ThingToSee[2].page is always there
+ThingToSee[2].page is never null
+ThingToSee[2].page: string
+ThingToSee[2]: an object
+ThingToSee[3].task is always there
+ThingToSee[3].task is never null
+ThingToSee[3].task: string
+ThingToSee[3]: an object
+Timing[0].cron: string
+Timing[0].timezone may be left out
+Timing[0].timezone: string
+Timing[0]: an object
+Timing[1].every: Duration
+Timing[1]: an object
+Tool.agents is never null
+Tool.agents: false
+Tool.approval is never null
+Tool.approval: "ask"
+Tool.approval: "never"
+Tool.approval[2](): "approved"
+Tool.approval[2](): "ask"
+Tool.approval[2](): "denied"
+Tool.approval[2](): Promise<ApprovalAnswer>
+Tool.approval[2](0): Ctx
+Tool.approval[2](1): output
+Tool.approval[2]: a function
+Tool.description is always there
+Tool.description is never null
+Tool.description: string
+Tool.handler is always there
+Tool.handler is never null
+Tool.handler(): unknown
+Tool.handler(0): Ctx
+Tool.handler(1) may be left out
+Tool.handler(1): unknown
+Tool.handler: a function
+Tool.input is always there
+Tool.input is never null
+Tool.input: I
+Tool.input: any ZodType<unknown, unknown, $ZodTypeInternals<unknown, unknown>>
+Tool.output is never null
+Tool.output: O
+Tool.output: any ZodType<unknown, unknown, $ZodTypeInternals<unknown, unknown>>
+Tool.title is never null
+Tool.title: string
+Tool.tool is always there
+Tool.tool is never null
+Tool.tool: "change"
+Tool.tool: "read"
+Tool: an object
+ToolOptions.agents may be left out
+ToolOptions.agents: false
+ToolOptions.approval may be left out
+ToolOptions.approval: "ask"
+ToolOptions.approval: "never"
+ToolOptions.approval[2](): "approved"
+ToolOptions.approval[2](): "ask"
+ToolOptions.approval[2](): "denied"
+ToolOptions.approval[2](): Promise<ApprovalAnswer>
+ToolOptions.approval[2](0) is always there
+ToolOptions.approval[2](0) is never null
+ToolOptions.approval[2](0): Ctx
+ToolOptions.approval[2](1) is always there
+ToolOptions.approval[2](1) is never null
+ToolOptions.approval[2](1): output
+ToolOptions.approval[2]: a function
+ToolOptions.description: string
+ToolOptions.input: I
+ToolOptions.input: any ZodType<unknown, unknown, $ZodTypeInternals<unknown, unknown>>
+ToolOptions.output may be left out
+ToolOptions.output: O
+ToolOptions.output: any ZodType<unknown, unknown, $ZodTypeInternals<unknown, unknown>>
+ToolOptions.title may be left out
+ToolOptions.title: string
+ToolOptions: an object
+ToolTree: an object
+UntypedRow: an object
+Visit.all is always there
+Visit.all is never null
+Visit.all(): Promise<{ rows: { text: string; attributes: Record<string, string | null>; }[]; cut: boolean; }>
+Visit.all(0): Target
+Visit.all(1) may be left out
+Visit.all(1).attributes may be left out
+Visit.all(1).attributes: a list
+Visit.all(1).attributes[]: string
+Visit.all(1): an object
+Visit.all: a function
+Visit.attr is always there
+Visit.attr is never null
+Visit.attr(): Promise<string | null>
+Visit.attr(0): Target
+Visit.attr(1): string
+Visit.attr: a function
+Visit.click is always there
+Visit.click is never null
+Visit.click(): Promise<void>
+Visit.click(0): Target
+Visit.click: a function
+Visit.close is always there
+Visit.close is never null
+Visit.close(): Promise<void>
+Visit.close: a function
+Visit.download is always there
+Visit.download is never null
+Visit.download(): Promise<FileRef>
+Visit.download(0): string
+Visit.download(0)[1].name: string
+Visit.download(0)[1].role: string
+Visit.download(0)[1]: an object
+Visit.download(0)[2].url: string
+Visit.download(0)[2]: an object
+Visit.download(1) may be left out
+Visit.download(1).path may be left out
+Visit.download(1).path: string
+Visit.download(1).timeout may be left out
+Visit.download(1).timeout: Duration
+Visit.download(1): an object
+Visit.download: a function
+Visit.fill is always there
+Visit.fill is never null
+Visit.fill(): Promise<void>
+Visit.fill(0): Target
+Visit.fill(1): string
+Visit.fill: a function
+Visit.fillSecret is always there
+Visit.fillSecret is never null
+Visit.fillSecret(): Promise<void>
+Visit.fillSecret(0): Target
+Visit.fillSecret(1): string
+Visit.fillSecret: a function
+Visit.goto is always there
+Visit.goto is never null
+Visit.goto(): Promise<void>
+Visit.goto(0): string
+Visit.goto: a function
+Visit.handTo is always there
+Visit.handTo is never null
+Visit.handTo(): Promise<HandOff>
+Visit.handTo(0): string
+Visit.handTo(1).doing: string
+Visit.handTo(1): an object
+Visit.handTo: a function
+Visit.html is always there
+Visit.html is never null
+Visit.html(): Promise<string>
+Visit.html(0): Target
+Visit.html: a function
+Visit.keep is always there
+Visit.keep is never null
+Visit.keep(): Promise<string>
+Visit.keep: a function
+Visit.pdf is always there
+Visit.pdf is never null
+Visit.pdf(): Promise<FileRef>
+Visit.pdf(0) may be left out
+Visit.pdf(0).path may be left out
+Visit.pdf(0).path: string
+Visit.pdf(0): an object
+Visit.pdf: a function
+Visit.press is always there
+Visit.press is never null
+Visit.press(): Promise<void>
+Visit.press(0): string
+Visit.press: a function
+Visit.screenshot is always there
+Visit.screenshot is never null
+Visit.screenshot(): Promise<FileRef>
+Visit.screenshot(0) may be left out
+Visit.screenshot(0).path may be left out
+Visit.screenshot(0).path: string
+Visit.screenshot(0): an object
+Visit.screenshot: a function
+Visit.select is always there
+Visit.select is never null
+Visit.select(): Promise<void>
+Visit.select(0): Target
+Visit.select(1): string
+Visit.select: a function
+Visit.text is always there
+Visit.text is never null
+Visit.text(): Promise<string>
+Visit.text(0): Target
+Visit.text: a function
+Visit.upload is always there
+Visit.upload is never null
+Visit.upload(): Promise<void>
+Visit.upload(0): Target
+Visit.upload(1): string
+Visit.upload: a function
+Visit.waitFor is always there
+Visit.waitFor is never null
+Visit.waitFor(): Promise<void>
+Visit.waitFor(0): Target
+Visit.waitFor(1) may be left out
+Visit.waitFor(1).timeout may be left out
+Visit.waitFor(1).timeout: Duration
+Visit.waitFor(1): an object
+Visit.waitFor: a function
+Visit: an object
+Webhook.deliveryId is never null
+Webhook.deliveryId.header is always there
+Webhook.deliveryId.header is never null
+Webhook.deliveryId.header: string
+Webhook.deliveryId: an object
+Webhook.handle is always there
+Webhook.handle is never null
+Webhook.handle(): Promise<void>
+Webhook.handle(): void
+Webhook.handle(0): Ctx
+Webhook.handle(1): WebhookCall
+Webhook.handle: a function
+Webhook.maxBody is never null
+Webhook.maxBody: `${number} KiB`
+Webhook.maxBody: `${number} MiB`
+Webhook.methods is always there
+Webhook.methods is never null
+Webhook.methods: a list
+Webhook.methods: a list it may change
+Webhook.methods[]: Method
+Webhook.respond is never null
+Webhook.respond.DELETE is never null
+Webhook.respond.DELETE(): Promise<WebhookAnswer>
+Webhook.respond.DELETE(): WebhookAnswer
+Webhook.respond.DELETE(0): Ctx
+Webhook.respond.DELETE(1): WebhookCall
+Webhook.respond.DELETE: a function
+Webhook.respond.GET is never null
+Webhook.respond.GET(): Promise<WebhookAnswer>
+Webhook.respond.GET(): WebhookAnswer
+Webhook.respond.GET(0): Ctx
+Webhook.respond.GET(1): WebhookCall
+Webhook.respond.GET: a function
+Webhook.respond.PATCH is never null
+Webhook.respond.PATCH(): Promise<WebhookAnswer>
+Webhook.respond.PATCH(): WebhookAnswer
+Webhook.respond.PATCH(0): Ctx
+Webhook.respond.PATCH(1): WebhookCall
+Webhook.respond.PATCH: a function
+Webhook.respond.POST is never null
+Webhook.respond.POST(): Promise<WebhookAnswer>
+Webhook.respond.POST(): WebhookAnswer
+Webhook.respond.POST(0): Ctx
+Webhook.respond.POST(1): WebhookCall
+Webhook.respond.POST: a function
+Webhook.respond.PUT is never null
+Webhook.respond.PUT(): Promise<WebhookAnswer>
+Webhook.respond.PUT(): WebhookAnswer
+Webhook.respond.PUT(0): Ctx
+Webhook.respond.PUT(1): WebhookCall
+Webhook.respond.PUT: a function
+Webhook.respond: an object
+Webhook.signature is always there
+Webhook.signature is never null
+Webhook.signature: Signature
+Webhook.webhook is always there
+Webhook.webhook is never null
+Webhook.webhook: true
+Webhook: an object
+WebhookAnswer.body is never null
+WebhookAnswer.body may be left out
+WebhookAnswer.body: string
+WebhookAnswer.headers is never null
+WebhookAnswer.headers may be left out
+WebhookAnswer.headers: Record
+WebhookAnswer.status is always there
+WebhookAnswer.status is never null
+WebhookAnswer.status: number
+WebhookAnswer: an object
+WebhookCall.body is always there
+WebhookCall.body is never null
+WebhookCall.body: Uint8Array<ArrayBufferLike>
+WebhookCall.deliveryId is always there
+WebhookCall.deliveryId: null
+WebhookCall.deliveryId: string
+WebhookCall.headers is always there
+WebhookCall.headers is never null
+WebhookCall.headers: Record
+WebhookCall.json is always there
+WebhookCall.json is never null
+WebhookCall.json(): unknown
+WebhookCall.json: a function
+WebhookCall.method is always there
+WebhookCall.method is never null
+WebhookCall.method: string
+WebhookCall.path is always there
+WebhookCall.path is never null
+WebhookCall.path: string
+WebhookCall.query is always there
+WebhookCall.query is never null
+WebhookCall.query: Record
+WebhookCall.receivedAt is always there
+WebhookCall.receivedAt is never null
+WebhookCall.receivedAt: string
+WebhookCall: an object
+WebhookHandle.url is always there
+WebhookHandle.url is never null
+WebhookHandle.url(): Promise<string>
+WebhookHandle.url(0) may be left out
+WebhookHandle.url(0): string
+WebhookHandle.url: a function
+WebhookHandle: an object
+WebhookOptions.deliveryId may be left out
+WebhookOptions.deliveryId.header: string
+WebhookOptions.deliveryId: an object
+WebhookOptions.handle(): Promise<void>
+WebhookOptions.handle(): void
+WebhookOptions.handle(0) is always there
+WebhookOptions.handle(0) is never null
+WebhookOptions.handle(0): Ctx
+WebhookOptions.handle(1) is always there
+WebhookOptions.handle(1) is never null
+WebhookOptions.handle(1): WebhookCall
+WebhookOptions.handle: a function
+WebhookOptions.maxBody may be left out
+WebhookOptions.maxBody: `${number} KiB`
+WebhookOptions.maxBody: `${number} MiB`
+WebhookOptions.methods: a list
+WebhookOptions.methods[]: Method
+WebhookOptions.respond may be left out
+WebhookOptions.respond.DELETE may be left out
+WebhookOptions.respond.DELETE(): Promise<WebhookAnswer>
+WebhookOptions.respond.DELETE(): WebhookAnswer
+WebhookOptions.respond.DELETE(0) is always there
+WebhookOptions.respond.DELETE(0) is never null
+WebhookOptions.respond.DELETE(0): Ctx
+WebhookOptions.respond.DELETE(1) is always there
+WebhookOptions.respond.DELETE(1) is never null
+WebhookOptions.respond.DELETE(1): WebhookCall
+WebhookOptions.respond.DELETE: a function
+WebhookOptions.respond.GET may be left out
+WebhookOptions.respond.GET(): Promise<WebhookAnswer>
+WebhookOptions.respond.GET(): WebhookAnswer
+WebhookOptions.respond.GET(0) is always there
+WebhookOptions.respond.GET(0) is never null
+WebhookOptions.respond.GET(0): Ctx
+WebhookOptions.respond.GET(1) is always there
+WebhookOptions.respond.GET(1) is never null
+WebhookOptions.respond.GET(1): WebhookCall
+WebhookOptions.respond.GET: a function
+WebhookOptions.respond.PATCH may be left out
+WebhookOptions.respond.PATCH(): Promise<WebhookAnswer>
+WebhookOptions.respond.PATCH(): WebhookAnswer
+WebhookOptions.respond.PATCH(0) is always there
+WebhookOptions.respond.PATCH(0) is never null
+WebhookOptions.respond.PATCH(0): Ctx
+WebhookOptions.respond.PATCH(1) is always there
+WebhookOptions.respond.PATCH(1) is never null
+WebhookOptions.respond.PATCH(1): WebhookCall
+WebhookOptions.respond.PATCH: a function
+WebhookOptions.respond.POST may be left out
+WebhookOptions.respond.POST(): Promise<WebhookAnswer>
+WebhookOptions.respond.POST(): WebhookAnswer
+WebhookOptions.respond.POST(0) is always there
+WebhookOptions.respond.POST(0) is never null
+WebhookOptions.respond.POST(0): Ctx
+WebhookOptions.respond.POST(1) is always there
+WebhookOptions.respond.POST(1) is never null
+WebhookOptions.respond.POST(1): WebhookCall
+WebhookOptions.respond.POST: a function
+WebhookOptions.respond.PUT may be left out
+WebhookOptions.respond.PUT(): Promise<WebhookAnswer>
+WebhookOptions.respond.PUT(): WebhookAnswer
+WebhookOptions.respond.PUT(0) is always there
+WebhookOptions.respond.PUT(0) is never null
+WebhookOptions.respond.PUT(0): Ctx
+WebhookOptions.respond.PUT(1) is always there
+WebhookOptions.respond.PUT(1) is never null
+WebhookOptions.respond.PUT(1): WebhookCall
+WebhookOptions.respond.PUT: a function
+WebhookOptions.respond: an object
+WebhookOptions.signature: Signature
+WebhookOptions: an object
+WikiEntry.at is always there
+WikiEntry.at is never null
+WikiEntry.at: string
+WikiEntry.folder is always there
+WikiEntry.folder is never null
+WikiEntry.folder: string
+WikiEntry.id is always there
+WikiEntry.id is never null
+WikiEntry.id: string
+WikiEntry.tags is always there
+WikiEntry.tags is never null
+WikiEntry.tags: a list
+WikiEntry.tags: a list it may change
+WikiEntry.tags[]: string
+WikiEntry.title is always there
+WikiEntry.title is never null
+WikiEntry.title: string
+WikiEntry.version is always there
+WikiEntry.version is never null
+WikiEntry.version: number
+WikiEntry: an object
+WikiHandle.changes is always there
+WikiHandle.changes is never null
+WikiHandle.changes(): Promise<Changes<WikiEntry>>
+WikiHandle.changes(0): string
+WikiHandle.changes: a function
+WikiHandle.list is always there
+WikiHandle.list is never null
+WikiHandle.list(): Promise<Page & { pages: WikiEntry[]; }>
+WikiHandle.list(0) may be left out
+WikiHandle.list(0): PageAsked
+WikiHandle.list: a function
+WikiHandle.read is always there
+WikiHandle.read is never null
+WikiHandle.read(): Promise<(WikiEntry & { text: string; }) | null>
+WikiHandle.read(0): string
+WikiHandle.read: a function
+WikiHandle: an object
+WikiNeed.label is always there
+WikiNeed.label is never null
+WikiNeed.label: string
+WikiNeed.need is always there
+WikiNeed.need is never null
+WikiNeed.need: "wiki"
+WikiNeed: an object
+Words[0].text is always there
+Words[0].text is never null
+Words[0].text: string
+Words[0]: an object
+Words[1].text is always there
+Words[1].text: null
+Words[1].why is always there
+Words[1].why is never null
+Words[1].why: "no_engine"
+Words[1].why: "no_minutes"
+Words[1].why: "not_asked"
+Words[1].why: "not_made_out"
+Words[1].why: "too_large"
+Words[1]: an object
+WorkGiven.brief is always there
+WorkGiven.brief is never null
+WorkGiven.brief: string
+WorkGiven.files is never null
+WorkGiven.files may be left out
+WorkGiven.files: a list
+WorkGiven.files: a list it may change
+WorkGiven.files[]: FileRef
+WorkGiven.files[]: string
+WorkGiven.maxCostUsd is never null
+WorkGiven.maxCostUsd may be left out
+WorkGiven.maxCostUsd: number
+WorkGiven.visit is never null
+WorkGiven.visit may be left out
+WorkGiven.visit: string
+WorkGiven: an object
+Workspace.as is always there
+Workspace.as is never null
+Workspace.as(): LentView
+Workspace.as(0) is always there
+Workspace.as(0) is never null
+Workspace.as(0): string
+Workspace.as: a function
+Workspace.canSee is always there
+Workspace.canSee is never null
+Workspace.canSee(): Promise<boolean>
+Workspace.canSee(0) is always there
+Workspace.canSee(0) is never null
+Workspace.canSee(0): string
+Workspace.canSee(1) is always there
+Workspace.canSee(1) is never null
+Workspace.canSee(1): ThingToSee
+Workspace.canSee: a function
+Workspace.lent is always there
+Workspace.lent is never null
+Workspace.lent(): Promise<boolean>
+Workspace.lent(0) is always there
+Workspace.lent(0) is never null
+Workspace.lent(0): string
+Workspace.lent: a function
+Workspace.people is always there
+Workspace.people is never null
+Workspace.people(): Promise<PersonInAudience[]>
+Workspace.people: a function
+Workspace.search is always there
+Workspace.search is never null
+Workspace.search(): Promise<Found[]>
+Workspace.search(0) is always there
+Workspace.search(0) is never null
+Workspace.search(0): string
+Workspace.search(1) is never null
+Workspace.search(1) may be left out
+Workspace.search(1).limit is never null
+Workspace.search(1).limit may be left out
+Workspace.search(1).limit: number
+Workspace.search(1): an object
+Workspace.search: a function
+Workspace: an object
+account(): Account
+account(0): AccountOptions
+certificate(): CertificateField
+certificate(0).label may be left out
+certificate(0).label: string
+certificate(0): an object
+defineApp(): App
+defineApp(0): Definition
+durable(): Durable
+durable(0): DurableOptions
+durable(1)(): Promise<unknown>
+durable(1)(0) is always there
+durable(1)(0) is never null
+durable(1)(0): Step
+durable(1)(1) is always there
+durable(1)(1) is never null
+durable(1)(1): output
+durable(1): a function
+generated().generated is always there
+generated().generated is never null
+generated().generated: true
+generated(): an object
+held(): Auth
+hmac(): Signature
+hmac(0).header: string
+hmac(0).prefix may be left out
+hmac(0).prefix: string
+hmac(0).secret: SignatureSecret
+hmac(0): an object
+listener(): Listener
+listener(0).keyed may be left out
+listener(0).keyed: K
+listener(0).keyed: any boolean
+listener(0): an object
+listener(1)(): Promise<void>
+listener(1)(0) is always there
+listener(1)(0) is never null
+listener(1)(0): Ctx
+listener(1)(1) is always there
+listener(1)(1) is never null
+listener(1)(1): ListenerRun
+listener(1): a function
+mutation(): Tool
+mutation(0): ToolOptions
+mutation(1): Handler
+need: any
+none(): Signature
+oauth2(): Auth
+oauth2(0): SignIn
+plain(): PlainField
+plain(0).label may be left out
+plain(0).label: string
+plain(0): an object
+publicWeb().publicWeb is always there
+publicWeb().publicWeb is never null
+publicWeb().publicWeb: true
+publicWeb(): an object
+query(): Tool
+query(0): ToolOptions
+query(1): Handler
+router(): T
+router(): any ToolTree
+router(0): T
+router(0): any ToolTree
+schedule(): Schedule
+schedule(0): Timing
+schedule(1)(): Promise<void>
+schedule(1)(): void
+schedule(1)(0) is always there
+schedule(1)(0) is never null
+schedule(1)(0): Ctx
+schedule(1)(1) is always there
+schedule(1)(1) is never null
+schedule(1)(1): Firing
+schedule(1): a function
+secret(): SecretField
+secret(0) may be left out
+secret(0).label may be left out
+secret(0).label: string
+secret(0).readable may be left out
+secret(0).readable: false
+secret(0).readable: true
+secret(0): an object
+secrets(): Auth
+secrets(0): F
+secrets(0): any Fields
+shownFile: any
+standardWebhooks(): Signature
+standardWebhooks(0).secret: SignatureSecret
+standardWebhooks(0): an object
+webhook(): Webhook
+webhook(0): WebhookOptions
+z: any
