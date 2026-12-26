@@ -119,6 +119,7 @@ import { ModelBrain, turnEffort } from "./brains/model";
 import { phaseTeller } from "./brains/phase";
 import type { ComputerTurn } from "./brains/prompt";
 import {
+  AI_WAIT_CODES,
   type BrainPlan,
   type BrainUnavailability,
   bindingReset,
@@ -215,6 +216,16 @@ import {
   triageRecordOf,
   triageSnapshot,
 } from "./catch-up-triage";
+import {
+  CHANGES_PAGE,
+  changedBefore,
+  changesById,
+  changesText,
+  MESSAGE_DELETED,
+  type ToldChanges,
+  type ToldRun,
+  toldStep,
+} from "./changed-messages";
 import { REACT_TOOL } from "./chat-tools";
 import {
   type CliToolStep,
@@ -358,6 +369,7 @@ import type { ContactOffer } from "./feedback-tools";
 import { deliverySummary } from "./first-delivery";
 import { cancelRunReturns, comesBackHere, FOLLOW_UP_TOOL, runReturns, wakesLater } from "./follow-through";
 import { cutMarked, cutText, dropRestated, hasQuestionMark, isJsonObject, withoutShown } from "./format";
+import { wordsGone } from "./forwarded";
 import { type ModelGateway, ownKeysOnly } from "./gateway";
 import { type CodeSetup, codeStart } from "./git/machine";
 import { agentRepositoryList, repositoriesPrompt } from "./git/repos";
@@ -405,7 +417,7 @@ import {
   workRequest,
 } from "./messages";
 import { missionAsksPerson, missionReportSince, scheduleKeepGoing } from "./missions-engine";
-import { type NoAiCardReason, postNoAiCard, postStandInLine } from "./no-ai";
+import { didWork, type NoAiCardReason, postNoAiCard, postStandInLine } from "./no-ai";
 import { queueNoInternetNotice, resolveAgentsNoInternet } from "./no-internet-notice";
 import { callAskOf } from "./notices";
 import {
@@ -426,6 +438,7 @@ import { welcomeSent } from "./product-events";
 import { computerTurnParts, createProfiler, type Span, type StageTiming, spanUnionMs } from "./profile";
 import { ASK_USER_TOOL, QUESTION_MAX_CHARS, questionResult } from "./questions";
 import {
+  ANSWER_NUDGE,
   endsWithSentinel,
   isSentinelOnly,
   PASS_TOOL,
@@ -470,18 +483,22 @@ import { runRoutineScript, type ScriptFiring } from "./routine-scripts/run";
 import { PROPOSE_SCRIPT_TOOL, scriptOffer } from "./routine-scripts/tool";
 import {
   ACTIVE_RUN_STATUSES,
+  askTakenBack,
   handOnMessages,
   personAmong,
   type ReleaseReason,
   releaseHeldInbox,
   releaseInbox,
+  saidToAgent,
   stoppedToSend,
   takeInbox,
+  takeUnread,
+  unreadBeside,
   unreadNow,
   unreadUnanswered,
   whileHeld,
 } from "./run-inbox";
-import { deliverNoticeToRun } from "./run-resume";
+import { deliverNoticeToRun, resumeRunsWaitingForMachine } from "./run-resume";
 import { AGENTS_PAUSED_WAIT, runState } from "./run-state";
 import { issueRunToolToken, revokeRunToolTokens } from "./run-tool-tokens";
 import {
@@ -1046,8 +1063,13 @@ export interface Transcript {
     model?: string | null;
     /** A plan wait on one model's refusal (`refusalScope`): a fresh reading of the account doesn't wake it. */
     scope?: ModelScope;
-    /** Parked again on its limit right after a wake: no wake for `REPARK_STEADY_MS` after that park, only its timer. */
+    /**
+     * Parked again on its limit right after a wake: no wake for `REPARK_STEADY_MS` after that park, only its timer. A
+     * wait for its AI (`AI_WAIT_CODES`): refused the same way again with no turn through since (`aiWait`).
+     */
     steady?: true;
+    /** A wait for its computer's: the sign-in it would think with (`OWN_SIGN_IN`: the computer's own). */
+    account?: string;
     /**
      * Refused at its plan's limit although the plan's reading had paid usage to go on into (`paidUsageOpen`): only paid
      * usage that comes since, or room in the plan's windows, wakes it (`wakeOnRoom`), never another reading of the same.
@@ -1167,6 +1189,8 @@ export interface Transcript {
   takenOver?: number;
   /** Time spent working before this claim (ms), without its waits: the long-work safety net counts it (ADR 0121). */
   activeMs?: number;
+  /** The last `AI_WAIT_CODES` code it waited on with no turn through since, kept through a wait for room. */
+  aiWait?: string;
   /** The "unavailable" note already posted in this run (its code): not repeated while it waits. */
   brainNotice?: string;
   /**
@@ -1415,6 +1439,7 @@ export function interruptedTurnPrompt(
     `Your previous turn was cut off because ${why}.${done}${check} Pick up where you left off and finish it. What you were asked:`,
     t.prompt,
     cut?.heard.length ? `What they wrote while you worked on it, still to answer:\n\n${cut.heard.join("\n\n")}` : null,
+    cut?.changed,
     cut?.said.length
       ? `What you told them on the way, still owed: do it now and report it in your reply.\n${list(cut.said)}`
       : null,
@@ -2036,10 +2061,17 @@ async function executeRunInner(
   // Asked in the main timeline, the run answers there; asked in a thread, in that thread.
   // The trigger is read here, together with the channel, and reused below (a top-level one for the context too).
   const topLevel = run.threadRootId === run.triggerMessageId;
-  const [firstChannel, claimedTrigger] = await Promise.all([
+  const [firstChannel, [triggerAtClaim]] = await Promise.all([
     getChannelCached(db, run.orgId, run.channelId),
-    getMessage(db, run.orgId, run.triggerMessageId),
+    db
+      .select({ message: messages, changed: changedBefore(run) })
+      .from(messages)
+      .where(and(eq(messages.id, run.triggerMessageId), eq(messages.orgId, run.orgId))),
   ]);
+  let claimedTrigger = triggerAtClaim?.message ?? null;
+  /** Changes its history has already, when this claim is the one that reads it: said so with its first step. */
+  let inContext =
+    !run.transcript && claimedTrigger && !wordsGone(claimedTrigger) ? (triggerAtClaim?.changed ?? []) : [];
   // Work asked out loud in a call is answered there: like any other answer, on the agent's own AI (ADR 0298).
   if (
     deps.calls &&
@@ -2047,7 +2079,7 @@ async function executeRunInner(
     (await callsOnOwnAi(deps.calls, run.orgId))
   )
     deps = { ...deps, gateway: ownKeysOnly(deps.gateway) };
-  const topTrigger = topLevel ? claimedTrigger : null;
+  let topTrigger = topLevel ? claimedTrigger : null;
   let channelRow = firstChannel;
   // Asked by the root of a confidential thread (ADR 0190): every message of such a thread carries the mark, so the
   // thread's row is read only for a message that carries it (a marked message can also sit outside such a thread).
@@ -2384,6 +2416,55 @@ async function executeRunInner(
    * nothing sent to the agent is swallowed by an ending.
    */
   const redispatchPending = (reason: ReleaseReason) => releaseInbox(db, deps.pubsub, run, { reason }).catch(() => null);
+  /**
+   * The message it answers is gone still (`wordsGone`: it was deleted, or all it had was one it passed on that was), and
+   * stays so until `tx` ends: an Undo at the same moment either comes first and the run goes on, or finds the run ended
+   * and asks it again (`askAgain`).
+   */
+  const staysDeleted = async (tx: Executor) => {
+    const [m] = await tx
+      .select({ body: messages.body, meta: messages.meta, deletedAt: messages.deletedAt })
+      .from(messages)
+      .where(and(eq(messages.orgId, run.orgId), eq(messages.id, run.triggerMessageId)))
+      .for("share");
+    return m !== undefined && wordsGone(m);
+  };
+  /** An Undo reaches an agent that isn't in the channel only when it was asked from there (`askAgain`). */
+  const goneEnd = async () => ({
+    continuation: { outcome: "done", rule: MESSAGE_DELETED } as const,
+    ...((await askedFromOutside(db, run)) ? { askedOnce: true } : {}),
+  });
+  /**
+   * The person's message it answers was deleted before it did anything: it ends without a word (ADR 0336 §9), and an
+   * Undo asks it again (`askAgain`). What else was sent to it gets a run of its own. False: it did something (its turn
+   * may still run on its computer, `reattach`), the message is back, or another path ended it.
+   */
+  const endUnasked = async () => {
+    const t = transcript;
+    const began = run.turns > 0 || t?.executedCalls || t?.pending || t?.interruptedTurn || t?.continued || t?.reattach;
+    if (began || run.background || run.workId || (await didWork(db, run.id))) return false;
+    await deferred;
+    const end = await goneEnd();
+    const over = await db.transaction(async (tx) => {
+      if (!(await staysDeleted(tx))) return false;
+      await unreadBeside(tx, run);
+      if (!(await transitionRun(tx, run.id, "running", "done", { error: null }))) return false;
+      return addRunStep(tx, run, "context", { ...end, passed: { how: "deleted", silent: true } });
+    });
+    if (!over) return false;
+    turnEnd = end.continuation;
+    await publishChannelEvent(deps.pubsub, { type: "agent.passed", ...where });
+    await publishChannelEvent(deps.pubsub, event("done"));
+    await finished("done", undefined, undefined, undefined, true);
+    await redispatchPending("done");
+    return true;
+  };
+  if (claimedTrigger?.authorType === "person" && wordsGone(claimedTrigger)) {
+    if (await endUnasked()) return;
+    // It may be back, with its words.
+    claimedTrigger = await getMessage(db, run.orgId, run.triggerMessageId);
+    if (topLevel) topTrigger = claimedTrigger;
+  }
   /** Set once the run can post (`closeWith`): it ends the run on the reply it held back (`held`). */
   let endWithHeld: (() => Promise<void>) | null = null;
   let postCutReply: (() => Promise<void>) | null = null;
@@ -2597,7 +2678,7 @@ async function executeRunInner(
       !run.background &&
       claimedTrigger?.authorType === "person" &&
       claimedTrigger.createdAt >= refusal.since;
-    if (!meanwhile) return parkForPause(refusal.since);
+    if (!meanwhile || !claimedTrigger) return parkForPause(refusal.since);
     // Written from an outside chat, which shows no receipt: it is said there in a message.
     const { surfaceOfRun } = await import("./surfaces/deliveries");
     if (await surfaceOfRun(db, run.orgId, run.id)) {
@@ -4608,13 +4689,28 @@ async function executeRunInner(
   const widenRequest = (t: Transcript, text: string) => {
     t.request = [t.request ?? triggerMessage?.body ?? triggerText, text].filter(Boolean).join("\n\n");
   };
+  /** What changed of the messages it read joins the conversation. */
+  const noteChanges = (t: Transcript, told: ToldChanges) => {
+    if (!told.text) return;
+    appendUserText(t, told.text);
+    widenRequest(t, told.text);
+  };
+  /** Its trigger went before its first turn, and so did the run (`endUnasked`). */
+  let ended = false;
   /**
    * Appends them to the conversation as "New message from …" (a step records it), so the model
-   * reads them next, and tells the channel they were read ("Ada leu"). Returns the text.
+   * reads them next, and tells the channel they were read ("Ada leu"). What changed of those it read before comes
+   * first (`changesText`). Returns the text.
    */
   const deliverSteering = async (beforeStart: boolean): Promise<string | null> => {
-    const ids = await takeSteering();
-    if (ids.length === 0) return null;
+    const { ids, changes } = await takeUnread(db, run.id, { awaitTriage, changes: true, inContext });
+    // Past a page, what is left of them is asked for again.
+    if (inContext.length > 0 && changes.length < CHANGES_PAGE) {
+      const known = inContext.filter((id) => !changes.some((c) => c.id === id));
+      inContext = [];
+      if (known.length > 0) await addRunStep(db, run, "context", { toldChanges: known });
+    }
+    if (ids.length === 0 && changes.length === 0) return null;
     for (const id of ids) readIds.add(id);
     // Rendered as live steering renders them mid-turn (`live-steer.ts`).
     const rows = await renderSteered(db, run.orgId, ids, {
@@ -4626,16 +4722,27 @@ async function executeRunInner(
         ? { unseal: { threadRootId: run.threadRootId, thinksWith: ctx.thinksWith } }
         : {}),
     });
-    if (rows.length === 0) return null;
-    const text = rows.map((m) => m.text).join("\n\n");
+    if (rows.length === 0 && changes.length === 0) return null;
+    let told = await changesText(db, run, changes);
+    if (beforeStart && rows.length === 0 && told.triggerGone) {
+      ended = await endUnasked();
+      if (ended) return null;
+      // It may be back.
+      told = await changesText(db, run, changes);
+    }
     const t = transcript as Transcript;
-    appendUserText(t, text);
-    widenRequest(t, rows.map((m) => m.said).join("\n\n"));
-    await oweAnswer(
-      t,
-      rows.map((m) => m.id),
-    );
+    noteChanges(t, told);
+    if (rows.length > 0) {
+      appendUserText(t, rows.map((m) => m.text).join("\n\n"));
+      widenRequest(t, rows.map((m) => m.said).join("\n\n"));
+      await oweAnswer(
+        t,
+        rows.map((m) => m.id),
+      );
+    }
     await saveTranscript(db, t);
+    if (changes.length > 0) await addRunStep(db, run, "context", toldStep(changes, told));
+    if (rows.length === 0) return told.text;
     // Awaited, not `later`: the Tool Gateway reads it to take a routine's own actions from the run (`readJoined`).
     await addRunStep(db, run, "context", { steeredMessageIds: rows.map((m) => m.id) });
     await publishChannelEvent(deps.pubsub, {
@@ -4643,7 +4750,7 @@ async function executeRunInner(
       ...where,
       messageIds: rows.map((m) => m.id),
     });
-    return text;
+    return [told.text, ...rows.map((m) => m.text)].filter(Boolean).join("\n\n");
   };
 
   /**
@@ -5372,7 +5479,10 @@ async function executeRunInner(
    * only the silence word, or nothing. A message that came in meanwhile is read first instead (false).
    * A run that changed something posts its receipts instead (`endWithReceipts`).
    */
-  const endQuietly = async (how: "pass" | "sentinel" | "empty" | "no_news", reason: string): Promise<boolean> => {
+  const endQuietly = async (
+    how: "pass" | "sentinel" | "empty" | "no_news" | "deleted",
+    reason: string,
+  ): Promise<boolean> => {
     const still = { pending: await unreadNow(db, run.id, { awaitTriage }) };
     const t = transcript as Transcript;
     if (still.pending.length > 0) {
@@ -5398,12 +5508,31 @@ async function executeRunInner(
     // `silent`: it said nothing anywhere, so its receipt reads "didn't reply" (`receiptsFor`), not "replied". A reaction,
     // a GIF or a sticker it sent earlier was its answer, though none of them counts as a post.
     const silent = t.postedCount === 0 && !t.reacted && !t.mediaSent && !t.repliedHere;
-    await addRunStep(db, run, "context", {
-      passed: { how, ...(reason ? { reason } : {}), ...(silent ? { silent } : {}) },
-    });
-    const result = run.replyInThread
-      ? await db.transaction((tx) => finishReply(tx, t, null))
-      : await finishReply(db, t, null);
+    const passed = { how, ...(reason ? { reason } : {}), ...(silent ? { silent } : {}) };
+    let result: Message | null;
+    if (how === "deleted" && !run.workId && triggerMessage?.authorType === "person") {
+      // An Undo asks it again, as one that ended before it began (`endUnasked`).
+      const end = await goneEnd();
+      const over = await db.transaction(async (tx) => {
+        if (!(await staysDeleted(tx))) return null;
+        await addRunStep(tx, run, "context", { ...end, passed });
+        return { result: await finishReply(tx, t, null) };
+      });
+      if (!over) {
+        // The message is back: it is asked for its answer, as any turn with no words.
+        delete t.passed;
+        appendUserText(t, ANSWER_NUDGE);
+        if (plan.kind !== "model") nextPrompt = ANSWER_NUDGE;
+        return false;
+      }
+      turnEnd = end.continuation;
+      result = over.result;
+    } else {
+      await addRunStep(db, run, "context", { passed });
+      result = run.replyInThread
+        ? await db.transaction((tx) => finishReply(tx, t, null))
+        : await finishReply(db, t, null);
+    }
     if (result) await publishMessageCreated(deps.pubsub, messageView(result));
     // Said nothing at all: the apps drop its "thinking" and show nobody is answering.
     if (silent) await publishChannelEvent(deps.pubsub, { type: "agent.passed", ...where });
@@ -6210,13 +6339,16 @@ async function executeRunInner(
       kind: from,
       machineId,
       code: u.code,
+      account: plan.account?.id ?? OWN_SIGN_IN,
       waitId: Bun.randomUUIDv7(),
       at: Date.now(),
+      ...(t.aiWait === u.code ? { steady: true } : {}),
       ...(quietUntil !== null ? { quiet: true } : {}),
       ...(moving ? { moving: true } : {}),
       ...(cut ? { noInternet: { cause: cut.cause, since: cut.since, key: cut.key } } : {}),
       ...(busy && u.room ? { room: u.room } : {}),
     };
+    if (AI_WAIT_CODES.has(u.code)) t.aiWait = u.code;
     if (!stillBusy)
       await addRunStep(db, run, "error", {
         reason: "brain_unavailable",
@@ -7185,6 +7317,7 @@ async function executeRunInner(
         await markAnswerOwed(db, run.id, t).catch(() => {});
       }
     },
+    onChanged: async (changes) => noteChanges(transcript as Transcript, await changesText(db, run, changes)),
   });
   // Long work (ADR 0121): a move made through the bridge on another replica is heard here; the safety net moves a
   // person's run that is still in the conversation after a few minutes of work (or many calls), on every brain.
@@ -7314,6 +7447,7 @@ async function executeRunInner(
       if (run.turns >= maxTurns) return run.background ? fail(STUCK_ERROR) : endStuck();
       // A turn taken over reads what waits as it goes (`live`), or the next turn does.
       const steered = taking ? null : await deliverSteering(firstTurn && run.turns === 0);
+      if (ended) return;
       if (steered && plan.kind !== "model") {
         nextPrompt = [nextPrompt ?? (computerTurns === 0 ? triggerText : ""), steered].filter(Boolean).join("\n\n");
         carried = [carried ?? (computerTurns === 0 ? triggerText : ""), steered].filter(Boolean).join("\n\n");
@@ -7933,6 +8067,7 @@ async function executeRunInner(
           delete transcript.interruptedTurn;
           delete transcript.cutSaid;
           delete transcript.reattach;
+          delete transcript.aiWait;
           taking = false;
           delete transcript.roomWaitSince;
           delete transcript.roomOrderSince;
@@ -7955,6 +8090,8 @@ async function executeRunInner(
               accountId: account?.id,
             });
             later(() => wakePlanWaits(db, run.orgId, key, turnPlan.model ?? null));
+            const ai = { kind: turnPlan.kind, accountId: account?.id, agentId: agent.id };
+            later(() => resumeRunsWaitingForMachine(db, planMachine, { pubsub: deps.pubsub, ai }));
             if (!wokeElsewhere) {
               wokeElsewhere = true;
               later(() => wakeLimitWaitsElsewhere(db, run.orgId, agent.id, key));
@@ -9083,17 +9220,22 @@ async function executeRunInner(
           tools: [...granted, ...tools],
           threadId: replyThreadId,
         }).catch(() => false));
+      // Asks passed on to a background work that ended: only `pass`, which checks each has an answer, ends it quiet.
+      // Background work owes its report.
+      const free =
+        policy.mayPass && (!policy.asks?.length || Boolean(transcript.passed)) && !run.workId && !transcript.answerOwed;
+      const takenBack =
+        (wantsQuiet || !said || Boolean(transcript.passed)) &&
+        updates.length === 0 &&
+        !saved &&
+        (await askTakenBack(db, run));
       if (
-        policy.mayPass &&
-        // Asks passed on to a background work that ended: only `pass`, which checks each has an answer, ends it quiet.
-        (!policy.asks?.length || Boolean(transcript.passed)) &&
-        // Background work owes its report.
-        !run.workId &&
-        !transcript.answerOwed &&
+        (free || takenBack) &&
         !transcript.reacted &&
         !transcript.mediaSent &&
         !transcript.repliedHere &&
-        (transcript.passed ||
+        (takenBack ||
+          transcript.passed ||
           (transcript.takenOver !== undefined &&
             (transcript.executedCalls ?? 0) <= transcript.takenOver &&
             updates.length === 0 &&
@@ -9101,7 +9243,15 @@ async function executeRunInner(
           (!anythingPosted && (wantsQuiet || !said) && updates.length === 0 && !saved && !transcript.reported) ||
           noNews)
       ) {
-        const how = transcript.passed ? "pass" : noNews ? "no_news" : wantsQuiet ? "sentinel" : "empty";
+        const how = takenBack
+          ? "deleted"
+          : transcript.passed
+            ? "pass"
+            : noNews
+              ? "no_news"
+              : wantsQuiet
+                ? "sentinel"
+                : "empty";
         if (await endQuietly(how, transcript.passed?.reason ?? "")) return;
         continue;
       }
@@ -10364,6 +10514,8 @@ function executedLabel(name: string, input: unknown): string {
 export interface CutTurnContext {
   said: string[];
   heard: string[];
+  /** What it was told of messages that changed (`changesText`). */
+  changed: string | null;
   /** Its answers people already read (`answerNow`), each cut to `CUT_RESULT_CHARS`. */
   posted: string[];
   results: string[];
@@ -10376,12 +10528,12 @@ const CUT_RESULT_CHARS = 300;
 /**
  * What the turns cut since the run's last finished one left, from its steps (a finished turn writes a `model_call`
  * step, a cut one never does, and one that paused for a person marks its own `paused`): its lines on the way
- * (`say_now`, the ones posted, and one the cut left open: it may be out), the messages people sent that it read mid-turn (live steering), the answers it posted
- * and what its calls through the bridge returned. The session the turn comes back in may have kept none of it (its CLI
+ * (`say_now`, the ones posted, and one the cut left open: it may be out), the messages people sent that it read mid-turn
+ * (live steering), those it was told had changed, the answers it posted and what its calls through the bridge returned. The session the turn comes back in may have kept none of it (its CLI
  * died with the turn), and a posted line is a promise people still wait on. A result from outside (a page, a mail) or
  * of a confidential thread is never written back into the prompt.
  */
-async function cutTurnContext(db: Executor, run: Pick<AgentRun, "id" | "orgId" | "workId">): Promise<CutTurnContext> {
+async function cutTurnContext(db: Executor, run: ToldRun & Pick<AgentRun, "workId">): Promise<CutTurnContext> {
   const steps = schema.agentRunSteps;
   const [last] = await db
     .select({ seq: sql<number | null>`max(${steps.seq})` })
@@ -10403,6 +10555,7 @@ async function cutTurnContext(db: Executor, run: Pick<AgentRun, "id" | "orgId" |
   const inputs = new Map<string, unknown>();
   const said: string[] = [];
   const heardIds = new Set<string>();
+  const changedIds: string[] = [];
   const results: string[] = [];
   const posted: string[] = [];
   const saying = new Map<string, string>();
@@ -10423,6 +10576,7 @@ async function cutTurnContext(db: Executor, run: Pick<AgentRun, "id" | "orgId" |
     if (kind === "context") {
       if (data.live === true && Array.isArray(data.steeredMessageIds))
         for (const m of data.steeredMessageIds) if (typeof m === "string") heardIds.add(m);
+      if (data.live === true && Array.isArray(data.toldChanges)) changedIds.push(...data.toldChanges);
       continue;
     }
     if (data.isError === true || typeof data.name !== "string") continue;
@@ -10439,7 +10593,10 @@ async function cutTurnContext(db: Executor, run: Pick<AgentRun, "id" | "orgId" |
   }
   const heard =
     heardIds.size > 0 ? await renderSteered(db, run.orgId, [...heardIds], { workId: run.workId ?? null }) : [];
+  const changed =
+    changedIds.length > 0 ? (await changesText(db, run, await changesById(db, run.orgId, changedIds))).text : null;
   return {
+    changed,
     said: [...said, ...saying.values()],
     heard: heard.map((m) => m.text),
     posted,
@@ -11069,9 +11226,8 @@ function routineRunIdOf(meta: Record<string, unknown> | null | undefined): strin
 }
 
 /**
- * The person who wrote the latest of these messages to `agentId`, if any: one that names it, quotes
- * it, or names no agent and quotes none (said to whoever works there, as in a DM). A message that names
- * or quotes only another agent is for that one.
+ * The person who wrote the latest of these messages to `agentId`, if any (`saidToAgent`). A message that names or
+ * quotes only another agent is for that one.
  */
 async function lastPersonAmong(
   db: Executor,
@@ -11080,7 +11236,6 @@ async function lastPersonAmong(
   ids: string[],
 ): Promise<{ userId: string; messageId: string; typed: boolean } | null> {
   if (ids.length === 0) return null;
-  const quoted = sql`${messages.meta} #>> '{replyTo,author,type}'`;
   const [row] = await db
     .select({
       userId: messages.authorUserId,
@@ -11094,9 +11249,7 @@ async function lastPersonAmong(
         inArray(messages.id, ids),
         eq(messages.authorType, "person"),
         isNull(messages.deletedAt),
-        sql`(${agentId}::uuid = any(${messages.mentionedAgentIds})
-          or (${quoted} = 'agent' and ${messages.meta} #>> '{replyTo,author,id}' = ${agentId})
-          or (cardinality(${messages.mentionedAgentIds}) = 0 and coalesce(${quoted}, '') <> 'agent'))`,
+        saidToAgent(agentId),
       ),
     )
     .orderBy(desc(messages.createdAt))
