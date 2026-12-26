@@ -22,7 +22,8 @@ afterAll(async () => {
 let t: TestedApp;
 beforeEach(async () => {
   service.seen.length = 0;
-  t = await testedApp(sandbox, { outside: service.outside });
+  // The live app's Listener would move by itself where a busy computer lets its lease of 20 s pass.
+  t = await testedApp(sandbox, { outside: service.outside, deps: { leaseMs: 3_600_000 } });
   t.computer.does = ({ verb }) => (verb === "screenshot" ? t.computer.makes("a.png", "png") : { value: null });
 });
 afterEach(() => t.close());
