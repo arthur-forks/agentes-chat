@@ -9,7 +9,7 @@ import {
 import { createFakeAppConnections } from "@agenteschat/adapters/app-database-fake";
 import { createAppSandbox } from "@agenteschat/adapters/app-sandbox";
 import { createFakeAppSandbox, type FakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
-import { and, eq, schema, sql } from "@agenteschat/db";
+import { and, eq, rowsOf, schema, sql } from "@agenteschat/db";
 import { source } from "../../adapters/test/app-build-contract";
 import {
   type AppAccountDeps,
@@ -30,6 +30,7 @@ import {
   decideReachRequest,
   drainOutbox,
   EXECUTION_JOB,
+  openAppDatabases,
   type ReachApproval,
   type ReachPieceView,
   setAppsOn,
@@ -61,6 +62,17 @@ export function executionsSandbox(npmRegistry?: string) {
     return known;
   };
   return { ...sandbox, build };
+}
+
+/** The apps' side of the test's database: the fake on the one in memory, or the server's own way in on `TEST_DATABASE_URL`. */
+async function appDatabasesOf({ db, pglite, pubsub }: Fixture, blobs: () => BlobStoreResolver) {
+  if (pglite)
+    return createAppDatabases({ db, connections: createFakeAppConnections(pglite), login: null, blobs, pubsub });
+  const [here] = rowsOf<{ name: string }>(await db.execute(sql`select current_database() as name`));
+  const url = new URL(process.env.TEST_DATABASE_URL as string);
+  url.pathname = `/${here?.name}`;
+  const masterSecret = "a stand-in for the server's key, thirty-two or more";
+  return openAppDatabases({ db, masterSecret, url: url.href, size: 10, blobs, pubsub });
 }
 
 /** What stands for the services outside, where one of these apps calls some. */
@@ -96,13 +108,7 @@ export async function executionsApp(
   const appSandbox = standingSandbox(f.db, sandbox);
   let now = new Date();
   const blobs = blobsOf(f);
-  const databases = createAppDatabases({
-    db: f.db,
-    connections: createFakeAppConnections(f.pglite as NonNullable<typeof f.pglite>),
-    login: null,
-    blobs: () => blobs,
-    pubsub: f.pubsub,
-  });
+  const databases = await appDatabasesOf(f, () => blobs);
   await databases.start();
   const keyWrapper = createLocalKeyWrapper("the secret of a test's server, thirty-two or more");
   const accounts = createAppAccounts({ db: f.db, keyWrappers: [keyWrapper] });

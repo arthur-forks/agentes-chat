@@ -41,7 +41,14 @@ import {
   takeVisitPart,
 } from "../src/index";
 import { type MadeCertificate, packCertificate } from "./certificate-files";
-import { type executionsApp as App, executionsApp, type executionsSandbox, PRELUDE, TABLES } from "./executions-app";
+import {
+  type executionsApp as App,
+  executionsApp,
+  type executionsSandbox,
+  type Outside,
+  PRELUDE,
+  TABLES,
+} from "./executions-app";
 import type { Fixture } from "./fixtures";
 
 export const SHOP = "shop.example.com";
@@ -188,7 +195,10 @@ export function standInComputer() {
     /** What its runner refuses everything with. */
     refuses: null as MachineErrorCode | null,
     asked: 0,
-    does: (_: VisitCommand): Handled => ({ value: null }),
+    does: (_: VisitCommand, __: string): Handled => ({ value: null }),
+    /** For a stand-in that shows whole pages: a browser opened with this profile, and a value was typed in it. */
+    opens: (_: string, __?: string): void => {},
+    types: (_: string, __: VisitTarget | VisitSpot, ___: string): void => {},
     /** The files that wait in its Visits' folders, and those the server had it send or let go of. */
     waiting: new Map<string, Uint8Array>(),
     sent: [] as { file: string; to?: VisitFileTo }[],
@@ -221,7 +231,9 @@ export function standInComputer() {
     const key = keys.get(keyId);
     if (key?.visit !== visit) throw new MachineRequestError("bad_request", "no such key");
     const aad = visitSecretAad({ keyId, visit, hosts });
-    it.typed.push({ value: await openSecret(key.privateKey, box, aad), hosts, target });
+    const value = await openSecret(key.privateKey, box, aad);
+    it.typed.push({ value, hosts, target });
+    it.types(visit, target, value);
   }
   async function show(visit: string, { keyId, hosts, box }: VisitCertificate) {
     const key = keys.get(keyId);
@@ -283,6 +295,7 @@ export function standInComputer() {
       if (request.certificate) await show(request.visit, request.certificate);
       open.set(request.visit, request.sites);
       it.profiles.push(request.key);
+      it.opens(request.visit, request.key);
       return { opened: true } as never;
     }
     if (request.op === "visit.send") {
@@ -294,7 +307,7 @@ export function standInComputer() {
     }
     if (request.op !== "visit.do") throw new Error(`not asked of an app: ${request.op}`);
     const answer: VisitAnswer = open.has(request.visit)
-      ? await it.does(request.command)
+      ? await it.does(request.command, request.visit)
       : { refused: { code: "visit_expired", reason: "computer_restarted" } };
     commands.push(request.command);
     if (request.command.verb === "fillSecret" && "value" in answer) {
@@ -355,6 +368,7 @@ export async function visitsApp(
     approves = true,
     on,
     binds,
+    outside,
     workspace,
     againMs = 5,
   }: {
@@ -365,6 +379,8 @@ export async function visitsApp(
     on?: Parameters<typeof addComputer>[1];
     /** What the pieces beside its browser are bound to. */
     binds?: (f: Fixture, piece: ReachPieceView) => Promise<Partial<ReachApproval>>;
+    /** The services that it calls beside the sites of its browsers. */
+    outside?: Outside;
     /** Of the workspace beside the app, as `executionsApp` takes it. */
     workspace?: Parameters<typeof App>[6];
     againMs?: number;
@@ -375,7 +391,7 @@ export async function visitsApp(
   const app: Awaited<ReturnType<typeof App>> = await executionsApp(
     sandbox,
     files,
-    undefined,
+    outside,
     undefined,
     approves
       ? async (f, pieces) => {

@@ -24,6 +24,9 @@
 #   scripts/app-sandbox-test.sh inbox 2g     by hand alone: the WhatsApp inbox of docs/examples, built and called, by
 #                                            Meta's API and by a phone
 #   scripts/app-sandbox-test.sh brain 2g     by hand alone: the second brain of docs/examples, its nights and its answers
+#   scripts/app-sandbox-test.sh month 2g     by hand alone: the monthly documents of docs/examples, a whole month of 300
+#                                            clients whose portals fail, in about 35 minutes; with MONTH_CLIENTS=24
+#                                            before it, in 3
 #   scripts/app-sandbox-test.sh libraries 2g by hand alone: real npm packages, from the public registry (libraries.ts)
 #
 # What follows a container's memory goes to `bun test` (`-t "a loop"`), or says which libraries.
@@ -44,7 +47,7 @@ beside=()
 export LANDLOCK_ABI=${LANDLOCK_ABI:-99}
 case ${1:-} in
   "") ;;
-  limits | together | lasting | build | files | listeners | sockets | standing | trying | inbox | brain | libraries)
+  limits | together | lasting | build | files | listeners | sockets | standing | trying | inbox | brain | month | libraries)
     suite=$1
     export APP_SANDBOX_MEMORY=${2:?how much memory: 1g or 2g}
     files+=(-f "$tests/limits.yml")
@@ -80,6 +83,12 @@ case ${1:-} in
     elif [ "$suite" = brain ]; then
       run=(test --timeout 60000 ./packages/engine/test/second-brain.test.ts)
       AGENTES_MEMORY=4g
+    elif [ "$suite" = month ]; then
+      run=(test ./packages/engine/test/regulatory-process-month.test.ts)
+      AGENTES_MEMORY=2500m
+      POSTGRES_IMAGE=$(sed -n 's/^ *image: \(pgvector\/pgvector:[^ ]*\).*/\1/p' docker-compose.yml | head -1)
+      export POSTGRES_IMAGE
+      files+=(-f "$tests/month.yml")
     fi
     if [ "$suite" = build ] || [ "$suite" = libraries ]; then
       files+=(-f "$tests/node.yml")
@@ -139,6 +148,11 @@ if [ "$suite" = listeners ]; then
   in_server env APP_SANDBOX_LIMITS=1 APP_SANDBOX_TEST_URL="$first" bun "${run[@]}" "$@"
   in_server env APP_SANDBOX_TEST_URL="$first" APP_SANDBOX_OTHER_URL="http://$project-app-sandbox-2:3200" \
     bun test --timeout 60000 ./packages/engine/test/workspace-app-listeners.test.ts -t "^(one copy|a stop|a message) "
+  exit
+fi
+if [ "$suite" = month ]; then
+  in_server env MONTH_CLIENTS="${MONTH_CLIENTS:-300}" TEST_DATABASE_URL="postgres://agentes:stand-in@$address:5432/agentes" \
+    bun "${run[@]}" "$@"
   exit
 fi
 if [ -n "$suite" ]; then

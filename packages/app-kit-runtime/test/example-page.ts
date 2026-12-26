@@ -8,8 +8,13 @@ export async function examplePage(app: string): Promise<ComponentType> {
       {
         name: "what an app's page is given",
         setup(build) {
-          const KIT = { "@agenteschat/app-kit": "../src", "@agenteschat/app-kit/files": "../src/pieces/files.tsx" };
-          build.onResolve({ filter: /^(react(\/.+)?|@agenteschat\/app-kit(\/files)?)$/ }, ({ path }) => ({
+          const KIT = {
+            "@agenteschat/app-kit": "../src",
+            "@agenteschat/app-kit/files": "../src/pieces/files.tsx",
+            "@agenteschat/app-kit/table": "../src/pieces/table.tsx",
+            "@agenteschat/app-kit/things": "../src/pieces/things.tsx",
+          };
+          build.onResolve({ filter: /^(react(\/.+)?|@agenteschat\/app-kit(\/\w+)?)$/ }, ({ path }) => ({
             path: Bun.resolveSync(KIT[path as keyof typeof KIT] ?? path, import.meta.dir),
             external: true,
           }));

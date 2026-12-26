@@ -486,6 +486,36 @@ minutes waiting for a browser, the 500 profiles and 5 GiB, the hour before the o
 the 256 KB of one list. The 30 seconds of a navigation is the time after which the stalled command failed by itself. As
 a limit it was not tried: the trial stopped its navigations after 10 s, and no real portal has met either.
 
+## Tried as an app that collects documents was built on it
+
+`docs/examples/regulatory-process` is an app written only with what the Building guide teaches. Each month it signs in as
+each client at three stand-in portals, downloads a document at each, packs them and leaves an email as a draft in a
+person's own mailbox. `packages/engine/test/regulatory-process{,-office,-month,-built}.test.ts` play it on a clock they
+move, with a stand-in for the computer's browsers, and `apps/server/test/runner/regulatory-process.test.ts` in a real
+Chrome.
+
+On the real App sandbox and a real PostgreSQL (`scripts/app-sandbox-test.sh month 2g`), a month of 300 clients took 34
+minutes, with its portals' failures, the app's process ended in the middle of its work, the computer off for a night and
+another Version made live: 750 documents came, and 150 were left to a person with the reason. It needed no change to the
+platform.
+
+What it had to arrange for itself, each still to be decided on:
+
+- **A page that waits holds a browser.** Of the four an app may have open, four captchas would stop all the others. The app
+  lets one page at a time wait for a person and one for the agent, and opens a certificate's page only once somebody is at
+  work, since that page waits 10 minutes.
+- **`atOnce` counts an execution that sleeps.** So each go at a portal is an execution of its own, and the one that waits
+  between two of them has no limit.
+- **`failure` gives an agent every kind of failure.** A portal that is down needs no agent. The app tells a page that
+  changed from one that is slow by seeing it twice, and lends the page itself.
+- **A file that the site sends to a page a person has goes nowhere.** Whoever solves a captcha hands the page back, and the
+  app downloads.
+- **A stream that the app's code makes is pulled outside its call** by the real runtime, so a file opened there was refused
+  (`no_call`, which its Step shows as a bare `failed`). The fake lets it through: only the month on the real App sandbox
+  showed it.
+- **The agent answers with the number of a link**, never with an address or a selector, so what it says leads nowhere but to
+  a link that is on the page.
+
 ## Alternatives turned down
 
 - **Playwright's API, or the screen layer's plans.** An API of the platform's own lets the server translate each
