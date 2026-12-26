@@ -9,7 +9,7 @@ import { outcomeOf } from "../assignments/outcome";
 import { assignments, byId, endAssignments } from "../assignments/state";
 import type { AppRef } from "../database";
 import { actsSql } from "../standing";
-import { callBack } from "./away";
+import { callBack, wakeComputers } from "./away";
 import { endCancelled } from "./cancel";
 import { afterwards } from "./decide";
 import { tellAnswers, tellEnds, tellHandOffs, withExecution } from "./events";
@@ -178,6 +178,7 @@ export function createAppExecutions(deps: AppExecutionDeps): AppExecutions {
       await tellHandOffs(deps);
       await haltOld(now);
       for (const { app, cancelled } of await cancelForgotten(deps, now)) await afterwards(deps, app, cancelled);
+      await wakeComputers(db);
       await sweepHalted(deps, now);
       await begin(now, ["sleeping", "waiting"]);
     },

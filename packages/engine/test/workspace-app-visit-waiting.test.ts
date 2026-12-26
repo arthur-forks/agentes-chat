@@ -1,7 +1,19 @@
 /** Work of an app that waits for a computer that is off (ADR 0411 §12). */
 import { afterAll, afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { and, eq, schema } from "@agenteschat/db";
-import { changeAppAccess, changeAppState, decideExecutions, EXECUTION_JOB, MachineDroppedError } from "../src/index";
+import { and, eq, isNull, schema } from "@agenteschat/db";
+import {
+  APP_HALTED_JOB,
+  appChanged,
+  changeAppAccess,
+  changeAppState,
+  decideExecutions,
+  drainOutbox,
+  EXECUTION_JOB,
+  MachineDroppedError,
+  markNotificationDone,
+  tellOfHaltedNow,
+} from "../src/index";
+import { APP_CHANGED_JOB } from "../src/workspace-apps/database/changes";
 import { executionsSandbox, MINUTE } from "./executions-app";
 import { SHOP, type StandIn, standInComputer, visiting, visitsApp } from "./visits-app";
 
@@ -176,5 +188,130 @@ describe("a Step whose computer is off", () => {
     await app.settle();
     expect(await app.row(id)).toMatchObject({ state: "cancelled", endedAt: expect.any(Date) });
     expect(await app.f.db.$count(schema.workspaceAppExecutionWork)).toBe(0);
+  });
+});
+
+describe("what the app's code reads of it", () => {
+  const reads = (id: string) => app.call("peek", { name: "work", id });
+
+  test("that its Step waits for a computer that is off, and since when, until it is done there", async () => {
+    await open();
+    const since = app.now().toISOString();
+    await turn(false);
+    const id = await app.start("work", opens());
+    expect(await reads(id)).toMatchObject({ browser: null });
+    await app.settle();
+    const waits = { state: "running", step: "part 0", browser: { state: "offline", since } };
+    expect(await reads(id)).toMatchObject(waits);
+    app.later(MINUTE);
+    expect(await reads(id)).toMatchObject(waits);
+    // Back, and its turn hasn't come yet.
+    await turn(true);
+    expect(await reads(id)).toMatchObject({ browser: { state: "busy", since } });
+    await app.settle();
+    expect(await reads(id)).toMatchObject({ state: "done", browser: null });
+  });
+
+  test("that it waits for a free one, there", async () => {
+    await open();
+    computer.atOnce = 0;
+    const id = await app.start("work", opens());
+    const done = app.settle();
+    while (computer.asked < 2) await Bun.sleep(5);
+    expect(await reads(id)).toMatchObject({ browser: { state: "busy", since: expect.any(String) } });
+    computer.atOnce = 1;
+    await done;
+    expect(await reads(id)).toMatchObject({ state: "done", browser: null });
+  });
+});
+
+describe("whoever looks after the app", () => {
+  const HOUR = 60 * MINUTE;
+  const inbox = () => ({ db: app.f.db, pubsub: app.f.pubsub, now: app.now });
+  /** The minute of the workers, and the inboxes brought to what it found. */
+  async function minute(ms = MINUTE) {
+    app.later(ms);
+    await app.executions.sweep();
+    app.later(3000);
+    await drainOutbox(
+      app.f.db,
+      {
+        [APP_HALTED_JOB]: ({ payload }) => tellOfHaltedNow(inbox(), app.app, payload),
+        [APP_CHANGED_JOB]: ({ payload }) => appChanged(inbox(), app.app, { state: payload.state === true }),
+      },
+      { now: app.now() },
+    );
+  }
+  const { notifications } = schema;
+  const told = () => app.f.db.select().from(notifications).where(isNull(notifications.doneAt));
+  async function waiting(count = 3) {
+    await open();
+    await turn(false);
+    const ids = await many(count);
+    await app.settle();
+    return ids;
+  }
+
+  test("is told once of all of it after an hour, again each day, and no more once the computer is back", async () => {
+    await waiting(12);
+    await minute(50 * MINUTE);
+    expect(await told()).toEqual([]);
+    await minute(10 * MINUTE);
+    const [first, ...rest] = await told();
+    expect(rest).toEqual([]);
+    expect(first).toMatchObject({
+      ...{ userId: app.f.owner.id, kind: "workspace_app_halted", waiting: true },
+      source: { workspaceAppId: app.app.id, label: "Long work" },
+      latest: { computer: "Studio", halted: 12 },
+    });
+    // Put away, it stays so for the day, whatever else comes to wait meanwhile.
+    await markNotificationDone(inbox(), app.f.owner.id, app.app.orgId, first?.id as string, true);
+    await many(1);
+    await app.settle();
+    await minute(20 * HOUR);
+    expect(await told()).toEqual([]);
+    await minute(4 * HOUR);
+    expect(await told()).toMatchObject([{ readAt: null, latest: { halted: 13, reminder: true } }]);
+    // Left where it is, it comes back on top the day after.
+    await app.f.db.update(notifications).set({ readAt: app.now() });
+    await minute(23 * HOUR);
+    expect(await told()).toMatchObject([{ readAt: expect.any(Date) }]);
+    await minute(2 * HOUR);
+    expect(await told()).toMatchObject([{ readAt: null }]);
+    await turn(true);
+    await minute();
+    expect(await told()).toEqual([]);
+  });
+
+  test("hears no more of it once the app is paused, and again as it goes on", async () => {
+    await waiting();
+    await minute(HOUR + MINUTE);
+    expect(await told()).toHaveLength(1);
+    await changeAppState(app.deps, app.asking, "pause");
+    await minute();
+    expect(await told()).toEqual([]);
+    await changeAppState(app.deps, app.asking, "resume");
+    await minute();
+    expect(await told()).toMatchObject([{ latest: { computer: "Studio", halted: 3 } }]);
+  });
+
+  test("hears no more of it once nothing waits any more", async () => {
+    const ids = await waiting();
+    await minute(HOUR + MINUTE);
+    expect(await told()).toHaveLength(1);
+    for (const id of ids) await decideExecutions(app.executions.deps, app.asking, { act: "cancel", which: { id } });
+    await minute();
+    expect(await told()).toEqual([]);
+  });
+
+  test("the workspace's own computer is woken for it", async () => {
+    const asleep = { kind: "managed", online: false, standbyAt: new Date() } as const;
+    await open({ on: asleep });
+    computer.offline = true;
+    await app.start("work", opens());
+    await app.settle();
+    await app.executions.sweep();
+    const [row] = await app.f.db.select().from(schema.machines).where(eq(schema.machines.id, app.machine.id));
+    expect(row?.wakeWantedAt).toBeInstanceOf(Date);
   });
 });
