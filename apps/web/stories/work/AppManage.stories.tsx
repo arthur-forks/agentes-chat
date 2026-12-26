@@ -451,7 +451,7 @@ export const Archived = at({ access: six, app: { listed: { standing: ARCHIVED } 
 const awayFrom = (computer: string) => ({ appActivity: { away: { computer, count: 12, since: approvedAt } } });
 export const WaitsForAComputer = at({ access: six, more: awayFrom("Studio") });
 export const WaitsForAComputerLong = at({
-  ...{ access: six, app: { listed: { standing: fakePause(["outdated", "person"]) } } },
+  access: six,
   more: awayFrom("The computer of the accounting department of the whole south region, beside the window"),
 });
 /** Archiving asks first. */
