@@ -25,7 +25,8 @@
 #                                            Meta's API and by a phone
 #   scripts/app-sandbox-test.sh brain 2g     by hand alone: the second brain of docs/examples, its nights and its answers
 #   scripts/app-sandbox-test.sh month 2g     by hand alone: the monthly documents of docs/examples, a whole month of 300
-#                                            clients whose portals fail; MONTH_CLIENTS=60 before it for fewer
+#                                            clients whose portals fail, in about 35 minutes; with MONTH_CLIENTS=24
+#                                            before it, in 3
 #   scripts/app-sandbox-test.sh libraries 2g by hand alone: real npm packages, from the public registry (libraries.ts)
 #
 # What follows a container's memory goes to `bun test` (`-t "a loop"`), or says which libraries.

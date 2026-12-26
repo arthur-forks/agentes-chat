@@ -12,7 +12,8 @@ import { executionsSandbox } from "./executions-app";
 import { type PortalOf, wordsOf } from "./regulatory-portals";
 import { DAY, HOUR, nthOf, type ProcessApp, processApp, TIMED, zipOf } from "./regulatory-process-app";
 
-setDefaultTimeout(60_000);
+// Under half a minute each, and twice that on a machine with other work.
+setDefaultTimeout(120_000);
 const HUNDREDS = Number(process.env.MONTH_CLIENTS ?? 0);
 const PORTALS = ["revenue", "city", "fund"] as const;
 const RENAMED = "Certificate of taxes on services (PDF)";

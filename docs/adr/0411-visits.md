@@ -492,7 +492,14 @@ a limit it was not tried: the trial stopped its navigations after 10 s, and no r
 each client at three stand-in portals, downloads a document at each, packs them and leaves an email as a draft in a
 person's own mailbox. `packages/engine/test/regulatory-process{,-office,-month,-built}.test.ts` play it on a clock they
 move, with a stand-in for the computer's browsers, and `apps/server/test/runner/regulatory-process.test.ts` in a real
-Chrome. It needed no change to the platform. What it had to arrange for itself, each still to be decided on:
+Chrome.
+
+On the real App sandbox and a real PostgreSQL (`scripts/app-sandbox-test.sh month 2g`), a month of 300 clients took 34
+minutes, with its portals' failures, the app's process ended in the middle of its work, the computer off for a night and
+another Version made live: 750 documents came, and 150 were left to a person with the reason. It needed no change to the
+platform.
+
+What it had to arrange for itself, each still to be decided on:
 
 - **A page that waits holds a browser.** Of the four an app may have open, four captchas would stop all the others. The app
   lets one page at a time wait for a person and one for the agent, and opens a certificate's page only once somebody is at

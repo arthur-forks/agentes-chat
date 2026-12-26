@@ -90,7 +90,7 @@ Its tests play the portals, a mailbox, the people and the agent, and contact no 
 - `packages/engine/test/regulatory-process.test.ts`: one client's documents, and each thing that gets in the way.
 - `packages/engine/test/regulatory-process-office.test.ts`: the date, the notices, the mailboxes, the list of clients.
 - `packages/engine/test/regulatory-process-month.test.ts`: a whole month on a clock the test moves. With hundreds of clients on
-  the real App sandbox it is run by hand: `scripts/app-sandbox-test.sh month 2g`.
+  the real App sandbox it is run by hand, in about 35 minutes: `scripts/app-sandbox-test.sh month 2g`.
 - `packages/engine/test/regulatory-process-built.test.ts`: an agent builds it with the guide and the tools it has.
 - `apps/server/test/runner/regulatory-process.test.ts`: the portals' files on their pages in a real Chrome.
 - `packages/app-kit-runtime/test/regulatory-process.test.tsx`: the page.
