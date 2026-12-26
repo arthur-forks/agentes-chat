@@ -3,7 +3,6 @@
  * everything that runs, starts, lists or shows an app. What pauses one is worked out from where it is written, so that a
  * pause ends with its cause and never takes another one's place.
  */
-import { APP_PROTOCOLS } from "@agenteschat/adapters";
 import { and, type Executor, eq, isNull, type SQL, schema, sql } from "@agenteschat/db";
 import { recordAudit } from "../audit";
 import { ForbiddenError } from "../errors";
@@ -11,6 +10,7 @@ import { appsPauseSql, standingRefusal } from "../standing";
 import { enqueueAppChanged } from "./database/changes";
 import { feedPaused } from "./operator-feed";
 import { isAppSql, isDraftSql } from "./seen";
+import { keptSql } from "./upgrades/served";
 
 const { workspaceApps } = schema;
 
@@ -71,7 +71,7 @@ const itsPauses = () =>
       "outdated",
       when(
         sql`exists (select 1 from workspace_app_versions v where v.id = workspace_apps.live_version_id
-        and v.protocol not in (${sql.raw(APP_PROTOCOLS.join(", "))}))`,
+        and not ${keptSql("protocol", sql`v.protocol`)})`,
         "outdated",
       ),
     ],

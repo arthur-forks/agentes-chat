@@ -503,6 +503,16 @@ describe("in place of the page", () => {
     }
   });
 
+  test("one that needs an update leads whoever may read its source to its Versions, and nobody else", async () => {
+    const outdated = { page: null, without: "needs_update", standing: fakePause(["outdated"]) } as const;
+    const way = () => within(document.querySelector(".app-page__state") as HTMLElement).queryByRole("link");
+    await open("/orders", fakeWorkspaceApp({ ...outdated, manages: true }));
+    expect(way()?.getAttribute("href")).toEndWith("/app-versions/orders");
+    cleanup();
+    await open("/orders", fakeWorkspaceApp({ ...outdated, viewer: { id: "u-walter", name: "Walter", level: "use" } }));
+    expect(way()).toBeNull();
+  });
+
   test("one whose files the storage lost says why once", async () => {
     await open("/orders", fakeWorkspaceApp({ page: null, without: "files_lost", standing: fakePause(["files"]) }));
     expect(screen().getByText("Não dá para abrir Orders agora")).toBeTruthy();

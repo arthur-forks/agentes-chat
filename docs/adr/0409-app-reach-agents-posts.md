@@ -81,8 +81,10 @@
   `workspace_app` in `messages.origin`. A Need says `post: true`; what a person approved is in `places/approved.ts`. The
   answers under a post, as every message of a channel the app reads, reach the code through
   `packages/engine/src/workspace-apps/messages/` (ADR 0406 §6). A post is drawn by the web's `components/workspace-app/PostedApp.tsx` and the phone's `features/chat/PostedApp.tsx`, inside the rows of
-  every message. The Building guide's topic is `packages/app/skills/posts.md`. Tests:
-  `packages/engine/test/workspace-app-{posts,messages}.test.ts` (their app: `posts-app.ts`).
+  every message. The Building guide's topic is `packages/app/skills/posts.md`. An edit and
+  a deletion go the way of a person's (ADR 0336): `followPost` in `packages/engine/src/message-changes.ts` has the quotes, the
+  inboxes, the search, the summaries and the forwards follow, but keeps no version, and a deleted post never comes back.
+  Tests: `packages/engine/test/workspace-app-{posts,messages}.test.ts` (their app: `posts-app.ts`).
 - Code of Assignments (§12, §13): `packages/engine/src/workspace-apps/assignments/`. The first yes is the kind `agent` of
   `reach.ts`: `approved.ts` what a person gave, `bind.ts` which agent it is, how far it may go and who may choose it
   (table `workspace_app_agents`, taken back with `agentsOut` and asked for again with `agentsAgain`). The second is `switch.ts`
@@ -414,7 +416,7 @@ directly. The promise has to be made when the Reach is approved.
   made by the app, so whoever reads the channel can open it (ADR 0415). A post takes at most 10 files of 256
   MiB each, a starting value.
 - Code posts through the channel's Need (`post`), and may `reply` in a thread under its own posts, `edit` them and
-  `delete` them.
+  `delete` them. What repeats a post's words follows both, as for a person's message (ADR 0336). A deletion is for good.
 - **A post wakes no one.** A mention of an agent or of a person in it is plain text. The router and a channel's
   responsible agent do not act on it. It notifies no one beyond the channel's ordinary unread mark.
 - **A post carries an origin of its own**, apart from an Integration app's, and is never a person's own words: an

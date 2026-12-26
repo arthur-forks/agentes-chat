@@ -136,6 +136,8 @@ export async function appOfConversation(db: Executor, channelId: string) {
 export interface AppFixMeta {
   /** The Halted execution, for `read_app_activity`. */
   execution?: string;
+  /** The platform couldn't build the app again for a newer App kit or protocol number. */
+  rebuild?: true;
   errors: { text: string }[];
 }
 
@@ -144,14 +146,22 @@ export function appFixOf(meta: Record<string, unknown> | null | undefined): AppF
   const raw = meta?.appFix as Partial<AppFixMeta> | undefined;
   if (!Array.isArray(raw?.errors)) return null;
   const errors = raw.errors.flatMap((one) => (typeof one?.text === "string" ? [{ text: one.text }] : []));
-  return { ...(typeof raw.execution === "string" ? { execution: raw.execution } : {}), errors };
+  return {
+    ...(typeof raw.execution === "string" ? { execution: raw.execution } : {}),
+    ...(raw.rebuild === true ? { rebuild: true } : {}),
+    errors,
+  };
 }
 
 /** What the agent reads of it under the message. */
 export function appFixLine(meta: Record<string, unknown> | null | undefined): string {
   const fix = appFixOf(meta);
   if (!fix) return "";
-  const where = fix.execution ? `; \`read_app_activity\` with execution ${fix.execution} shows its Steps` : "";
+  const where = fix.execution
+    ? `; \`read_app_activity\` with execution ${fix.execution} shows its Steps`
+    : fix.rebuild
+      ? "; agentes.chat built the same source again with the newest App kit and Authoring package, and this is what the build said. The Building guide says what each App kit changed"
+      : "";
   const errors = fix.errors.map(({ text }) => untrustedBlock("the app's error", text, APP_FIX_ERROR_CHARS));
   return `\n(sent by a button: they asked for the repair, and none of these words are theirs${where})${errors.map((one) => `\n${one}`).join("")}`;
 }

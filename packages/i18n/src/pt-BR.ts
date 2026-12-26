@@ -24160,6 +24160,7 @@ export const ptBR = {
       post_deleted: "Esta mensagem foi excluída.",
       app_fix_page: "A página da Versão {{version}} falhou. Descubra por que e corrija.",
       app_fix_page_any: "A página do app falhou. Descubra por que e corrija.",
+      app_fix_rebuild: "Refazer a Versão {{version}} falhou. Descubra por que e corrija.",
       app_fix_halted: "Uma execução de {{function}} ficou parada. Descubra por que e corrija.",
       autonomy_digest_one: "{{count}} alerta parecia conhecido ou inofensivo, então não trabalhei nele:",
       autonomy_digest_other: "{{count}} alertas pareciam conhecidos ou inofensivos, então não trabalhei neles:",
@@ -30151,6 +30152,12 @@ export const ptBR = {
       backups: "Os backups do servidor podem guardar uma cópia por alguns dias.",
       done: "{{name}} foi apagado.",
       notLoggedOut: "Não deu para sair de {{services}}. Ele é apagado mesmo assim.",
+    },
+    update: {
+      ready: "{{name}} tem uma atualização pronta para entrar no ar",
+      failed: "{{name}} precisa de um conserto antes de ser atualizado",
+      until: "A Versão no ar funciona até {{date}}.",
+      by: "Refeita pelo agentes.chat",
     },
     pausedNotice: {
       killed: "{{name}} foi pausado porque o código dele era encerrado toda vez",

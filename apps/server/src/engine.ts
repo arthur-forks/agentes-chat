@@ -206,6 +206,7 @@ import {
   ROUTER_QUIET_MS,
   type RunExecutorDeps,
   reauthorizeStream,
+  rebuildApp,
   recheckStream,
   releaseRunPhones,
   reportLodiLaneErrors,
@@ -1484,6 +1485,20 @@ export function buildEngine(o: EngineOptions) {
         },
         app,
       ));
+  const appRebuilds: JobDeps["appRebuilds"] =
+    appSandbox &&
+    ((app) =>
+      rebuildApp(
+        {
+          db,
+          blobs: artifacts.blobs,
+          appSandbox,
+          rateLimiter: adapters.rateLimiter,
+          pubsub: adapters.pubsub,
+          log: o.log,
+        },
+        app,
+      ));
   const handlers = createJobHandlers({
     ...jobDeps,
     appSandbox,
@@ -1496,6 +1511,7 @@ export function buildEngine(o: EngineOptions) {
     appMessages,
     appAccountChanges,
     appFiles,
+    appRebuilds,
   });
   Object.assign(
     handlers,

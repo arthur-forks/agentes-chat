@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
 import { notification } from "../../test/fakes/notifications";
+import { fakeWorkspaceApp } from "../../test/fakes/workspace-apps";
 import { ADA_ID, ATLAS_ID, ENG_ID, NOW, ORG_ID, screen } from "../app";
 
 const meta = {
@@ -310,6 +311,40 @@ export const AppHaltedWork: StoryObj = {
           kind: "workspace_app_halted_over",
           source: { workspaceAppId: APP, label: "Supplier contracts" },
           latest: { function: "renew", halted: 12 },
+        }),
+        ...items(),
+      ],
+    },
+  }),
+  tags: ["narrow", "long-text"],
+};
+
+/** Apps built again for a newer App kit: one that couldn't be, with what broke, and one ready to make live. */
+export const AppUpdates: StoryObj = {
+  ...screen(`${path}?item=n-app-1`, {
+    state: {
+      openedApps: [
+        fakeWorkspaceApp({
+          app: { id: APP, handle: "contracts", name: "Quarterly supplier contracts and price changes", draft: false },
+          talk: { builder: { id: ATLAS_ID, name: "Atlas", handle: "atlas" } },
+        }),
+      ],
+      notifications: [
+        told("n-app-1", "", 3, {
+          kind: "workspace_app_update",
+          waiting: true,
+          source: { workspaceAppId: APP, label: "Quarterly supplier contracts and price changes" },
+          latest: {
+            statusTo: "failed",
+            text: "lib/reports/quarterly-totals-of-every-shop.tsx, line 112: Type '{ columns: Column<Order>[]; dense: true; }' is not assignable to type 'TableProps<Order>'.",
+            until: "2027-12-20T12:00:00.000Z",
+          },
+        }),
+        told("n-app-2", "", 8, {
+          kind: "workspace_app_update",
+          waiting: true,
+          source: { workspaceAppId: APP, label: "Orders" },
+          latest: { statusTo: "ready", version: 9, until: "2027-12-20T12:00:00.000Z" },
         }),
         ...items(),
       ],

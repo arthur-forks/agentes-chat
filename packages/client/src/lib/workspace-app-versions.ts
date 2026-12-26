@@ -275,14 +275,14 @@ export const waitsPoints = (t: TFunction, waitsFor: WorkspaceAppVersion["waitsFo
   });
 
 /** Whether making it live is going back: another one, made after it, is live. */
-export const goesBack = ({ version, live }: Pick<WorkspaceAppVersion, "version" | "live">) =>
-  live !== null && version.number < live;
+export const goesBack = ({ version, live, older }: Pick<WorkspaceAppVersion, "version" | "live" | "older">) =>
+  older?.live ?? (live !== null && version.number < live);
 
 /** What the Versions between it and the live one said of themselves. */
 function betweenPart(t: TFunction, version: WorkspaceAppVersion): VersionPart[] {
   const { between, betweenMore, against } = version;
   if (between.length === 0) return [];
-  const back = against !== null && version.version.number < against;
+  const back = version.older?.against ?? (against !== null && version.version.number < against);
   return [
     {
       key: "between",
@@ -586,7 +586,11 @@ export function useGoLive(
 }
 
 /** Who made a Version: "By Dev for Ana". */
-export function versionBy(t: TFunction, { by: { user, agent } }: Pick<WorkspaceAppVersionLine, "by">): string | null {
+export function versionBy(
+  t: TFunction,
+  { by: { user, agent }, rebuiltOf }: Pick<WorkspaceAppVersionLine, "by" | "rebuiltOf">,
+): string | null {
+  if (rebuiltOf) return t("workspaceApps.update.by");
   if (user && agent) return t("workspaceApps.versions.byFor", { agent: agent.name, name: user.name });
   const name = (user ?? agent)?.name;
   return name ? t("workspaceApps.versions.by", { name }) : null;

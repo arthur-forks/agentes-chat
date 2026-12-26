@@ -12,6 +12,7 @@ export interface ChipProps {
   tone?: Tone; size: "sm" | "md"; items: readonly Item[]; onPress?: (at: { x: number }) => void }
 export declare function Chip(props: ChipProps): string;
 export declare function useRoute(): { route: string; state: "in" | "out"; go: (to: string) => void };
+export declare function useSend(): { send: (to: { key: string } | { id: string }) => void };
 export declare function useTool<N extends Tone | "x">(name: N): { rows: string[] };
 `;
 const dirs: string[] = [];
@@ -43,6 +44,11 @@ const after = async (from: string, to: string) => {
   const now = await read(KIT.replace(from, to));
   return { broken: broken((await before).facts, now), added: added((await before).facts, now) };
 };
+
+test("what stays as it was keeps every promise", async () => {
+  const now = await read(KIT);
+  expect(broken((await before).facts, now)).toEqual([]);
+});
 
 describe("a promise that is gone", () => {
   const cases: [what: string, from: string, to: string, says: string][] = [

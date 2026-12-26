@@ -345,6 +345,8 @@ function appTargetHref(target: OpenTarget): AppHref {
       return appExecutionsHref(target.params.app, { on: haltedOnOf(target.search) ?? undefined });
     case "/org/$orgId/app-manage/$app":
       return appManageHref(target.params.app, target.search?.tab);
+    case "/org/$orgId/app-versions/$app":
+      return appVersionHref(target.params.app);
     default:
       return "/connectors";
   }

@@ -21,6 +21,7 @@
     "./page": "./src/page.tsx",
     "./build": "./scripts/build.ts",
     "./files": "./scripts/files.ts",
+    "./frozen": "./scripts/frozen.ts",
     "./testing": "./testing/index.ts"
   },
   "scripts": {
@@ -38,6 +39,7 @@
     "react-dom": "^19.2.8"
   },
   "devDependencies": {
+    "@agenteschat/adapters": "workspace:*",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.8",
     "@types/react": "^19.2.18",

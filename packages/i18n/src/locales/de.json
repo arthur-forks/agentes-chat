@@ -22978,6 +22978,7 @@
       "post_deleted": "Diese Nachricht wurde gelöscht.",
       "app_fix_page": "Die Seite von Version {{version}} ist fehlgeschlagen. Finde heraus, warum, und behebe es.",
       "app_fix_page_any": "Die Seite der App ist fehlgeschlagen. Finde heraus, warum, und behebe es.",
+      "app_fix_rebuild": "Der Neubau von Version {{version}} ist fehlgeschlagen. Finde heraus, warum, und behebe es.",
       "app_fix_halted": "Eine Ausführung von {{function}} wurde angehalten. Finde heraus, warum, und behebe es.",
       "autonomy_digest_one": "{{count}} Alarm wirkte bekannt oder harmlos, deshalb habe ich nicht daran gearbeitet:",
       "autonomy_digest_other": "{{count}} Alarme wirkten bekannt oder harmlos, deshalb habe ich nicht daran gearbeitet:",
@@ -28601,6 +28602,12 @@
       "backups": "Die Backups des Servers können noch einige Tage eine Kopie enthalten.",
       "done": "{{name}} wurde gelöscht.",
       "notLoggedOut": "Die Abmeldung bei {{services}} hat nicht geklappt. Die App wird trotzdem gelöscht."
+    },
+    "update": {
+      "ready": "{{name}} hat ein Update, das live gehen kann",
+      "failed": "{{name}} braucht eine Korrektur, bevor ein Update möglich ist",
+      "until": "Die Version, die live ist, funktioniert bis {{date}}.",
+      "by": "Von agentes.chat neu gebaut"
     },
     "pausedNotice": {
       "killed": "{{name}} wurde pausiert, weil ihr Code immer wieder beendet wurde",

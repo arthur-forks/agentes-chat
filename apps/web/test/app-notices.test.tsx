@@ -5,7 +5,7 @@ setupDom();
 
 import type { AppNotification } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
-import { createFakeApi, ENG_ID, type FakeState, ORG_ID, seedState } from "./fake-api";
+import { ADA_ID, createFakeApi, ENG_ID, type FakeState, ORG_ID, seedState } from "./fake-api";
 import { notification } from "./fakes/notifications";
 import { fakeAppEntry, fakeWorkspaceApp } from "./fakes/workspace-apps";
 import { renderApp, screen, settle } from "./render";
@@ -138,6 +138,43 @@ describe("in the inbox", () => {
     await press("Abrir", await open("p"));
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/app-manage/${APP}`);
     expect(router.state.location.search).toEqual({ tab: "activity" });
+  });
+
+  test("an app that couldn't be built again says what broke, and its builder is asked from there", async () => {
+    const failed = told("u", "", {
+      kind: "workspace_app_update",
+      waiting: true,
+      source: { workspaceAppId: APP, label: "Pedidos" },
+      latest: { statusTo: "failed", text: "page.tsx, line 12: no such prop", until: "2099-12-20T12:00:00.000Z" },
+    });
+    const app = { id: APP, handle: "orders", name: "Pedidos", draft: false };
+    const talk = { builder: { id: ADA_ID, name: "Ada", handle: "ada" } };
+    const { router, calls } = await go("notifications", {
+      notifications: [failed],
+      openedApps: [fakeWorkspaceApp({ app, talk })],
+    });
+    expect(row("u")?.textContent).toContain("Pedidos precisa de um conserto antes de ser atualizado.");
+    const read = await open("u");
+    expect(read.textContent).toContain("A Versão no ar funciona até 20 de dezembro de 2099.");
+    expect(read.textContent).toContain("page.tsx, line 12: no such prop");
+    await press("Pedir a Ada para corrigir", read);
+    expect(calls("workspaceApps.askToFix")).toEqual([[APP, { rebuild: true }]]);
+    expect(router.state.location.pathname).toStartWith(`/org/${ORG_ID}/apps/`);
+  });
+
+  test("one built again opens the app's Versions, where a person makes it live", async () => {
+    const ready = told("u", "", {
+      kind: "workspace_app_update",
+      waiting: true,
+      source: { workspaceAppId: APP, label: "Pedidos" },
+      latest: { statusTo: "ready", version: 9 },
+    });
+    const { router } = await inbox([ready]);
+    const read = await open("u");
+    expect(read.textContent).toContain("Pedidos tem uma atualização pronta para entrar no ar");
+    expect(within(read).queryByRole("button", { name: /para corrigir/ })).toBeNull();
+    await press("Abrir", read);
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/app-versions/${APP}`);
   });
 
   test("an app's words are text, whatever they look like", async () => {

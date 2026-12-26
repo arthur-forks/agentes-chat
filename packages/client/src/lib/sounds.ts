@@ -139,6 +139,8 @@ const BY_KIND: Partial<Record<NotificationKind, SoundName>> = {
   // A page of its browser waits on you.
   workspace_app_hand_off: "attention",
   workspace_app_passed: "done",
+  // A Version of it to make live, or to have mended.
+  workspace_app_update: "attention",
   // Its Halted executions wait on you, and one cancelled after 30 days is over.
   workspace_app_halted: "attention",
   workspace_app_halted_over: "done",

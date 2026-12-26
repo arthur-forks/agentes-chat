@@ -68,7 +68,7 @@ export async function readBuilt(incoming: Incoming): Promise<{ reply: BuildReply
 }
 
 export async function withBuildChecks(
-  { files, signal }: AppBuild,
+  { files, signal, byPlatform }: AppBuild,
   registry: string | null,
   run: (mirror: NpmMirror) => Promise<{ reply: BuildReply; files: Map<string, Uint8Array> }>,
 ): Promise<AppBuildAnswer> {
@@ -94,6 +94,9 @@ export async function withBuildChecks(
     const { reply, files: made } = await run(mirror);
     signal?.throwIfAborted();
     // The installer knows only that a package didn't come. Why, only the mirror does.
+    if (!reply.ok && "problems" in reply && !mirror.problem && mirror.isAway && byPlatform)
+      // Whoever asked for one tries again. The platform would hold it against the app (ADR 0403 §10).
+      return { ok: false, error: { code: "unreachable", reason: "npm_registry", retryable: true } };
     if (!reply.ok) return "problems" in reply && mirror.problem ? { ok: false, problems: [mirror.problem] } : reply;
     const { checkDeclaration } = await import("./declaration");
     const checked = checkDeclaration(reply.facts.declaration);

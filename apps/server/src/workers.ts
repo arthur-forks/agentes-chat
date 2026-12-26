@@ -101,6 +101,7 @@ import {
   purgeTelegramUpdates,
   queueApprovalDigests,
   queueDomainChecks,
+  queueRebuild,
   queueSurfaceNudges,
   reapRoutineRuns,
   recheckStuckPlans,
@@ -132,6 +133,7 @@ import {
   sweepTests,
   sweepWidgetDrafts,
   sweptBefore,
+  tellOfRebuilds,
   type VoiceDeps,
   type WikiGitSyncDeps,
   wakeParkedWithRoom,
@@ -444,6 +446,9 @@ export const WORKER_INTERVALS_MS = {
   appAccounts: 60_000,
   /** Whether what the storage lost of apps is back (ADR 0404 §13), as after a restore of the database alone. */
   appFiles: 3600_000,
+  /** Apps that a newer release has to build again (ADR 0403 §10): the next of them, and what their owners are told. */
+  appRebuilds: 60_000,
+  appRebuildsTold: 3600_000,
   /** What changed in the places apps read, and how often they did, once it is too old to be asked for (ADR 0409 §6). */
   appPlaces: 3600_000,
   /** Bytes of the files that apps replaced, deleted or never finished (ADR 0415 §3), an hour after. */
@@ -826,6 +831,15 @@ export function startWorkers(deps: WorkerDeps) {
     });
     every("appFiles", WORKER_INTERVALS_MS.appFiles, async () => {
       if (await sweepsHere(db, deps.role)) await sweepLostAppFiles(db);
+    });
+    every("appRebuilds", WORKER_INTERVALS_MS.appRebuilds, async () => {
+      if (await sweepsHere(db, deps.role)) await queueRebuild(db);
+    });
+    every("appRebuildsTold", WORKER_INTERVALS_MS.appRebuildsTold, async () => {
+      if (await sweepsHere(db, deps.role))
+        await tellOfRebuilds({ db, pubsub: deps.pubsub }, (appId, error) =>
+          log.warn("an app's owner wasn't told of its rebuild", { appId, error: String(error) }),
+        );
     });
   }
   if (channelSenders) {

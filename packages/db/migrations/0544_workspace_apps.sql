@@ -1017,6 +1017,19 @@ CREATE TABLE "workspace_app_places" (
 	CONSTRAINT "workspace_app_places_app_id_user_id_pk" PRIMARY KEY("app_id","user_id")
 );
 --> statement-breakpoint
+CREATE TABLE "workspace_app_rebuilds" (
+	"app_id" uuid PRIMARY KEY NOT NULL,
+	"org_id" uuid NOT NULL,
+	"version_id" uuid NOT NULL,
+	"protocol" integer NOT NULL,
+	"kit_major" integer NOT NULL,
+	"retry_at" timestamp with time zone,
+	"tries" integer DEFAULT 0 NOT NULL,
+	"made_id" uuid,
+	"problems" jsonb,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE "workspace_app_requests" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"org_id" uuid NOT NULL,
@@ -1090,6 +1103,7 @@ CREATE TABLE "workspace_app_versions" (
 	"app_id" uuid NOT NULL,
 	"number" integer NOT NULL,
 	"base_number" integer,
+	"rebuilt_of" integer,
 	"declaration" jsonb NOT NULL,
 	"pieces" jsonb NOT NULL,
 	"replaced" jsonb DEFAULT '[]'::jsonb NOT NULL,
@@ -1347,6 +1361,10 @@ ALTER TABLE "workspace_app_page_errors" ADD CONSTRAINT "workspace_app_page_error
 ALTER TABLE "workspace_app_page_errors" ADD CONSTRAINT "workspace_app_page_errors_version_fk" FOREIGN KEY ("version_id") REFERENCES "public"."workspace_app_versions"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_places" ADD CONSTRAINT "workspace_app_places_app_id_workspace_apps_id_fk" FOREIGN KEY ("app_id") REFERENCES "public"."workspace_apps"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_places" ADD CONSTRAINT "workspace_app_places_member_fk" FOREIGN KEY ("org_id","user_id") REFERENCES "public"."organization_members"("org_id","user_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "workspace_app_rebuilds" ADD CONSTRAINT "workspace_app_rebuilds_app_id_workspace_apps_id_fk" FOREIGN KEY ("app_id") REFERENCES "public"."workspace_apps"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "workspace_app_rebuilds" ADD CONSTRAINT "workspace_app_rebuilds_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "workspace_app_rebuilds" ADD CONSTRAINT "workspace_app_rebuilds_version_id_workspace_app_versions_id_fk" FOREIGN KEY ("version_id") REFERENCES "public"."workspace_app_versions"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "workspace_app_rebuilds" ADD CONSTRAINT "workspace_app_rebuilds_made_id_workspace_app_versions_id_fk" FOREIGN KEY ("made_id") REFERENCES "public"."workspace_app_versions"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_requests" ADD CONSTRAINT "workspace_app_requests_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_requests" ADD CONSTRAINT "workspace_app_requests_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_requests" ADD CONSTRAINT "workspace_app_requests_agent_id_agents_id_fk" FOREIGN KEY ("agent_id") REFERENCES "public"."agents"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
@@ -1589,6 +1607,9 @@ CREATE INDEX "workspace_app_page_errors_app_id_last_at_index" ON "workspace_app_
 CREATE INDEX "workspace_app_page_errors_org_id_index" ON "workspace_app_page_errors" USING btree ("org_id");--> statement-breakpoint
 CREATE INDEX "workspace_app_page_errors_last_at_index" ON "workspace_app_page_errors" USING btree ("last_at");--> statement-breakpoint
 CREATE INDEX "workspace_app_places_org_id_user_id_index" ON "workspace_app_places" USING btree ("org_id","user_id");--> statement-breakpoint
+CREATE INDEX "workspace_app_rebuilds_org_id_index" ON "workspace_app_rebuilds" USING btree ("org_id");--> statement-breakpoint
+CREATE INDEX "workspace_app_rebuilds_version_id_index" ON "workspace_app_rebuilds" USING btree ("version_id");--> statement-breakpoint
+CREATE INDEX "workspace_app_rebuilds_made_id_index" ON "workspace_app_rebuilds" USING btree ("made_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "workspace_app_requests_open" ON "workspace_app_requests" USING btree ("app_id") WHERE "workspace_app_requests"."status" = 'pending';--> statement-breakpoint
 CREATE INDEX "workspace_app_requests_app_id_created_at_index" ON "workspace_app_requests" USING btree ("app_id","created_at");--> statement-breakpoint
 CREATE INDEX "workspace_app_requests_org_id_index" ON "workspace_app_requests" USING btree ("org_id");--> statement-breakpoint
@@ -1960,16 +1981,8 @@ DECLARE
   it record;
 BEGIN
   IF TG_OP = 'INSERT' AND NEW.thread_id IS NOT NULL THEN
-    -- An answer and the post's deletion wait for one another. An answer that came second finds its place in the channel
-    -- again, empty, as the deletion of a post that was answered leaves it.
+    -- An answer and the post's deletion wait for one another: one that comes second is no answer to it.
     PERFORM 1 FROM workspace_app_posts WHERE message_id = NEW.thread_id FOR KEY SHARE;
-    IF FOUND THEN
-      UPDATE messages m SET deleted_at = NULL, body = 'This message was deleted.', edited_at = m.deleted_at,
-          meta = jsonb_build_object('app', jsonb_build_object('id', w.app_id, 'name', w.app_name, 'workspace', true),
-            'readOutside', true, 'bodyCode', 'post_deleted')
-        FROM workspace_app_posts w WHERE w.message_id = NEW.thread_id AND w.deleted_at IS NOT NULL
-          AND m.id = w.message_id AND m.org_id = w.org_id AND m.deleted_at IS NOT NULL;
-    END IF;
   END IF;
   IF TG_OP = 'DELETE' THEN it := OLD; ELSE it := NEW; END IF;
   IF it.author_type = 'app' OR NOT (EXISTS (SELECT 1 FROM workspace_app_bound_places p WHERE p.channel_id = it.channel_id)

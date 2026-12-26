@@ -86,6 +86,7 @@ import { conversationReaderSql } from "./task-access";
 import { followThreadName, renameRangesOf, renewThreadTitle } from "./threads";
 import { dropMessageVoice, type VoiceDeps } from "./voice";
 import { syncWikiLinks } from "./wiki-links";
+import { workspaceAppOf } from "./workspace-apps/posts/author";
 import { keptOrg } from "./workspace-deletion";
 
 const {
@@ -342,13 +343,7 @@ export async function deleteMessage(deps: MessageChangeDeps, userId: string, org
       .where(and(eq(messages.id, before.id), inMillisecondOf(messages.createdAt, before.createdAt)))
       .returning();
     if (!after) throw new NotFoundError("Message not found");
-    const own = await forgetLearned(held, before);
-    const passedOn = await followForwards(tx, before);
-    const renamed = await settle(held, before, after);
-    const theirs = await settlePassedOn(held, passedOn);
-    renamed.push(...theirs.renamed);
-    const learned = [...own.learned, ...theirs.learned];
-    const proposals = [...own.proposals, ...theirs.proposals];
+    const { passedOn, renamed, learned, proposals } = await letGo(held, before, after);
     // Once no message that passed it on shows its files anymore.
     const fileIds = deps.artifacts ? await filesOfItsOwn(tx, before) : [];
     const undo: DeletedWith = {
@@ -379,6 +374,50 @@ export async function deleteMessage(deps: MessageChangeDeps, userId: string, org
   for (const root of gone?.renamed ?? []) await tell(deps, root, true);
   for (const p of gone?.proposals ?? []) await proposalSettled(deps, { ...p, status: "stale" }).catch(() => {});
 }
+
+/** A message just deleted: what was learned from it, what passed it on and everything else that holds its words let go. */
+async function letGo(held: { db: Transaction; pubsub: PubSub }, before: Message, after: Message) {
+  const own = await forgetLearned(held, before);
+  const passedOn = await followForwards(held.db, before);
+  const renamed = await settle(held, before, after);
+  const theirs = await settlePassedOn(held, passedOn);
+  return {
+    passedOn,
+    renamed: [...renamed, ...theirs.renamed],
+    learned: [...own.learned, ...theirs.learned],
+    proposals: [...own.proposals, ...theirs.proposals],
+  };
+}
+
+/**
+ * A Workspace app changed or deleted a post of its own (ADR 0409 §10), in the transaction that did: whatever holds its
+ * words follows, as when a person does it. No version is kept, for nobody brings one back. Once that is committed, the
+ * answer tells the apps.
+ */
+export async function followPost(
+  { pubsub = SILENT, artifacts }: Partial<Omit<MessageChangeDeps, "db">>,
+  tx: Transaction,
+  before: Message,
+  after: Message,
+): Promise<(db: Database) => Promise<void>> {
+  const events = holdEvents(pubsub);
+  const held = { db: tx, pubsub: events.pubsub };
+  const isGone = after.deletedAt !== null;
+  const { passedOn, renamed, learned, proposals } = isGone
+    ? await letGo(held, before, after)
+    : { passedOn: [], renamed: await settle(held, before, after), learned: [], proposals: [] };
+  if (artifacts) for (const copy of passedOn) await trashCopies({ ...artifacts, ...held }, copy);
+  if (learned.length > 0) await publishListChanged(events.pubsub, after.orgId, "memory");
+  if (isGone) await tellGone(held, after);
+  else await publishMessageChanged(events.pubsub, listedAt(after));
+  return async (db) => {
+    await events.flush();
+    for (const one of renamed) await tell({ db, pubsub }, one, true);
+    for (const p of proposals) await proposalSettled({ db, pubsub }, { ...p, status: "stale" }).catch(() => {});
+  };
+}
+/** Where nobody listens. */
+const SILENT: PubSub = { publish: async () => {}, subscribe: () => () => {} };
 
 /** What copied the words that left these forwarded messages follows, as for a message of its own (`settle`). */
 async function settlePassedOn(held: { db: Transaction; pubsub: PubSub }, passedOn: Followed[]) {
@@ -557,12 +596,13 @@ async function tell(deps: MessageChangeDeps, message: Message, changed: boolean)
 /** A message is gone from the screens. With a reply still there it leaves its place, for its thread. */
 async function tellGone(deps: { db: Database; pubsub: PubSub }, m: Message) {
   const replied = m.threadId === null && (await threadRoot(deps.db, m.orgId, m.id)) !== null;
+  const [tombstone] = replied ? await withMessageDetails(deps.db, m.orgId, [m]) : [];
   await publishChannelEvent(deps.pubsub, {
     type: "message.deleted",
     channelId: m.channelId,
     threadId: m.threadId,
     messageId: m.id,
-    ...(replied ? { tombstone: messageView(m) } : {}),
+    ...(tombstone ? { tombstone } : {}),
   });
   await publishMessageChanged(deps.pubsub, listedAt(m));
 }
@@ -578,7 +618,9 @@ async function settle(deps: { db: Database; pubsub: PubSub }, before: Message, a
   await renewThreadTitle(tx, after);
   const next = await rewriteCopies(tx, after, null);
   if (next) await enqueue(tx, { orgId, kind: MESSAGE_COPIES_JOB, payload: { messageId: id, after: next } });
-  await syncWikiLinks(tx, orgId, { type: "message", id, channelId: after.channelId }, after.body);
+  // What an app writes is on no page's list of what links to it.
+  if (!workspaceAppOf(after))
+    await syncWikiLinks(tx, orgId, { type: "message", id, channelId: after.channelId }, after.body);
   await indexAgain(tx, orgId, "message", [id]);
   await forgetSummariesOf(tx, after);
   await rewriteAnswers(deps, before, after);

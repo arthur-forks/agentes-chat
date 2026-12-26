@@ -50,10 +50,9 @@
   again with `hostsAgain` of `changeAppAccess`, and an account the same way with `accountsAgain`. So are the places an app
   reads, with `placesAgain`, whose section says how often it read each (ADR 0409 §6 and §14). A private one takes a yes of a
   member of the channel, as does opening the app to more people while it reads one. What
-  keeps running has its place in the Reach tab and nothing in it yet. None of the rest is written: every
-  other kind of Reach (so nobody can approve what the third tier of §6 waits for yet), the Version the platform builds by
-  itself (§6), the builder's calls
-  with no grant (§2), lent accounts that leave with their owner (§9), and deleting. The limit on how many apps a
+  keeps running is a piece of its own there (ADR 0407). The Version the platform builds by itself (§6) is
+  `packages/engine/src/workspace-apps/upgrades/` (ADR 0403 §10). Not written: the directory as a kind of Reach (ADR 0409 §6), and the
+  builder's calls with no grant (§2), but for those of a Test run (ADR 0412). The limit on how many apps a
   workspace has is `requireAppRoom` in `apps.ts`, asked by a new app and by one that is restored. ADRs 0402 to 0416
   name the rest.
 

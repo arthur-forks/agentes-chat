@@ -4,7 +4,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { KitList } from "@agenteschat/app-kit-runtime/files";
+import type { KitFiles, KitList, KitOfMajor } from "@agenteschat/app-kit-runtime/files";
 import { PAGE_CSP, PAGE_SANDBOX } from "@agenteschat/client/lib/isolated-page";
 import { APP_PAGE_FRAME } from "@agenteschat/client/lib/page-text";
 import type { OpenAPIHono } from "@hono/zod-openapi";
@@ -30,14 +30,17 @@ export function createAppKit(webDir: string | undefined): AppKit {
     const list = JSON.parse(readFileSync(join(folder, "kit.json"), "utf8")) as KitList;
     return { list: async () => list, text: async () => undefined, webDir: webDir ?? null };
   }
-  let built: Promise<{ list: KitList; files: Map<string, string> }> | undefined;
+  let built: Promise<KitFiles<KitList>> | undefined;
   const build = () => {
     built ??= (async () => {
       // By names no bundler follows: what builds the kit is no part of a server that ships.
-      const [scripts, files] = ["@agenteschat/app-kit-runtime/build", "@agenteschat/app-kit-runtime/files"];
-      const { buildKit } = (await import(scripts)) as typeof import("@agenteschat/app-kit-runtime/build");
-      const { kitFiles } = (await import(files)) as typeof import("@agenteschat/app-kit-runtime/files");
-      return kitFiles(await buildKit());
+      const [scripts, files, frozen] = ["build", "files", "frozen"].map(
+        (name) => `@agenteschat/app-kit-runtime/${name}`,
+      );
+      const { buildKit } = (await import(scripts as string)) as typeof import("@agenteschat/app-kit-runtime/build");
+      const { kitFiles } = (await import(files as string)) as typeof import("@agenteschat/app-kit-runtime/files");
+      const { kitBefore } = (await import(frozen as string)) as typeof import("@agenteschat/app-kit-runtime/frozen");
+      return kitFiles(await buildKit(), kitBefore());
     })();
     built.catch(() => {
       built = undefined;
@@ -51,11 +54,15 @@ export function createAppKit(webDir: string | undefined): AppKit {
   };
 }
 
+/** The files of the major a page was built with. Undefined: this server serves it no more (ADR 0410 §9). */
+export const ofMajor = (list: KitList, major: number): KitOfMajor | undefined =>
+  [list, list.before].find((one) => one?.major === major);
+
 /**
  * Where a host fetches the kit of a page: the core's files, then those of the pieces it takes, in that order. `marks`: and
  * what lets the person mark an element of it (ADR 0412 §12).
  */
-export function kitOf({ major, parts }: KitList, pieces: readonly string[], marks = false) {
+export function kitOf({ major, parts }: KitOfMajor, pieces: readonly string[], marks = false) {
   const files = ["core", ...pieces, ...(marks ? ["marks"] : [])].flatMap((name) => parts[name] ?? []);
   return {
     major,

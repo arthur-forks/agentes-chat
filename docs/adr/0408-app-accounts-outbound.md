@@ -191,8 +191,7 @@
   can't run, as while the app is Paused, a row is kept unchecked as one typed by hand is, and the dialog counts those. A
   server's process goes through one file of a workspace at a time, and four in all. Each account is an audit entry of its own.
 - Not written: a Version that declares an account of any other kind (`isServed` in `approved.ts`: `many` with `oauth2()`
-  or of each person's own) is kept and can't go live; and everything of the other
-  sections. A certificate packed anew for a Visit's browser (§5) is `packedFor` in `visits/certificates.ts` (ADR 0411 §9). Where
+  or of each person's own) is kept and can't go live. A certificate packed anew for a Visit's browser (§5) is `packedFor` in `visits/certificates.ts` (ADR 0411 §9). Where
   the decision already names a place: `publicHostAddress` in `packages/engine/src/net-guard.ts`, the envelope encryption in
   `packages/engine/src/crypto.ts`, the Vault's
   access and uses in `packages/engine/src/vault/` (`vault_uses`), and the credential masking (`redactCredentials`).

@@ -3157,7 +3157,11 @@ async function withReceipts(db: Database, orgId: string, list: Message[], root?:
   ]);
   return list.map((m, i) => {
     const view = messageView(m);
-    if (view.deleted) return view;
+    if (view.deleted) {
+      // Nothing else names an app, nor says it in the reader's words to an app from before `deleted`.
+      const app = apps.get(m.id);
+      return app ? { ...view, meta: { app, bodyCode: "post_deleted" } } : view;
+    }
     const wikiItem = wikiLinked[i];
     const artItem = deletedArts[i];
     const quote = view.meta.replyTo as ReplyRef | undefined;

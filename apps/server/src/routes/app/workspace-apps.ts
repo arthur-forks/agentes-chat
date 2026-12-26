@@ -24,7 +24,7 @@ import {
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import { APP_DATABASE_REASONS, APP_DATABASE_WHY, databaseFault } from "../../app-database";
-import { type AppKit, kitOf } from "../../app-kit";
+import { type AppKit, kitOf, ofMajor } from "../../app-kit";
 import { APP_SANDBOX_STATES } from "../../app-sandbox";
 import { SEEN_CHARS } from "../../realtime/app-pages";
 import {
@@ -215,8 +215,10 @@ export const AppParams = z.object({
 /** A page with the addresses of the App kit it draws with, or why this server draws it no more. */
 export async function withKit(kit: AppKit, opening: Promise<OpenedApp>) {
   const [{ page, ...opened }, list] = await Promise.all([opening, kit.list()]);
-  if (page && page.kit !== list.major) return { ...opened, page: null, without: "needs_update" as const };
-  return { ...opened, page: page && { ...page, kit: kitOf(list, page.pieces, opened.viewer.level === "edit") } };
+  if (!page) return { ...opened, page };
+  const own = ofMajor(list, page.kit);
+  if (!own) return { ...opened, page: null, without: "needs_update" as const };
+  return { ...opened, page: { ...page, kit: kitOf(own, page.pieces, opened.viewer.level === "edit") } };
 }
 
 /** Everything an app's page is served with. */

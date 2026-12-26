@@ -226,6 +226,13 @@ export function AppScreen({ app, at, talk }: { app: string; at?: string; talk?: 
                 label={t("workspaceApps.act.restore")}
                 onPress={() => run("restore")}
               />
+            ) : reads && opened?.without === "needs_update" ? (
+              // The Version built again, or what broke in it, is there (ADR 0410 §9).
+              <Button
+                variant="secondary"
+                label={t("workspaceApps.versions.title")}
+                onPress={() => router.push(appVersionHref(opened.app.handle))}
+              />
             ) : undefined
           }
         />

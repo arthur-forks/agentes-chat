@@ -6,7 +6,13 @@ setupDom();
 import type { WorkspaceAppVersion, WorkspaceAppVersionChange, WorkspaceAppWentLive } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ADA_ID, createFakeApi, ENG_ID, type FakeState, ORG_ID, seedState } from "./fake-api";
-import { type FakeAppVersions, fakeAppVersions, fakeVersion } from "./fakes/workspace-app-versions";
+import {
+  type FakeAppVersions,
+  fakeAppVersions,
+  fakeNotRebuilt,
+  fakeRebuilt,
+  fakeVersion,
+} from "./fakes/workspace-app-versions";
 import { ARCHIVED, fakeAppAccess, fakePause, fakeReachRequest, fakeWorkspaceApp } from "./fakes/workspace-apps";
 import { renderApp, screen, settle } from "./render";
 
@@ -500,5 +506,39 @@ describe("a reply's card of an app, once its Version is ready (ADR 0412)", () =>
     await reply({ state: "failed", code: "workspace_app.data_later", version: 7, kept: 8 });
     await press("Tentar de novo");
     expect(dialog().getByText("Colocar a Versão 8 no ar?")).toBeTruthy();
+  });
+});
+
+describe("the live Version built again for a newer App kit (ADR 0403 §10)", () => {
+  const list = async (over: Partial<FakeAppVersions>, builder = true) => {
+    const talk = builder ? { builder: { id: ADA_ID, name: "Ada", handle: "ada" } } : {};
+    const app = { ...fakeWorkspaceApp().app, id: "app-orders", handle: "orders", name: "Orders" };
+    return open("/app-versions/orders", over, { openedApps: [fakeWorkspaceApp({ app, manages: true, talk })] });
+  };
+
+  test("the one it made is offered, until when the live one works is said, and nothing goes live by itself", async () => {
+    const { calls, app } = await list(fakeRebuilt());
+    const said = within(screen().getByRole("note"));
+    expect(said.getByText(/^Orders tem uma atualização pronta para entrar no ar/)).toBeTruthy();
+    expect(screen().getByRole("note").textContent).toContain("A Versão no ar funciona até 20 de dezembro de 2027.");
+    expect(said.getByRole("link").getAttribute("href")).toBe(`/org/${ORG_ID}/app-versions/orders/9`);
+    expect(screen().getByText(/^Refeita pelo agentes.chat/)).toBeTruthy();
+    expect([calls("makeLive"), app.live]).toEqual([[], 7]);
+  });
+
+  test("one that couldn't be built says what broke, and a press asks the builder to fix it", async () => {
+    const { state, router } = await list(fakeNotRebuilt());
+    expect(screen().getByRole("note").textContent).toContain("Orders precisa de um conserto antes de ser atualizado");
+    expect(screen().getByText(/line 40: Module/, { selector: "pre" })).toBeTruthy();
+    await press("Pedir a Ada para corrigir");
+    const asked = state.calls.filter((c) => c.method === "workspaceApps.askToFix").map((c) => c.args);
+    expect(asked).toEqual([[ORG_ID, "app-orders", { rebuild: true }]]);
+    expect(router.state.location.pathname).toStartWith(`/org/${ORG_ID}/apps/`);
+  });
+
+  test("with no agent that builds the app, it still says what broke", async () => {
+    await list(fakeNotRebuilt(), false);
+    expect(screen().getByText(/line 12: Property/, { selector: "pre" })).toBeTruthy();
+    expect(screen().queryByRole("button", { name: /para corrigir/ })).toBeNull();
   });
 });

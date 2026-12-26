@@ -49,7 +49,8 @@ const failed = (reason: string, retryable: boolean): BuildReply => ({
 });
 
 /**
- * The builds of Versions (ADR 0402 §11): one of a workspace at a time, each once its memory can be had, with every stage a
+ * The builds of Versions (ADR 0402 §11), those the platform begins by itself behind every one that a person waits for:
+ * one of a workspace at a time, each once its memory can be had, with every stage a
  * confined process that is read every 50 ms and ended at a limit. `pipeline.ts` says what the stages are.
  */
 export class Builds {
@@ -58,6 +59,9 @@ export class Builds {
   private readonly memory: Container = container();
   private readonly hasFolder: boolean;
   private started = 0;
+  /** Builds that people asked for and aren't over, and who hears that one more came, or that the last of them is over. */
+  private people = 0;
+  private readonly crowd = new EventTarget();
 
   constructor(
     private readonly confinement: Confinement,
@@ -70,18 +74,18 @@ export class Builds {
 
   /** Reads the source off `incoming`, waits, builds. `callback`: the server that asked. */
   async build(message: BuildMessage, incoming: Incoming, callback: URL, given: AbortSignal): Promise<Built> {
-    const { orgId } = message;
+    const { orgId, byPlatform } = message;
     const answer = (reply: BuildReply): Built => ({ reply, paths: [], done: () => {} });
     if (this.confinement.facts.sockets === "none") return answer(failed("kernel_too_old", false));
     if (!this.hasFolder) return answer(failed("no_build_folder", false));
     const dir = join(BUILDS, String(++this.started));
+    if (!byPlatform && ++this.people === 1) this.crowd.dispatchEvent(new Event("came"));
     const done = () => rmSync(dir, { recursive: true, force: true });
     try {
       const waiting = AbortSignal.any([given, AbortSignal.timeout(this.waitMs)]);
       await receive(message, incoming, join(dir, "received"));
-      const leave = await this.turn(orgId, waiting);
+      const { leave, room } = await (byPlatform ? this.behind(orgId, waiting) : this.place(orgId, waiting));
       try {
-        const room = leave && (await this.apps.build(waiting).catch(() => null));
         given.throwIfAborted();
         if (!room) {
           this.say("warn", "a build gave up waiting for memory", { orgId });
@@ -95,7 +99,45 @@ export class Builds {
     } catch (error) {
       done();
       throw error;
+    } finally {
+      if (!byPlatform && --this.people === 0) this.crowd.dispatchEvent(new Event("gone"));
     }
+  }
+
+  /** The workspace's turn and memory to build in, or null of either once `signal` fires. */
+  private async place(orgId: string, signal: AbortSignal) {
+    const leave = await this.turn(orgId, signal);
+    return { leave, room: leave && (await this.apps.build(signal).catch(() => null)) };
+  }
+
+  /** The same while no person's build waits or runs: it lets go of its place in line for the next that comes. */
+  private async behind(orgId: string, signal: AbortSignal): Promise<Awaited<ReturnType<Builds["place"]>>> {
+    while (!signal.aborted) {
+      if (this.people > 0) {
+        await this.hears("gone", signal);
+        continue;
+      }
+      const came = new AbortController();
+      const makeWay = () => came.abort();
+      this.crowd.addEventListener("came", makeWay, { once: true });
+      const { leave, room } = await this.place(orgId, AbortSignal.any([signal, came.signal]));
+      this.crowd.removeEventListener("came", makeWay);
+      if (room) return { leave, room };
+      leave?.();
+    }
+    return { leave: null, room: null };
+  }
+
+  private hears(what: "gone", signal: AbortSignal): Promise<void> {
+    return new Promise((resolve) => {
+      const over = () => {
+        this.crowd.removeEventListener(what, over);
+        signal.removeEventListener("abort", over);
+        resolve();
+      };
+      this.crowd.addEventListener(what, over);
+      signal.addEventListener("abort", over);
+    });
   }
 
   /** The workspace's turn: until it is let go of, no other build of its starts. Null once `signal` fires. */

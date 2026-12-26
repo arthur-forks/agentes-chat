@@ -26,7 +26,7 @@ import { softBreaks } from "@/lib/soft-breaks";
 import { useRealtimeConnection } from "@/realtime/context";
 import { AppFrame } from "./AppFrame";
 import { AppActs } from "./AppState";
-import { BrokenPage } from "./conversation/AskBuilder";
+import { BrokenPage } from "./conversation/BrokenPage";
 import { useAppBeside } from "./conversation/useAppBeside";
 import { ConnectOrLend, LendingCard, LendingDialog } from "./Lending";
 import { RequestDialog } from "./ReachRequest";
@@ -273,14 +273,23 @@ export function WorkspaceAppPage({ app }: { app: string }) {
           <State
             {...why}
             actions={
-              archived &&
-              manages && (
+              archived && manages ? (
                 <>
                   <AppActs app={{ id, name: called, owner }} acts={["restore"]} />
                   <Button size="sm" asChild>
                     <ManageLink app={opened.app.handle} />
                   </Button>
                 </>
+              ) : (
+                // The Version built again, or what broke in it, is there (ADR 0410 §9).
+                without === "needs_update" &&
+                reads && (
+                  <Button size="sm" asChild>
+                    <Link to="/org/$orgId/app-versions/$app" params={{ orgId: org.id, app: opened.app.handle }}>
+                      {t("workspaceApps.versions.title")}
+                    </Link>
+                  </Button>
+                )
               )
             }
           />

@@ -320,7 +320,7 @@ export function Headline({
     <Trans i18nKey={`notifications.what.${key}`} values={values} components={{ b: <b /> }} {...TYPED_VALUES} />
   );
   // A Workspace app's own words (ADR 0409 §11): text, never markup.
-  const fromApp = appToldTitle(t, n, me.user.id);
+  const fromApp = appToldTitle(t, n, me.user.id, i18n.language);
   if (fromApp) return <bdi>{fromApp}</bdi>;
   const own = workspaceHeadline(n);
   if (own === "computerSetup.notification.ready" && personal) return t("computerSetup.notification.readyPersonal");

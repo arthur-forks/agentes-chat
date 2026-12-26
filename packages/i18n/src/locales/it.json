@@ -23703,6 +23703,7 @@
       "post_deleted": "Questo messaggio è stato eliminato.",
       "app_fix_page": "La pagina della Versione {{version}} non ha funzionato. Scopri perché e correggila.",
       "app_fix_page_any": "La pagina dell'app non ha funzionato. Scopri perché e correggila.",
+      "app_fix_rebuild": "Non è stato possibile rifare la Versione {{version}}. Scopri perché e correggila.",
       "app_fix_halted": "Un'esecuzione di {{function}} si è fermata. Scopri perché e correggila.",
       "autonomy_digest_one": "{{count}} avviso sembrava noto o innocuo, quindi non ci ho lavorato:",
       "autonomy_digest_many": "{{count}} avvisi sembravano noti o innocui, quindi non ci ho lavorato:",
@@ -29511,6 +29512,12 @@
       "backups": "I backup del server possono conservarne una copia per qualche giorno.",
       "done": "{{name}} è stata eliminata.",
       "notLoggedOut": "Non è riuscita a uscire da {{services}}. Viene eliminata lo stesso."
+    },
+    "update": {
+      "ready": "{{name}} ha un aggiornamento pronto da attivare",
+      "failed": "{{name}} va corretta prima di poter essere aggiornata",
+      "until": "La Versione attiva funziona fino al {{date}}.",
+      "by": "Rifatta da agentes.chat"
     },
     "pausedNotice": {
       "killed": "{{name}} è stata messa in pausa perché il suo codice veniva sempre interrotto",

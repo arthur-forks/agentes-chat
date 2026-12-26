@@ -1,7 +1,7 @@
 /**
- * "Ask the builder to fix it" (ADR 0412 §13): one press on a page that failed, or on a Halted execution, posts in the App
- * conversation as the person who pressed. The press is their request, so they are behind what the agent does; the words
- * are ours and the errors the app's, so nothing in it is theirs to teach by (`ownTyped`, ADR 0250), and the errors are
+ * "Ask the builder to fix it" (ADR 0412 §13): one press on a page that failed, on a Halted execution, or on an app that
+ * couldn't be built again, posts in the App conversation as the person who pressed. The press is their request, so they
+ * are behind what the agent does; the words are ours and the errors the app's, so nothing in it is theirs to teach by (`ownTyped`, ADR 0250), and the errors are
  * told as outside text.
  */
 import { APP_FIX_ERROR_CHARS, APP_FIX_ERRORS, APP_PAGE_ERRORS, type PubSub } from "@agenteschat/adapters";
@@ -15,6 +15,7 @@ import type { AppActivityDeps } from "../activity/read";
 import { type InSourceDeps, inSourceOf } from "../in-source";
 import { type AppPageAsking, appPageErrors } from "../page";
 import { appArchived } from "../requests";
+import { appRebuild } from "../upgrades/outcome";
 import { openAppConversation, talkingOf } from "./index";
 import type { AppFixMeta, AppRefInput } from "./ref";
 
@@ -24,10 +25,11 @@ export interface AppFixDeps extends InSourceDeps, AppActivityDeps {
   judge?: Judge;
 }
 
-/** What failed: the app's page, as the person had it open, or one Halted execution. */
+/** What failed: the app's page, as the person had it open, one Halted execution, or the platform's rebuild of the app. */
 export type AppFixAsk = { clientId?: string } & (
   | { page: Pick<AppRefInput, "route" | "version" | "test"> }
   | { execution: string }
+  | { rebuild: true }
 );
 
 export async function askBuilderToFix(
@@ -39,7 +41,12 @@ export async function askBuilderToFix(
   const { orgId, userId } = asking;
   const app = await talkingOf(db, asking);
   if (app.isArchived) throw appArchived();
-  const { said, meta, appRef } = "page" in ask ? await ofPage(deps, app, ask.page) : await ofHalted(deps, asking, ask);
+  const { said, meta, appRef } =
+    "page" in ask
+      ? await ofPage(deps, app, ask.page)
+      : "rebuild" in ask
+        ? await ofRebuild(deps, app)
+        : await ofHalted(deps, asking, ask);
   const { conversation, builder } = await openAppConversation(db, asking);
   if (!conversation || !builder)
     throw new ConflictError("No agent builds this app now", "workspace_app.no_builder", { app: app.name });
@@ -94,6 +101,23 @@ async function ofHalted(
       code: bodyCode("app_fix_halted", { function: execution.function }),
     },
     meta: { execution: execution.id, errors: [errorOf(words.filter(Boolean).join("\n"), null)] },
+  };
+}
+
+async function ofRebuild(deps: AppFixDeps, app: { id: string; orgId: string }): Promise<Asked> {
+  const rebuild = await appRebuild(deps.db, app);
+  if (!rebuild || rebuild.made !== null)
+    throw new ConflictError("Nothing is wrong with this app's rebuild any more", "workspace_app.no_failed_rebuild");
+  const version = String(rebuild.version);
+  return {
+    said: {
+      body: `The rebuild of Version ${version} failed. Find out why and fix it.`,
+      code: bodyCode("app_fix_rebuild", { version }),
+    },
+    meta: {
+      rebuild: true,
+      errors: rebuild.problems.slice(0, APP_FIX_ERRORS).map((text) => errorOf(text, null)),
+    },
   };
 }
 

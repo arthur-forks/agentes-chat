@@ -23050,6 +23050,7 @@
       "post_deleted": "Dit bericht is verwijderd.",
       "app_fix_page": "De pagina van Versie {{version}} is mislukt. Zoek uit waarom en los het op.",
       "app_fix_page_any": "De pagina van de app is mislukt. Zoek uit waarom en los het op.",
+      "app_fix_rebuild": "Versie {{version}} opnieuw bouwen is mislukt. Zoek uit waarom en los het op.",
       "app_fix_halted": "Een uitvoering van {{function}} is gestopt. Zoek uit waarom en los het op.",
       "autonomy_digest_one": "{{count}} melding leek bekend of onschuldig, dus ik heb er niet aan gewerkt:",
       "autonomy_digest_other": "{{count}} meldingen leken bekend of onschuldig, dus ik heb er niet aan gewerkt:",
@@ -28779,6 +28780,12 @@
       "backups": "De back-ups van de server kunnen nog enkele dagen een kopie bewaren.",
       "done": "{{name}} is verwijderd.",
       "notLoggedOut": "Uitloggen bij {{services}} is niet gelukt. De app wordt toch verwijderd."
+    },
+    "update": {
+      "ready": "{{name}} heeft een update die live kan",
+      "failed": "{{name}} moet worden hersteld voor een update mogelijk is",
+      "until": "De Versie die live is, werkt tot {{date}}.",
+      "by": "Opnieuw gebouwd door agentes.chat"
     },
     "pausedNotice": {
       "killed": "{{name}} is gepauzeerd omdat de code steeds werd beëindigd",

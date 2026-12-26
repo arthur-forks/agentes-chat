@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { type FakeAppVersions, fakeAppVersions, fakeVersion } from "../../../web/test/fakes/workspace-app-versions";
+import {
+  type FakeAppVersions,
+  fakeAppVersions,
+  fakeNotRebuilt,
+  fakeRebuilt,
+  fakeVersion,
+} from "../../../web/test/fakes/workspace-app-versions";
 import { fakeWorkspaceApp } from "../../../web/test/fakes/workspace-apps";
 import { asked, controls, type FakeState, phone, press, seedState, show, type, words } from "../render";
 
@@ -131,6 +137,39 @@ describe("reading a Version, on the phone (ADR 0403 §13)", () => {
     expect(controls().filter((name) => name.startsWith("Version "))).toHaveLength(3);
     await press("New Versions go live by themselves");
     expect(state.appVersions?.[0]?.alone).toBe(true);
+  });
+});
+
+describe("the live Version built again for a newer App kit, on the phone (ADR 0403 §10)", () => {
+  const ORDERS = { id: "app-orders", handle: "orders", name: "Orders", draft: false };
+  const talk = { builder: { id: "a-ada", name: "Ada", handle: "ada" } };
+  const openedApps = [fakeWorkspaceApp({ app: ORDERS, manages: true, talk })];
+
+  test("the one it made is offered, and opens before anything goes live", async () => {
+    const state = withVersions(fakeRebuilt(), { openedApps });
+    await show(<AppVersionsScreen app="orders" />, { state });
+    expect(words()).toContain("Orders has an update ready to go live");
+    expect(words()).toContain("The live Version works until December 20, 2027.");
+    await press("See what changes");
+    expect(phone.opened.at(-1)).toBe("/app-versions/orders/9");
+    expect(sent(state, "makeLive")).toEqual([]);
+  });
+
+  test("one that couldn't be built says what broke, and a press asks the builder to fix it", async () => {
+    const state = withVersions(fakeNotRebuilt(), { openedApps });
+    await show(<AppVersionsScreen app="orders" />, { state });
+    expect(words()).toContain("Orders needs a fix before it can be updated");
+    expect(words()).toContain("line 12: Property 'tone' does not exist");
+    await press("Ask Ada to fix it");
+    expect(sent(state, "askToFix")).toEqual([["app-orders", { rebuild: true }]]);
+  });
+
+  test("an app paused for it leads whoever may read its source to its Versions", async () => {
+    const outdated = { app: ORDERS, page: null, without: "needs_update", manages: true } as const;
+    await show(<AppScreen app="orders" />, { state: seedState({ openedApps: [fakeWorkspaceApp(outdated)] }) });
+    expect(words()).toContain("Orders needs an update");
+    await press("Versions");
+    expect(phone.opened.at(-1)).toBe("/app-versions/orders");
   });
 });
 

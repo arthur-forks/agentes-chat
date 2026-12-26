@@ -102,6 +102,7 @@ import {
   useNow,
 } from "@agenteschat/ui";
 import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -126,6 +127,7 @@ import { CardSky, colorOf, prepareBurst } from "@/components/Sky";
 import { TalkRequestActions } from "@/components/TalkAsks";
 import { WidgetNoticeActions, widgetNoticeLine } from "@/components/widgets/WidgetNotice";
 import { AppNotices } from "@/components/workspace-app/AppNotices";
+import { AskBuilder } from "@/components/workspace-app/conversation/AskBuilder";
 import { ReachRequest } from "@/components/workspace-app/ReachRequest";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useInboxWaiting } from "@/hooks/useInboxWaiting";
@@ -676,7 +678,7 @@ function waitingWords(t: TFunction, n: AppNotification, dir: Dir) {
   if (n.kind === "usage_limit") return usageLimitLine(t, n);
   if (deviceNoticeOf(n)) return deviceNoticeLine(t, n);
   // Its title is the headline.
-  if (isAppNotice(n)) return n.latest.text ?? null;
+  if (isAppNotice(n) || n.kind === "workspace_app_update") return n.latest.text ?? null;
   return widgetNoticeLine(t, n, dir) ?? n.latest.title ?? n.latest.text ?? null;
 }
 
@@ -744,7 +746,7 @@ function InboxRow({
   // What a screen reader hears for the row: the workspace's own headline, who asks to join (someone asking is no
   // member yet, and a notice that someone joined names them itself, ADR 0090), else who it is from.
   const asked = n.kind === "join_request" ? askersOf(n) : null;
-  const fromApp = appToldTitle(t, n, me.user.id);
+  const fromApp = appToldTitle(t, n, me.user.id, i18n.language);
   const label = fromApp
     ? fromApp
     : own
@@ -853,6 +855,21 @@ export function InboxItemRow({ n, onOpen }: { n: AppNotification; onOpen: (n: Ap
       </span>
       <span className="ib-row__end">{whenText(t, i18n.language, n.updatedAt)}</span>
     </button>
+  );
+}
+
+/** An app that couldn't be built again (ADR 0412 §13): its builder is asked, and the app opens with their conversation beside. */
+function MendUpdate({ app }: { app: string }) {
+  const { org } = useOrg();
+  const navigate = useNavigate();
+  return (
+    <AskBuilder
+      app={app}
+      ask={{ rebuild: true }}
+      onAsked={(m) =>
+        void navigate({ to: "/org/$orgId/app-conversation/$app", params: { orgId: org.id, app }, search: { m } })
+      }
+    />
   );
 }
 
@@ -1249,6 +1266,9 @@ function InboxRead({
               </Button>
             )}
             {/* What waits in an app ends in the app, or here by the person's own hand. */}
+            {n.kind === "workspace_app_update" && l.statusTo === "failed" && n.source.workspaceAppId && !n.doneAt && (
+              <MendUpdate app={n.source.workspaceAppId} />
+            )}
             {isAppNotice(n) && !n.doneAt && (
               <Button icon="check" disabled={s.busy} onClick={() => h.onDone(n)}>
                 {t("notifications.done")}

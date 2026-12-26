@@ -296,7 +296,7 @@ export interface WorkspaceAppConversation {
   isArchived: boolean;
 }
 /** What "Ask the builder to fix it" is about: the page as it failed, or a Halted execution. */
-export type WorkspaceAppFixAsk = { page: AppPlaceSeen } | { execution: string };
+export type WorkspaceAppFixAsk = { page: AppPlaceSeen } | { execution: string } | { rebuild: true };
 
 /** A page's asking, as its host puts it to the server (`POST …/page/call`). */
 export interface AppPageAsk {
@@ -1806,9 +1806,21 @@ export interface WorkspaceAppVersionLine {
   by: { user: { id: string; name: string } | null; agent: { id: string; name: string } | null };
   createdAt: string;
   liveAt: string | null;
+  /** The platform built it by itself, from this Version's source. */
+  rebuiltOf?: number | null;
+}
+/** The live Version built again for a newer App kit or protocol number (ADR 0403 §10): `made` the Version to make live. */
+export interface WorkspaceAppRebuild {
+  version: number;
+  made: number | null;
+  /** What in the source has to change, in the build's words. */
+  problems: string[];
+  /** When the live one stops working. */
+  until: string | null;
 }
 /** An app's Versions, the newest first (`GET …/workspace-apps/{app}/versions`). */
 export interface WorkspaceAppVersions extends WorkspaceAppVersionsHead {
+  rebuild?: WorkspaceAppRebuild | null;
   versions: WorkspaceAppVersionLine[];
   /** Older ones come with `before` this number. */
   next: number | null;
@@ -1896,6 +1908,8 @@ export type WorkspaceAppFileChange = "added" | "changed" | "removed";
 export interface WorkspaceAppVersion extends WorkspaceAppVersionsHead {
   version: WorkspaceAppVersionLine;
   against: number | null;
+  /** Whether the one it is compared with, or the live one, comes after it. A Version built again comes where its source did. */
+  older?: { against: boolean; live: boolean };
   changes: WorkspaceAppVersionChange[];
   /** What the Versions between the two said of themselves, the newest first. */
   between: { number: number; message: string }[];
@@ -11268,6 +11282,12 @@ export type NotificationKind =
    */
   | "workspace_app_computing"
   /**
+   * ADR 0403 §10: the platform built an app again for a newer App kit or protocol number (whoever looks after it).
+   * `latest.statusTo` `ready`, with the Version to make live in `latest.version`, or `failed`, with the first of what
+   * broke in `latest.text`. `latest.until`: when the live Version stops working. Waits until a newer one is live.
+   */
+  | "workspace_app_update"
+  /**
    * An update of a skill from its link: `latest.statusTo` `updated`, `waiting` (it changes files that run: who manages
    * skills, waiting, the files in `latest.title`) or `failed` (`latest.reason` its code). `source.skillId`, its name in
    * `source.label`. Opens the skill.
@@ -11558,6 +11578,9 @@ export interface NotificationLatest {
   computer?: string;
   /** `workspace_app_noisy`: how many a day the app went past. */
   limit?: number;
+  /** `workspace_app_update`: the Version to make live, and when the live one stops working. */
+  version?: number;
+  until?: string;
   /** A reminder of what was left unread: how many things still wait on the person, this one included. */
   still?: number;
   /** `new_sign_in`: the browser (`chrome 142`, `app` for the phone app), its system (`osName`) and address. */

@@ -34,6 +34,7 @@ import { ConflictError, NotFoundError, TooManyError, UnavailableError } from "..
 import { assertStorageRoom } from "../limits";
 import type { AppRef } from "./database/records";
 import { isThereSql } from "./seen";
+import { isWhollyKept } from "./upgrades/served";
 import { type AppVersion, appVersionFiles } from "./versions";
 
 const { workspaceAppFiles, workspaceApps, workspaceAppVersionFiles, workspaceAppVersions } = schema;
@@ -283,7 +284,8 @@ export async function ensureBuilt(
     // In turn with a clean-up, which holds it too: it leaves what is marked, or it is over and this builds again.
     await tx.select({ id: workspaceApps.id }).from(workspaceApps).where(eq(workspaceApps.id, app.id)).for("update");
     await need(tx);
-    return isBuilt(tx, version);
+    // One whose protocol or App kit this server no longer keeps would be live and do nothing (ADR 0403 §10).
+    return (await isBuilt(tx, version)) && (await isWhollyKept(tx, version.madeWith));
   });
   if (there) return;
   await consumeBuild(deps.rateLimiter, app);
@@ -307,6 +309,12 @@ export async function ensureBuilt(
         .where(
           and(eq(workspaceAppVersionFiles.versionId, version.id), sql`${workspaceAppVersionFiles.role} <> 'source'`),
         );
+      // It runs as its new build is made to. The day whose runtime it was written for stays its own (ADR 0402 §13).
+      const { protocol, app: appPackage, kit: kitMajor } = answer.built.madeWith;
+      await tx
+        .update(workspaceAppVersions)
+        .set({ protocol, appPackage, kitMajor })
+        .where(eq(workspaceAppVersions.id, version.id));
       return { versionId: version.id };
     },
     need,

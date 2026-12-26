@@ -66,7 +66,7 @@ export function workspaceAppConversationRoutes(deps: AppDeps) {
       ...{ method: "post", path: `${path}/fix`, ...common },
       summary: "Ask the agent that builds the app to fix what failed",
       description:
-        "Posts in the app's conversation as you, with what the app failed with. Give `page` or `execution`. 409 `workspace_app.no_builder`: no agent builds the app now; 409 `workspace_app.execution_not_halted`: there is nothing to fix any more.",
+        "Posts in the app's conversation as you, with what the app failed with. Give `page`, `execution` or `rebuild`. 409 `workspace_app.no_builder`: no agent builds the app now; 409 `workspace_app.execution_not_halted`: there is nothing to fix any more, and so with 409 `workspace_app.no_failed_rebuild`.",
       request: {
         params: AppParams,
         body: body(
@@ -76,6 +76,14 @@ export function workspaceAppConversationRoutes(deps: AppDeps) {
               .object({
                 clientId: z.string().max(64).optional(),
                 execution: z.uuid().openapi({ description: "A Halted execution of the app's, or of a test of it" }),
+              })
+              .strict(),
+            z
+              .object({
+                clientId: z.string().max(64).optional(),
+                rebuild: z.literal(true).openapi({
+                  description: "What agentes.chat built again for a newer App kit or protocol number, and failed",
+                }),
               })
               .strict(),
           ]),

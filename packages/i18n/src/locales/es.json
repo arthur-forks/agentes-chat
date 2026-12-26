@@ -23597,6 +23597,7 @@
       "post_deleted": "Este mensaje se eliminó.",
       "app_fix_page": "La página de la Versión {{version}} falló. Averigua por qué y corrígelo.",
       "app_fix_page_any": "La página de la app falló. Averigua por qué y corrígelo.",
+      "app_fix_rebuild": "No se pudo rehacer la Versión {{version}}. Averigua por qué y corrígelo.",
       "app_fix_halted": "Una ejecución de {{function}} quedó detenida. Averigua por qué y corrígelo.",
       "autonomy_digest_one": "{{count}} alerta parecía conocida o inofensiva, así que no trabajé en ella:",
       "autonomy_digest_many": "{{count}} alertas parecían conocidas o inofensivas, así que no trabajé en ellas:",
@@ -29342,6 +29343,12 @@
       "backups": "Las copias de seguridad del servidor pueden guardar una copia durante unos días.",
       "done": "Se eliminó {{name}}.",
       "notLoggedOut": "No se pudo cerrar la sesión en {{services}}. Se elimina de todos modos."
+    },
+    "update": {
+      "ready": "{{name}} tiene una actualización lista para activarse",
+      "failed": "{{name}} necesita un arreglo antes de poder actualizarse",
+      "until": "La Versión activa funciona hasta el {{date}}.",
+      "by": "Rehecha por agentes.chat"
     },
     "pausedNotice": {
       "killed": "{{name}} se pausó porque su código se cerraba una y otra vez",

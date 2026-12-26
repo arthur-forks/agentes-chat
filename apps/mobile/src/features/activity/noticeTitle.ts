@@ -82,7 +82,7 @@ export function useNoticeTitle(n: AppNotification) {
   const said =
     problem ??
     // A Workspace app's own words (ADR 0409 §11).
-    appToldTitle(t, n, meId) ??
+    appToldTitle(t, n, meId, i18n.language) ??
     (n.kind === "budget_paused"
       ? t("chat.body.usage_paused_budget", { agent: NAMES, percent: n.latest.percent ?? 0 })
       : n.kind === "new_sign_in"

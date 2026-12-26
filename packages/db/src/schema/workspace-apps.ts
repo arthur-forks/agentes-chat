@@ -159,6 +159,11 @@ export const workspaceAppVersions = pgTable(
     number: integer().notNull(),
     /** The Version its source was changed from. Null: the app's first. */
     baseNumber: integer(),
+    /**
+     * The Version whose source this is, built again by the platform for a newer protocol number or App kit (ADR 0403 §10).
+     * It stands in that one's place among the app's Versions, however much later it was made. Null: it is a change.
+     */
+    rebuiltOf: integer(),
     /** What it has and needs, read once from its code (ADR 0403 §4). Its shape is `AppDeclaration`. */
     declaration: jsonb().$type<Record<string, unknown>>().notNull(),
     /** The opt-in pieces of the App kit its page imports (ADR 0410 §10). */
@@ -193,6 +198,38 @@ export const workspaceAppVersions = pgTable(
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [unique().on(t.appId, t.number), index().on(t.orgId)],
+);
+
+/**
+ * How the platform's last rebuild of an app came out (ADR 0403 §10, ADR 0410 §9): of its Version that was live then, for
+ * the protocol number and the App kit that were the newest. One row an app; no row, and it never needed one.
+ */
+export const workspaceAppRebuilds = pgTable(
+  "workspace_app_rebuilds",
+  {
+    appId: uuid()
+      .primaryKey()
+      .references(() => workspaceApps.id, { onDelete: "cascade" }),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    /** The live Version that was built again. */
+    versionId: uuid()
+      .notNull()
+      .references(() => workspaceAppVersions.id, { onDelete: "cascade" }),
+    protocol: integer().notNull(),
+    kitMajor: integer().notNull(),
+    /** Not settled: nothing is known against the app, and it is tried again from then on. Null: it is settled. */
+    retryAt: timestamp({ withTimezone: true }),
+    /** How often the build ran out of time or memory, which a busy server does too. */
+    tries: integer().notNull().default(0),
+    /** The Version it made, for the owner to make live. */
+    madeId: uuid().references(() => workspaceAppVersions.id, { onDelete: "cascade" }),
+    /** What is wrong with the source for those, where none was made. Its shape is `AppBuildProblem`. */
+    problems: jsonb().$type<{ kind: string; text: string; file?: string; line?: number; limit?: string }[]>(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index().on(t.orgId), index().on(t.versionId), index().on(t.madeId)],
 );
 
 /**

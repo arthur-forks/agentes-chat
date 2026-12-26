@@ -25001,6 +25001,7 @@ export const en = {
       /** Posted by "Ask the builder to fix it", as the person who pressed it, to an agent. `function`: a name in the app's code. */
       app_fix_page: "The page of Version {{version}} failed. Find out why and fix it.",
       app_fix_page_any: "The app's page failed. Find out why and fix it.",
+      app_fix_rebuild: "The rebuild of Version {{version}} failed. Find out why and fix it.",
       app_fix_halted: "An execution of {{function}} halted. Find out why and fix it.",
       autonomy_digest_one: "{{count}} alert looked known or harmless, so I didn't work on it:",
       autonomy_digest_other: "{{count}} alerts looked known or harmless, so I didn't work on them:",
@@ -31396,6 +31397,18 @@ export const en = {
       /** A toast once it is deleted, `name`: the app's. The next one takes its place. */
       done: "{{name}} was deleted.",
       notLoggedOut: "It could not log out of {{services}}. It is deleted all the same.",
+    },
+    /**
+     * agentes.chat built an app again, for a newer version of what apps are built with, and a person decides whether it goes
+     * live. `name`: the app's. In the inbox, and over the app's Versions.
+     */
+    update: {
+      ready: "{{name}} has an update ready to go live",
+      failed: "{{name}} needs a fix before it can be updated",
+      /** After either. */
+      until: "The live Version works until {{date}}.",
+      /** Of a Version, in the place of who made it. */
+      by: "Rebuilt by agentes.chat",
     },
     /** In the inbox and in a push. `name`: the app's. */
     pausedNotice: {

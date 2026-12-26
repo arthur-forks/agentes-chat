@@ -248,10 +248,20 @@ export const APP_SKILL_CHARS = 50_000;
 export const APP_LINE_CHARS = 300;
 
 /**
- * The protocol numbers the server keeps for the apps built for them (ADR 0403 §10): `PROTOCOL` of the Authoring package,
- * and the ones before it for 12 months. An app whose live Version speaks any other is Paused.
+ * The protocol numbers this release works with (ADR 0403 §10): `PROTOCOL` of the Authoring package, last, and the ones
+ * before it. A server keeps each for `APP_KEPT_MONTHS` from when it first had the next (`workspace-apps/upgrades/served.ts`),
+ * so one leaves this list no sooner than that after the release that brought the next. An app whose live Version speaks a
+ * number that isn't kept is Paused.
  */
 export const APP_PROTOCOLS: readonly number[] = [1];
+/** The same of the App kit's majors (ADR 0410 §9): the current one, last, and at most the one before. */
+export const APP_KITS: readonly number[] = [1];
+/** How long what an app was built for is kept once there is a newer one, and how long before its end its owner is told again. */
+export const APP_KEPT_MONTHS = 12;
+export const APP_KEPT_TOLD_MONTHS = [3, 1] as const;
+/** After how long the platform tries a rebuild again that failed through no fault of the app's, and how often one that ran out of time or memory. */
+export const APP_REBUILD_AGAIN_MS = 24 * 60 * 60_000;
+export const APP_REBUILD_TRIES = 3;
 
 /** Drafts one person owns at a time. Chosen, not yet measured. */
 export const APP_DRAFTS = 5;

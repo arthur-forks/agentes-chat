@@ -1172,7 +1172,7 @@ The model may give at most 1024 numbers per vector; fewer are padded with zeros.
 
 **Search across languages on this machine.** The `embeddings` profile runs Hugging Face's text-embeddings-inference on this server's CPU: add `embeddings` to `COMPOSE_PROFILES`, set `EMBEDDINGS_PROVIDER=openai` and `EMBEDDINGS_URL=http://embeddings:8080/v1`, then `docker compose up -d`. It serves `EMBEDDING_MODEL`, Qwen3-Embedding-0.6B by default; `BAAI/bge-m3` gives vectors of the same size, and `ibm-granite/granite-embedding-311m-multilingual-r2` is about twice as fast on a CPU. Its first start downloads the model from Hugging Face into its volume (about 1.2 GB for Qwen3-Embedding-0.6B), so its network reaches the internet; what it embeds never leaves this machine. By default it takes up to 2 CPUs and 4 GB of memory (`EMBEDDINGS_CPUS`, `EMBEDDINGS_MEMORY`, with `EMBEDDINGS_THREADS` threads; Docker refuses more CPUs than the machine has), in batches of at most 2,048 tokens (`EMBEDDINGS_BATCH_TOKENS`). Its start takes the most, about 3.4 GB with 2 threads and 4.5 GB with 4: with more threads, or if `docker compose logs embeddings` shows it restarting for memory, give it `EMBEDDINGS_MEMORY=5g`. With 2 threads and `EMBEDDINGS_BATCH_TOKENS=1024` it starts in 3 GB. On a CPU a query's vector can take a second or more, and longer while it embeds a batch, so set `EMBEDDINGS_QUERY_TIMEOUT_MS=3000`: an agent's run then starts up to 3 seconds later when the server is busy, and past that its memory search goes on words. The image is for x86-64 servers only. Nothing waits for the service: while it starts, or if it is down, search goes on words alone.
 
-**Workspace apps.** Small apps that agents write for a workspace. They are still being built: this release has the service that runs their code and no app yet, so leave it off unless you are trying it. An app's code never runs in the app itself: it runs in the App sandbox, a second container of the same image that gets none of your `.env`, no volume but one of its own, where a build keeps its files until it ends, and a network where it reaches only the app, never Postgres or the internet. The `apps` profile starts it: add `apps` to `COMPOSE_PROFILES` and set `APP_SANDBOX_URL=http://app-sandbox:3200`, then `docker compose up -d`. Without that address apps are off, and **Settings › General** says so to the server's owner, as it does when the App sandbox doesn't answer. Nothing else waits for it: while it is down, only apps stop, and they come back with it.
+**Workspace apps.** Small apps that agents write for a workspace, off until you turn them on. An app's code never runs in the app itself: it runs in the App sandbox, a second container of the same image that gets none of your `.env`, no volume but one of its own, where a build keeps its files until it ends, and a network where it reaches only the app, never Postgres or the internet. The `apps` profile starts it: add `apps` to `COMPOSE_PROFILES` and set `APP_SANDBOX_URL=http://app-sandbox:3200`, then `docker compose up -d`. Without that address apps are off, and **Settings › General** says so to the server's owner, as it does when the App sandbox doesn't answer. Nothing else waits for it: while it is down, only apps stop, and they come back with it.
 
 - **Linux 6.7 or later, with Landlock** (Debian 13, Ubuntu 24.04 and later), for the computer that runs the container. What closes each app's process is that kernel's. On an older one, or under gVisor, which has no Landlock, the App sandbox runs nothing and says why in its log, in Settings and in the operator API's `/health`.
 - **Memory: 2 GB** (`APP_SANDBOX_MEMORY`), room for about 100 small apps awake at once, or 23 that each hold a WhatsApp connection. **1 GB is the least it works in, for a few light apps**: about 35 small ones, or 8 with a WhatsApp connection. What 1 GB can't do is build a large app beside busy ones: the build leaves 124 MB for everything else, beside one busy app with a WhatsApp connection 16 of 25 builds gave up, and beside two none started. Under 1 GB, don't run it.
@@ -2321,6 +2321,21 @@ transaction to end; cut short, it runs whole again at the next start. If `migrat
 the app is down, the app restarted while it ran: on 0.1.1 or older, a starting app waits for the
 migration in a way the migration waits for too, so neither ends. Stop `migrate` with Ctrl-C and run
 `docker compose up -d`: the new version finishes the migration as it starts.
+
+**Workspace apps**, if you turned them on, go on as they are over an upgrade. An app is built for one version of what
+apps are written with (the App kit) and of how it talks to the server, and a release that brings a newer one of either says
+so in its notes. Before you upgrade to one that does:
+
+- **Upgrade one such release at a time.** A release runs the current one and the one before. An app two behind stops as the
+  release starts, until it is updated, so go through the release between and let the apps' owners update there.
+- **Leave the owners time.** From the first start of that release on your server, the one before works for 12 months. The
+  server builds every live app again by itself, one at a time and after what people build, and tells its owner: there is a
+  version to make live, or something in the app has to change first, which the agent that built it can be asked to do. Nothing goes
+  live by itself. They are told again 3 months and 1 month before the end.
+- **Keep the App sandbox on the same image as the app.** The compose file does. If yours runs on a computer of its own, upgrade it there
+  in the same go.
+- **Let it reach npm** (`APPS_NPM_REGISTRY`) after the upgrade: apps that bring packages are built again with them. While it can't, they wait and
+  are tried again every few minutes.
 
 Migrations only go forward, and a version refuses to start on a database that a newer one migrated.
 Take a dump before a big jump (Backups below): rolling back is the previous pin plus that dump.

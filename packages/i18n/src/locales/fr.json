@@ -23686,6 +23686,7 @@
       "post_deleted": "Ce message a été supprimé.",
       "app_fix_page": "La page de la Version {{version}} a échoué. Trouve pourquoi et corrige-la.",
       "app_fix_page_any": "La page de l'app a échoué. Trouve pourquoi et corrige-la.",
+      "app_fix_rebuild": "La Version {{version}} n'a pas pu être refaite. Trouve pourquoi et corrige-la.",
       "app_fix_halted": "Une exécution de {{function}} s'est arrêtée. Trouve pourquoi et corrige-la.",
       "autonomy_digest_one": "{{count}} alerte semblait connue ou sans danger, je n'ai donc pas travaillé dessus :",
       "autonomy_digest_many": "{{count}} alertes semblaient connues ou sans danger, je n'ai donc pas travaillé dessus :",
@@ -29492,6 +29493,12 @@
       "backups": "Les sauvegardes du serveur peuvent en garder une copie quelques jours.",
       "done": "L'app {{name}} a été supprimée.",
       "notLoggedOut": "Impossible de se déconnecter de {{services}}. L'app est supprimée quand même."
+    },
+    "update": {
+      "ready": "{{name}} a une mise à jour prête à être mise en ligne",
+      "failed": "{{name}} doit être corrigée avant de pouvoir être mise à jour",
+      "until": "La Version en ligne fonctionne jusqu'au {{date}}.",
+      "by": "Refaite par agentes.chat"
     },
     "pausedNotice": {
       "killed": "{{name}} a été mise en pause car son code était sans cesse interrompu",

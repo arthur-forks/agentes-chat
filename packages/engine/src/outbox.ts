@@ -196,6 +196,8 @@ export const LONG_JOB_KINDS = [
   "workspace_app.delete",
   // All that an app's live Version is made of, read, and a build where some of it is lost.
   "workspace_app.files",
+  // An app built again for a newer App kit or protocol number, which waits for the App sandbox to have room.
+  "workspace_app.rebuild",
   // A pass of an app's Durable function, or one of its Steps, which may run for half an hour.
   EXECUTION_JOB,
   // An app's handler, which may take a minute.

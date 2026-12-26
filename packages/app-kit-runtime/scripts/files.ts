@@ -17,16 +17,27 @@ export const KIT_MAJOR = Number.parseInt(kitPackage.version, 10);
 export const KIT_FOLDER = "app-kit";
 export const KIT_LIST = "kit.json";
 
-export interface KitList {
+export interface KitOfMajor {
   major: number;
   /** The files of the core, of each piece by the name a build records for it, and of the marks. */
   parts: Record<string, { script: string; styles: string }>;
 }
+/** Today's major, and the one before it while pages still draw with it (`frozen.ts`). */
+export interface KitList extends KitOfMajor {
+  before?: KitOfMajor;
+}
+export interface KitFiles<List = KitOfMajor> {
+  list: List;
+  files: Map<string, string>;
+}
 
-export function kitFiles({ core, pieces, marks }: BuiltKit): { list: KitList; files: Map<string, string> } {
-  const files = new Map<string, string>();
+export const fileNamed = (name: string, text: string, ending: "js" | "css") =>
+  `${name}.${createHash("sha256").update(text).digest("hex").slice(0, 16)}.${ending}`;
+
+export function kitFiles({ core, pieces, marks }: BuiltKit, before?: KitFiles): KitFiles<KitList> {
+  const files = new Map<string, string>(before?.files);
   const named = (name: string, text: string, ending: "js" | "css") => {
-    const file = `${name}.${createHash("sha256").update(text).digest("hex").slice(0, 16)}.${ending}`;
+    const file = fileNamed(name, text, ending);
     files.set(file, text);
     return file;
   };
@@ -34,7 +45,7 @@ export function kitFiles({ core, pieces, marks }: BuiltKit): { list: KitList; fi
     name,
     { script: named(name, script, "js"), styles: named(name, styles, "css") },
   ]);
-  return { list: { major: KIT_MAJOR, parts: Object.fromEntries(parts) }, files };
+  return { list: { major: KIT_MAJOR, parts: Object.fromEntries(parts), before: before?.list }, files };
 }
 
 if (import.meta.main) {
@@ -42,8 +53,12 @@ if (import.meta.main) {
   if (!web) throw new Error("Say which folder the web app was built in.");
   const folder = join(web, KIT_FOLDER);
   mkdirSync(folder, { recursive: true });
-  const { list, files } = kitFiles(await buildKit());
+  // By a name of its own: it reads this file's.
+  const { kitBefore } = await import("./frozen");
+  const { list, files } = kitFiles(await buildKit(), kitBefore());
   for (const [name, text] of files) writeFileSync(join(folder, name), text);
   writeFileSync(join(folder, KIT_LIST), JSON.stringify(list));
-  console.log(`the App kit ${list.major}: ${files.size} files in ${folder}`);
+  console.log(
+    `the App kit ${[list.before?.major, list.major].filter(Boolean).join(" and ")}: ${files.size} files in ${folder}`,
+  );
 }

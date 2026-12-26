@@ -22212,6 +22212,7 @@
       "post_deleted": "삭제된 메시지예요.",
       "app_fix_page": "버전 {{version}}의 페이지가 실패했어요. 이유를 찾아서 고쳐 주세요.",
       "app_fix_page_any": "앱의 페이지가 실패했어요. 이유를 찾아서 고쳐 주세요.",
+      "app_fix_rebuild": "버전 {{version}}을 다시 빌드하지 못했어요. 이유를 찾아서 고쳐 주세요.",
       "app_fix_halted": "{{function}} 실행이 멈췄어요. 이유를 찾아서 고쳐 주세요.",
       "autonomy_digest_other": "알림 {{count}}개는 이미 알려졌거나 무해해 보여서 작업하지 않았습니다:",
       "team_week": "팀의 한 주, {{from}}~{{to}}",
@@ -27748,6 +27749,12 @@
       "backups": "서버 백업에는 며칠 동안 사본이 남을 수 있어요.",
       "done": "{{name}}을(를) 삭제했어요.",
       "notLoggedOut": "{{services}}에서 로그아웃하지 못했어요. 앱은 그대로 삭제돼요."
+    },
+    "update": {
+      "ready": "{{name}} 앱의 업데이트가 준비됐어요",
+      "failed": "{{name}} 앱은 업데이트하기 전에 고쳐야 해요",
+      "until": "실행 중인 버전은 {{date}}까지 작동해요.",
+      "by": "agentes.chat이 다시 빌드함"
     },
     "pausedNotice": {
       "killed": "{{name}} 앱은 코드가 계속 종료되어 일시중지됐어요",

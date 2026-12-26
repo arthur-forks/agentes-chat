@@ -1,5 +1,5 @@
 {
-  "id": "a988962b-7ed7-4aae-8b56-09e3f5d4a5da",
+  "id": "8e0e2c41-f71c-4f39-9b4e-b7e23715ad01",
   "prevId": "f26d38df-69f5-4b81-bbf2-d5f0e22118f2",
   "version": "7",
   "dialect": "postgresql",
@@ -53436,6 +53436,180 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.workspace_app_rebuilds": {
+      "name": "workspace_app_rebuilds",
+      "schema": "",
+      "columns": {
+        "app_id": {
+          "name": "app_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "org_id": {
+          "name": "org_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version_id": {
+          "name": "version_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "protocol": {
+          "name": "protocol",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kit_major": {
+          "name": "kit_major",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "retry_at": {
+          "name": "retry_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tries": {
+          "name": "tries",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "made_id": {
+          "name": "made_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "problems": {
+          "name": "problems",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "workspace_app_rebuilds_org_id_index": {
+          "name": "workspace_app_rebuilds_org_id_index",
+          "columns": [
+            {
+              "expression": "org_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "workspace_app_rebuilds_version_id_index": {
+          "name": "workspace_app_rebuilds_version_id_index",
+          "columns": [
+            {
+              "expression": "version_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "workspace_app_rebuilds_made_id_index": {
+          "name": "workspace_app_rebuilds_made_id_index",
+          "columns": [
+            {
+              "expression": "made_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "workspace_app_rebuilds_app_id_workspace_apps_id_fk": {
+          "name": "workspace_app_rebuilds_app_id_workspace_apps_id_fk",
+          "tableFrom": "workspace_app_rebuilds",
+          "tableTo": "workspace_apps",
+          "columnsFrom": [
+            "app_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "workspace_app_rebuilds_org_id_organizations_id_fk": {
+          "name": "workspace_app_rebuilds_org_id_organizations_id_fk",
+          "tableFrom": "workspace_app_rebuilds",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "workspace_app_rebuilds_version_id_workspace_app_versions_id_fk": {
+          "name": "workspace_app_rebuilds_version_id_workspace_app_versions_id_fk",
+          "tableFrom": "workspace_app_rebuilds",
+          "tableTo": "workspace_app_versions",
+          "columnsFrom": [
+            "version_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "workspace_app_rebuilds_made_id_workspace_app_versions_id_fk": {
+          "name": "workspace_app_rebuilds_made_id_workspace_app_versions_id_fk",
+          "tableFrom": "workspace_app_rebuilds",
+          "tableTo": "workspace_app_versions",
+          "columnsFrom": [
+            "made_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.workspace_app_requests": {
       "name": "workspace_app_requests",
       "schema": "",
@@ -54319,6 +54493,12 @@
         },
         "base_number": {
           "name": "base_number",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rebuilt_of": {
+          "name": "rebuilt_of",
           "type": "integer",
           "primaryKey": false,
           "notNull": false

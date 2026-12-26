@@ -175,6 +175,20 @@ describe("an app in the list of all of them", () => {
 const notice = (kind: AppNotification["kind"], reason?: string, workspaceAppId?: string) =>
   ({ kind, latest: { reason }, source: { workspaceAppId, label: "Orders" }, actors: [] }) as unknown as AppNotification;
 
+test("until when the live Version works is said only of a day to come", () => {
+  const says = (until?: string) =>
+    appToldTitle(
+      t,
+      { ...notice("workspace_app_update"), latest: { statusTo: "ready", version: 9, ...(until && { until }) } },
+      "u-ana",
+      "en",
+    );
+  const ready = "Orders has an update ready to go live";
+  expect(says("2099-12-20T12:00:00.000Z")).toBe(`${ready}. The live Version works until December 20, 2099.`);
+  expect(says("2020-12-20T12:00:00.000Z")).toBe(ready);
+  expect(says()).toBe(ready);
+});
+
 test("a notice says what happened, a reason of a newer server's too, and opens where the app is managed", () => {
   const says = (n: AppNotification) => t(workspaceHeadline(n) as never, { name: "Orders" }) as string;
   expect(says(notice("workspace_app_paused", "owner_left"))).toBe("Orders was paused because its owner left");
@@ -210,7 +224,7 @@ test("Halted work of an app says how much waits for me and why, and opens the ap
     const n = notice(kind, undefined, "app-1");
     return { ...n, latest: { function: "renew", ...latest } } as AppNotification;
   };
-  const says = (n: AppNotification) => appToldTitle(t, n, "u-ana");
+  const says = (n: AppNotification) => appToldTitle(t, n, "u-ana", "en");
   expect(says(halted({ halted: 40, reason: "step_failed", step: "ask the portal" }))).toBe(
     "40 halted executions of Orders wait for your decision: the step “ask the portal” failed",
   );
@@ -234,13 +248,13 @@ test("a webhook's notices name it, say how many calls wait for me and why, and o
     return { ...n, latest: { webhook: "payments", ...latest } } as AppNotification;
   };
   const failing = told("workspace_app_halted", { halted: 40, reason: "failed" });
-  expect(appToldTitle(t, failing, "u-ana")).toBe(
+  expect(appToldTitle(t, failing, "u-ana", "en")).toBe(
     "40 halted calls to payments of Orders wait for your decision: the code failed",
   );
-  expect(appToldTitle(t, told("workspace_app_halted", { halted: 1, reason: "something_new" }), "u-ana")).toBe(
+  expect(appToldTitle(t, told("workspace_app_halted", { halted: 1, reason: "something_new" }), "u-ana", "en")).toBe(
     "1 halted call to payments of Orders waits for your decision",
   );
-  expect(appToldTitle(t, told("workspace_app_halted_over", { halted: 2 }), "u-ana")).toBe(
+  expect(appToldTitle(t, told("workspace_app_halted_over", { halted: 2 }), "u-ana", "en")).toBe(
     "2 halted calls to Orders were discarded, for nobody decided on them in 30 days",
   );
   const paused = told("workspace_app_paused", { reason: "webhook" });
@@ -257,8 +271,8 @@ test("a schedule's notices name it, count its failures only once there are more,
   const told = (kind: AppNotification["kind"], latest: object) =>
     ({ ...notice(kind, undefined, "app-1"), latest: { schedule: "morning", ...latest } }) as AppNotification;
   const failed = told("workspace_app_halted", { halted: 1, reason: "failed" });
-  expect(appToldTitle(t, failed, "u-ana")).toBe("The schedule morning of Orders failed");
-  expect(appToldTitle(t, told("workspace_app_halted", { halted: 4, reason: "failed" }), "u-ana")).toBe(
+  expect(appToldTitle(t, failed, "u-ana", "en")).toBe("The schedule morning of Orders failed");
+  expect(appToldTitle(t, told("workspace_app_halted", { halted: 4, reason: "failed" }), "u-ana", "en")).toBe(
     "The schedule morning of Orders failed 4 times in a row",
   );
   const paused = told("workspace_app_paused", { reason: "schedule" });
@@ -275,13 +289,15 @@ test("a notice about what an app hears, or a place it lost, says what became of 
   const told = (kind: AppNotification["kind"], latest: object) =>
     ({ ...notice(kind, undefined, "app-1"), latest: { messages: true, ...latest } }) as AppNotification;
   const skipped = told("workspace_app_halted", { halted: 2, reason: "failed" });
-  expect(appToldTitle(t, skipped, "u-ana")).toBe("Orders skipped 2 messages in a row, because its code failed on them");
+  expect(appToldTitle(t, skipped, "u-ana", "en")).toBe(
+    "Orders skipped 2 messages in a row, because its code failed on them",
+  );
   const paused = told("workspace_app_paused", { reason: "messages" });
   expect(t(workspaceHeadline(paused) as never, { name: "Orders" }) as string).toBe(
     "Orders no longer hears messages, because its code kept failing on them",
   );
   const lost = told("workspace_app_halted", { messages: undefined, takenBack: true, halted: 1, reason: "failed" });
-  expect(appToldTitle(t, lost, "u-ana")).toBe(
+  expect(appToldTitle(t, lost, "u-ana", "en")).toBe(
     "Orders may still keep copies of a place taken back from it, because its code failed",
   );
   for (const n of [skipped, paused, lost]) {
@@ -300,7 +316,7 @@ test("work that waits for a computer is told by the computer, never as halted, a
 test("Halted Listeners are told by the one that kept ending, or all at once with the limit, and open the app's activity", () => {
   const halted = (latest: object) =>
     ({ ...notice("workspace_app_halted", undefined, "app-1"), latest }) as AppNotification;
-  const says = (latest: object) => appToldTitle(t, halted(latest), "u-ana");
+  const says = (latest: object) => appToldTitle(t, halted(latest), "u-ana", "en");
   expect(says({ listener: "whatsapp", halted: 1, reason: "endings" })).toBe(
     "whatsapp of Orders is halted: it ended 5 times in a row",
   );

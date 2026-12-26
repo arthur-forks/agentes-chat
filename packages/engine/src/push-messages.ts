@@ -262,6 +262,8 @@ function renderOne(locale: PushLocale, input: PushTextInput): { title: string; b
       return out((s.appPausedTitles[input.reason ?? ""] ?? s.appPausedTitle)(what), s.appPausedBody);
     case "workspace_app_passed":
       return out(s.appPassedTitle(what), s.appPausedBody);
+    case "workspace_app_update":
+      return out(s.appUpdateTitle(what, input.status === "ready"), s.appPausedBody);
     case "workspace_app_halted":
       if (input.computer) return out(s.appWaitsForComputerTitle(what, input.computer), s.appPausedBody);
       if (input.takenBack) return out(s.appPlaceLostTitle(what), s.appPausedBody);

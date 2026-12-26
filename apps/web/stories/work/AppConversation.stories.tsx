@@ -19,6 +19,7 @@ const meta = {
         "components/workspace-app/conversation/AppPins.tsx",
         "components/workspace-app/conversation/AppRefBits.tsx",
         "components/workspace-app/conversation/AskBuilder.tsx",
+        "components/workspace-app/conversation/BrokenPage.tsx",
       ],
     },
   },

@@ -31,10 +31,19 @@
   beside the hooks, which asks once for whatever is drawn together. The server's answer is
   `packages/engine/src/workspace-apps/page-lookup.ts`, over `places/named.ts`, with its routes in
   `apps/server/src/routes/app/workspace-app-page-lookup.ts`.
+- Code of majors (§9). `packages/app-kit-runtime/scripts/frozen.ts` freezes a major as it stands (`frozen/<major>/`: its files, their
+  names by hash and its `promised.txt`), which the build of the kit then carries beside the current one, with the current tokens. The server
+  gives a page the kit of the major it was built with (`ofMajor` in `apps/server/src/app-kit.ts`), and none once the 12 months are
+  over (`needs_update`, whose panel leads whoever may read the app's source to its Versions). `bun run check:app-kit` compares both the kit and the
+  Authoring package with what they promised, holds a frozen major to its own bytes, and asks for the Building guide's topic of
+  each major after the first (`packages/app/skills/kit-<major>.md`, ADR 0412 §13). To bring one: freeze, raise the major in
+  `APP_KITS`, write the topic. Tests: `packages/app-kit-runtime/test/{frozen,promise}.test.ts`, and two majors served side
+  by side in `apps/server/test/workspace-apps.test.ts`. The rebuild is ADR 0403's (§10).
 - Not built yet: of §2, everything around the frame but the app's name, its Versions, sharing it, the strip with a Version
   that is ready, what the app asks or that a
   Draft may be shared, the card and the strip of what it asks of the person's own, the line about a new Version, the notice of why it is Paused, with its button to resume,
-  the line and the switches of a page opened as a test (ADR 0412 §9), and the App conversation with its marks (§12 there); majors (§9). Of §11, only the feel of the strip along the iPhone's
+  the line and the switches of a page opened as a test (ADR 0412 §9), and the App conversation with its marks (§12 there); and the build's report of
+  retired names (§9), of which there is none today. Of §11, only the feel of the strip along the iPhone's
   edge is still to be judged on a real one.
 
 ## Context

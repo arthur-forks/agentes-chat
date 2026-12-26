@@ -110,6 +110,24 @@ test("Halted work of an app is one row that says how much and why, and opens whe
   expect(hrefForPush(push)).toBe(`/app-manage/${APP}/activity`);
 });
 
+test("an app built again opens its Versions, from the inbox and from a push", async () => {
+  const ready = notification({
+    id: "u",
+    kind: "workspace_app_update",
+    waiting: true,
+    actors: [],
+    source: { workspaceAppId: APP, label: "Orders" },
+    latest: { statusTo: "ready", version: 9, until: "2099-12-20T12:00:00.000Z" },
+  });
+  await show(<ActivityScreen />, { state: seedState({ notifications: [ready] }) });
+  const said = "Orders has an update ready to go live. The live Version works until December 20, 2099.";
+  expect(words()).toContain(said);
+  await press(new RegExp(`^${said}`));
+  expect(phone.opened.at(-1)).toBe(`/app-versions/${APP}`);
+  const push = readPushData({ orgId: "o", kind: "workspace_app_update", workspaceAppId: APP });
+  expect(hrefForPush(push)).toBe(`/app-versions/${APP}`);
+});
+
 test("a webhook paused by itself is named, apart from the app it is of", async () => {
   const paused = notification({
     id: "p",

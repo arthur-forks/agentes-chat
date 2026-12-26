@@ -35,6 +35,8 @@ export class NpmMirror {
   readonly packages: NamedFile[] = [];
   /** The first thing the install was refused: the installer itself only says that a download failed. */
   problem: AppBuildProblem | null = null;
+  /** The registry gave no answer, or one of a server in trouble: what is missing says nothing of the packages. */
+  isAway = false;
   private readonly tarballs = new Map<string, Promise<Uint8Array | null>>();
   private packed = 0;
   private unpacked = 0;
@@ -111,8 +113,11 @@ export class NpmMirror {
         redirect: "manual",
       });
       if (res.ok) return res;
+      this.isAway ||= res.status >= 500 || res.status === 429;
       await res.body?.cancel();
-    } catch {}
+    } catch {
+      this.isAway = true;
+    }
     return null;
   }
 }

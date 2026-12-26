@@ -76,8 +76,8 @@
   Those of an agent's look at a page (`APP_LOOK*`) are held by `packages/engine/src/workspace-apps/looks/`, its time and its
   picture by the runner; a source map's (`APP_MAP_BYTES`) by the build; and what is kept of a plain call (`APP_CALL_RECORD*`) by
   `call-records.ts` there.
-  None of the rest is written yet. ADRs 0402 to
-  0416 name what each limit guards.
+  Those of what a release keeps serving (`APP_KEPT_*`, `APP_REBUILD_*`) are held by `packages/engine/src/workspace-apps/upgrades/`.
+  What isn't written comes with its part. ADRs 0402 to 0416 name what each limit guards.
 
 ## Context
 

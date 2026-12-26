@@ -246,6 +246,7 @@ import { deliverAppNotice } from "./workspace-apps/notices/deliver";
 import { APP_NOTICE_JOB } from "./workspace-apps/notices/push";
 import type { AppSchedules } from "./workspace-apps/schedules";
 import { appChanged } from "./workspace-apps/states";
+import { APP_REBUILD_JOB } from "./workspace-apps/upgrades/rebuild";
 import { APP_LIMIT_JOB } from "./workspace-apps/usage/store";
 import { tellOfLimit } from "./workspace-apps/usage/told";
 import type { AppVisits } from "./workspace-apps/visits/service";
@@ -299,6 +300,8 @@ export interface JobDeps extends RunExecutorDeps {
   appAccountChanges?: Pick<AppAccountChanges, "run" | "goOn"> | null;
   /** Looks at a Workspace app's files again, and builds what is lost (job `APP_FILES_JOB`); null or absent as above. */
   appFiles?: ((app: { id: string; orgId: string }) => Promise<void>) | null;
+  /** Builds a Workspace app again for a newer App kit or protocol number (job `APP_REBUILD_JOB`); null or absent as above. */
+  appRebuilds?: ((app: { id: string; orgId: string }) => Promise<void>) | null;
   /** Search index (jobs `search.index`, `search.reindex`). */
   search?: SearchIndexResolver;
   /** Transactional email (job `email.send`). */
@@ -1322,6 +1325,12 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       ? {
           [APP_FILES_JOB]: async ({ payload, orgId }: OutboxJob) =>
             deps.appFiles?.({ id: String(payload.appId), orgId: String(orgId) }),
+        }
+      : {}),
+    ...(deps.appRebuilds
+      ? {
+          [APP_REBUILD_JOB]: async ({ payload, orgId }: OutboxJob) =>
+            deps.appRebuilds?.({ id: String(payload.appId), orgId: String(orgId) }),
         }
       : {}),
     ...(deps.appAssignments ? { [ASSIGNMENT_JOB]: deps.appAssignments.run } : {}),

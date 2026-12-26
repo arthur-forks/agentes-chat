@@ -24,10 +24,13 @@
   (`scripts/app-sandbox-test.sh libraries 2g`). What an author is told: `packages/app/skills/what-code-runs-on.md`.
 - Built: §1 to §11 and §13 to §15, but for what follows. The kills in a row are counted and told (`GET /status`), and
   after `APP_KILLS_IN_A_ROW` of them the server halts the app's Listeners, or pauses an app that runs none, and one whose
-  kills go on after that (`pauseKilledApps` in `packages/engine/src/workspace-apps/states.ts`). Not
-  built yet: ending an app's processes at a deletion (§7; an App hold's, `AppSandbox.endApp`, a suspension's, `AppSandbox.suspend`, both by
-  `POST /suspend`, an old Version's end once another is live, `AppSandbox.retire` and `POST /retire`, and a cancelled
-  Step's, `AppCall.stop` and `POST /stop`, are there), and the reports upstream of the gaps nobody had reported (§12).
+  kills go on after that (`pauseKilledApps` in `packages/engine/src/workspace-apps/states.ts`). An app's processes end (§7) at a
+  deletion and an App hold (`AppSandbox.endApp`) and at a suspension (`AppSandbox.suspend`), both by
+  `POST /suspend`, once another Version is live (`AppSandbox.retire`, `POST /retire`), and as a Step is cancelled
+  (`AppCall.stop`, `POST /stop`). A Version keeps the compatibility date it was built with (§13), also as it is built again for a
+  newer App kit: only what is built from then on takes the server's. A build the platform began by itself (ADR 0403 §10) waits behind
+  every person's (`byPlatform` in `apps/server/app-sandbox/builds.ts`). Not built yet: the reports upstream of the gaps
+  nobody had reported (§12).
 - As built, of a WebSocket (§6, §12, ADR 0408): the opener is `packages/app/src/sockets.js`, and every `new WebSocket`
   goes through it, also one without headers, so that all of an app's sockets are refused, closed and counted alike. The
   supervisor joins the two connections by a ticket of the call in flight (`apps/server/app-sandbox/`,

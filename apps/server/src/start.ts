@@ -103,6 +103,7 @@ import {
   memoryBudget,
   meterComposio,
   moveIssueComments,
+  noteReleased,
   noticeLendingComputers,
   openAppDatabases,
   pauseKilledApps,
@@ -607,6 +608,7 @@ async function boot(
         blobs: () => engine.artifacts.blobs,
       })
     : null;
+  if (appSandbox) await noteReleased(database.db);
   const appFileRefs = appSandbox ? createAppFileRefs({ masterSecret: config.AGENTES_SECRET }) : null;
   const appWatchers = appSandbox
     ? createAppWatchers({ db: database.db, pubsub: adapters.pubsub, masterSecret: config.AGENTES_SECRET })

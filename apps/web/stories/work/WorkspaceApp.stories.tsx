@@ -109,6 +109,12 @@ export const NeedsAnUpdate: StoryObj = screen(at, {
   play: says("workspaceApps.states.needsUpdate.title"),
 });
 
+/** The same for who looks after it: its Versions hold the one built again, or what broke in it. */
+export const NeedsAnUpdateForItsOwner: StoryObj = screen(at, {
+  ...app({ app: ORDERS, manages: true, page: null, without: "needs_update", standing: fakePause(["outdated"]) }),
+  play: says("workspaceApps.states.needsUpdate.title"),
+});
+
 /** What its page is made of is gone from the storage, as after a restore without the files. */
 export const FilesMissing: StoryObj = screen(at, {
   ...app({ app: ORDERS, page: null, without: "files_lost", standing: fakePause(["files"]) }),
