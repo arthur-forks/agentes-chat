@@ -230,6 +230,7 @@ Three rules say how an app's computing and memory are bounded. ADR 0402 holds ho
 - **No count of processes, per workspace or in total.** The memory ceiling alone decides how many run. Whenever the
   instance is over it, the idle process used longest ago is stopped, taken first from the workspace holding the most
   memory. A start has no room when nothing is idle, and also when its own workspace holds the most and has nothing idle.
+  Any other workspace's may take of the 500 MB held back, down to the last line's 250.
   It waits up to 15 s and is then refused with `rate_limited`. A build waits until 900 MB can be freed for it, and gives
   up after 5 minutes (ADR 0402).
 - **An app that has grown is moved to a new process** before it meets the limit. That is no kill, and neither is an

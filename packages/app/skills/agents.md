@@ -87,6 +87,9 @@ Two people decide, and you can do neither for them. Say both to the person.
   not part of a form: write the pattern without them.
 - The agent posts nowhere, asks nobody and remembers nothing of it. If something has to be posted, the app does that
   (`posts.md`).
+- **Once it read something of the workspace, each search, public page and picture from the web waits for a person's yes**,
+  also where it only looks. A brief that needs both says to look on the web first. Text that your app read in the workspace
+  goes in as a file and not in the brief, when a stranger's words are there too: what the brief itself says isn't counted.
 - Where it may act, a person approves each write to a connected app and whatever else is sensitive. The card goes to
   whoever started the execution, or to the app's owner, so give the wait time for that. Tasks it never touches, since
   their people would hear of it: take what is to be done from the answer.

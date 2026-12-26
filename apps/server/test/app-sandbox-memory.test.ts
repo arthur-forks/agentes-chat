@@ -94,6 +94,20 @@ test("a start makes room by stopping others' idle processes, unless its own work
   expect(ended()).toEqual(["other-4 idle"]);
 });
 
+test("a busy workspace keeps nobody else out: a start of another's may take what is held back, down to the last 250 MB", () => {
+  const { run, memory, ended } = made(GB);
+  // 550 MB with the platform's own, past the ceiling of 524, and nothing is idle.
+  run("busy", 450, { idle: false });
+  run("small", 60, { idle: false });
+  expect(memory.now("busy", 15 * MB)).toBeNull();
+  // 774 are the most: 224 more, whoever asks for them, and what is under way counts.
+  expect(memory.now("small", 225 * MB)).toBeNull();
+  expect(memory.now("small", 200 * MB)).toBeFunction();
+  expect(memory.now("new", 25 * MB)).toBeNull();
+  expect(memory.now("new", 15 * MB)).toBeFunction();
+  expect(ended()).toEqual([]);
+});
+
 test("starts under way count until their processes are read", () => {
   const { memory } = made(GB, 324);
   const first = memory.now("one", 150 * MB) as () => void;
@@ -107,7 +121,7 @@ test("a start waits for room, and one given up takes none", async () => {
   const { run, memory, back } = made(GB);
   const [busy] = run("one", 470, { idle: false }) as [Made];
   const gaveUp = new AbortController();
-  const waits = [memory.room("two", 60 * MB, gaveUp.signal), memory.room("two", 60 * MB, new AbortController().signal)];
+  const waits = [memory.room("one", 60 * MB, gaveUp.signal), memory.room("one", 60 * MB, new AbortController().signal)];
   gaveUp.abort(new Error("nobody waits"));
   await expect(waits[0]).rejects.toThrow("nobody waits");
   memory.tick();

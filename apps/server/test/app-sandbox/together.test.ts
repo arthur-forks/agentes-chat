@@ -54,7 +54,7 @@ describe.skipIf(!LIMITS_URL)("all apps together", () => {
     expect(kills).toBe(0);
   });
 
-  test("one busy workspace fills what there is, and then its own next start waits and is refused, and takes nobody's process", async () => {
+  test("one busy workspace fills what there is, and then its own next start waits and is refused, takes nobody's process and keeps nobody out", async () => {
     // It holds 100 MB as it starts, so its next start is known to need them.
     const heavy = app("crowd");
     const start = (more: Partial<AppCall> = {}) => heavy.call("who", null, { code: HEAVY, ...more });
@@ -90,6 +90,8 @@ describe.skipIf(!LIMITS_URL)("all apps together", () => {
     expect(await start()).toMatchObject({ error: { code: "rate_limited", seconds: APP_ROOM_WAIT_MS / 1000 } });
     expect(performance.now() - from).toBeWithin(APP_ROOM_WAIT_MS - 100, APP_ROOM_WAIT_MS + 3000);
     expect(await Promise.all(others.map((other) => other.call("who")))).toEqual(theirs);
+    // Somebody else's app starts all the same, in what is held back.
+    expect(outcome(await app("newcomer").call("who"))).toBe("ok");
 
     const waits = start();
     await Bun.sleep(3000);

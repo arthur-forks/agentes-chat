@@ -4,7 +4,7 @@ import { eq, ne, schema } from "@agenteschat/db";
 import { type ModelRequest, textOf } from "@agenteschat/providers";
 import { personAgentDmKey } from "../src/dms";
 import { decideApproval, grantScopes, postPersonMessage, type ToolContext } from "../src/index";
-import { ANSWER_TOOL } from "../src/tools/assigned-policy";
+import { ANSWER_TOOL, goesOutside } from "../src/tools/assigned-policy";
 import { type PolicyTool, toolPolicy } from "../src/tools/run-policy";
 import type { AssignedWork } from "../src/workspace-apps/assignments/behind";
 import { assignmentsApp, handIn, use } from "./assignments-app";
@@ -212,6 +212,42 @@ describe("a tool that acts", () => {
     expect(at("act", "write_file", "drive:write", "always")).toBe("approve");
     expect(at("act", "read_file", "drive:read", "always")).toBe("allow");
     expect(at("look", "create_artifact", "drive:write", "always")).toBe("allow");
+  });
+});
+
+describe("the web", () => {
+  test("is read unasked until the run read something of the workspace, and each look then waits for a person", async () => {
+    await open("look");
+    await app.f.db.update(schema.agents).set({ approvalsLevel: "never" });
+    const ctx = await working();
+    const call = async (name: string, input: object) => {
+      const done = await tools().invoke(ctx, { toolUseId: crypto.randomUUID(), name, input });
+      return done.type === "result" ? (done.output.data?.code ?? done.output.isError ?? "ran") : done.type;
+    };
+    const page = { url: "https://example.com/about" };
+    expect(await call("web_fetch", page)).toBe("ran");
+    // What came of the web is nothing of the workspace's.
+    expect(await call("web_fetch", page)).toBe("ran");
+    expect(await call("list_wiki_pages", {})).toBe("ran");
+    expect(await call("web_fetch", page)).toBe("tool.why_missing");
+    expect(await call("web_fetch", { ...page, why: "The brief asks what this page says of them." })).toBe("approval");
+    expect(await call("list_wiki_pages", {})).toBe("ran");
+    const cards = await app.f.db.select().from(schema.approvals);
+    expect(cards).toMatchObject([{ status: "pending", tool: "web_fetch" }]);
+  });
+
+  test("is reached in other ways too: the browser, a picture for a file, an address given to a connected app", () => {
+    const reaches = (name: string, address = false, more: object = {}, visitId: string | null = null) =>
+      goesOutside({ name, scope: "", ...more } as PolicyTool, address, { visitId } as AssignedWork);
+    expect(reaches("web_search")).toBe(true);
+    expect(reaches("browser_open", true)).toBe(true);
+    // The app's own page goes only where a person let the app go.
+    expect(reaches("browser_open", true, {}, "a page")).toBe(false);
+    expect(reaches("edit_document", true)).toBe(true);
+    expect(reaches("edit_document")).toBe(false);
+    expect(reaches("crm_read_page", true, { connectionId: "crm" })).toBe(true);
+    expect(reaches("crm_list", false, { connectionId: "crm" })).toBe(false);
+    expect(reaches("read_file", true)).toBe(false);
   });
 });
 

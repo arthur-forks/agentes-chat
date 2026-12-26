@@ -254,7 +254,8 @@ export const isOwnMail = (tool: PolicyTool): boolean => !tool.connectionId && OW
 /**
  * Our own tools whose answer holds nothing from inside the workspace, by name: the web and the help pages, the run's own
  * email conversation, and what only moves its own work. What a stranger's run got from any other counts as inside
- * (`holdsInside`), a tool added later too, until it is put here.
+ * (`holdsInside`), as what a run got that works for a Workspace app does (`readHere`), a tool added later too, until it
+ * is put here.
  */
 export const NOTHING_INSIDE: ReadonlySet<string> = new Set([
   ...APP_READS,

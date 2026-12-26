@@ -122,8 +122,10 @@ import {
 } from "../tool-detail";
 import { quotedUntrusted, untrustedBlock, withoutNewMessage } from "../untrusted";
 import { certificatesAsked } from "../vault";
+import { readHere } from "../workspace-apps/assignments/read-here";
 import { connectorByHand, connectorsMade } from "../workspace-apps/connector";
 import { isPersonalWorkspace } from "../workspace-mode";
+import { goesOutside } from "./assigned-policy";
 import { checkToolCall } from "./checks";
 import {
   asksOutside,
@@ -2127,8 +2129,8 @@ export function createToolGateway(deps: {
               }).catch(() => null)
             : null;
         const output = wall ? { ...given, content: `${given.content}\n\n${wall}` } : given;
-        // Read by `holdsInside`. A refusal of the gateway's own says nothing of the workspace, but for what another run
-        // asked, which this one tells.
+        // Read by `holdsInside` and `readHere`. A refusal of the gateway's own says nothing of the workspace, but for what
+        // another run asked, which this one tells.
         const nothingInside = ran
           ? tool !== undefined && saysNothingInside(tool)
           : output.data?.code !== "approval.already_pending";
@@ -2152,7 +2154,7 @@ export function createToolGateway(deps: {
             : {}),
           // `shown` drops the outside-content envelope; learning still needs to know the text came from outside.
           ...(tool?.external ? { external: true } : {}),
-          ...(stranger && nothingInside ? { nothingInside: true } : {}),
+          ...((stranger || assignedTo(authority)) && nothingInside ? { nothingInside: true } : {}),
           ...(data ? { data } : {}),
           ...(autoApproved ? { autoApproved } : {}),
         };
@@ -2267,9 +2269,14 @@ export function createToolGateway(deps: {
       );
       // A connected app's read given an address may fetch it, and so carry out what a member's email had the run read:
       // it asks as `web_fetch` does there. A stranger's asks for every such read already.
+      // In work a Workspace app gave, so does whatever goes to a place the agent chose, once it read something here.
+      const work = assignedTo(authority);
       const decision: PolicyDecision =
         policy.action === "allow" &&
         ((inside && opensWeb) ||
+          (work &&
+            goesOutside(tool, carriesAddress(call.input), work) &&
+            (await readHere(ctx.db, ctx.orgId, ctx.runId))) ||
           (mailFed(authority) && tool.connectionId && toolKind(tool).kind === "read" && carriesAddress(call.input)))
           ? { action: "approve" }
           : policy;

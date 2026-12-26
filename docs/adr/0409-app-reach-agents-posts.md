@@ -755,9 +755,18 @@ These are recommendations, still to be confirmed.
   so. An Assignment's own `maxCostUsd` holds nothing there either, which the guide says.
 - **A schema that asks for what the platform doesn't check is refused** as the work is given, by the word that asks for it. So
   no answer passes unlooked at.
-- **Still open: a public page it opens may carry out what it read.** An Assignment reads the web unasked, as a routine does. The
-  brief may hold a stranger's words, and those of a routine that a webhook feeds ask a person for each public page (ADR 0106).
-  Asking here from the moment the run read something of the workspace is what we recommend, before apps are on by default.
+- **Once it read something of the workspace, whatever it reaches outside asks a person, each time.** The brief may hold a
+  stranger's words, and an address, or the words of a search, can carry out what the agent read. Until then it reads the web
+  unasked, as a routine does. From then on a search, a public page (in its browser too), a picture from the web put in a file
+  and a connected app's read that is given an address each wait for a yes, whatever the agent's own level (`goesOutside` in
+  `packages/engine/src/tools/assigned-policy.ts`).
+  - Every answer of a tool counts as something of the workspace, but for the web's own, the help pages' and the tool
+    directory's: `readHere`, by the marks that a stranger's email has (`saysNothingInside`). A page its browser opened counts
+    too, since that browser may be signed in somewhere.
+  - The brief doesn't count. It is the app's own text, and the app holds it already. So an app that writes what it read of
+    the workspace into a brief beside a stranger's words can still have the agent carry it out: the guide says to lend such
+    text as a file, whose reading counts.
+  - The page an app lends with the work is left as it is: it goes only where a person let that app go.
 - **The agent isn't told of a stop**, as §12 had it. Its run ends there and it starts fresh the next time, so there is nobody to tell.
 - **The app's owner sees the run in the task manager** with the tools it uses by name, and not what the agent read or wrote. To whoever
   may not know of a private agent, a Step calls it by the app's own name for it and the app's audit list doesn't name it.

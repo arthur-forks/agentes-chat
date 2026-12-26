@@ -78,7 +78,8 @@ A page is code from an agent, shown to people who trust the product around it. T
 - **Where a browser doesn't know that header** (Firefox, Safari, the phone's web views) the host's script takes the means
   of a call between browsers away before any of the app's code runs. That leaves a page there two ways out: such a call
   from a frame the page makes inside itself, and the bare connection of a refused move, which says nothing but that it
-  was opened. Live blocks and agents' pages (ADR 0019, ADR 0113) still have only the policy inside their document, so in
+  was opened. That is accepted: a colleague's agent writes the app and a person approves what it reaches, and the
+  self-hosting guide says it. To be looked at again once Firefox or WebKit has the header. Live blocks and agents' pages (ADR 0019, ADR 0113) still have only the policy inside their document, so in
   Chrome the three ways above are open to them.
 - **What the frame refuses a page.** Its origin is `null`. It has no network: `fetch` fails and a picture from the
   network is blocked. It has no cookies and no storage: `localStorage`, `sessionStorage` and IndexedDB throw, and the

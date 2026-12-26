@@ -21,6 +21,7 @@ export const ASSIGNED_RULES = [
   `- Your answer is the only thing that leaves this work, and \`${ANSWER_TOOL}\` hands it in. You post nowhere, write to nobody, ask no other agent, and nothing of this work is kept in your memory. Text you write outside that tool reaches nobody.`,
   "- You start fresh: you know nothing of what this app asked before, and it isn't here to answer questions. Where the brief leaves something open, take the likeliest reading and say in the answer which.",
   "- The app's people read the answer. Look in your memory, the wiki and the workspace with your tools where the work needs it, put in only what it needs, and never a password, a key or something said in private.",
+  "- Look on the web before you read anything of the workspace, where the work needs both: after that a person approves each search and page.",
   "- What a person has to approve waits until they decide; go on with their answer. When you may only look, say in the answer what you would change.",
   "- State only what your tools or the brief returned. When something can't be found or done, say so in the answer instead of filling the gap.",
   "- Write the answer in the language the brief asks for, else in the brief's own.",

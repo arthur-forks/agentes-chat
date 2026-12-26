@@ -67,6 +67,13 @@ function wait<What, Given>(line: Waiting<What, Given>[], what: What, signal: Abo
 
 const sum = (numbers: number[]) => numbers.reduce((all, one) => all + one, 0);
 
+/** What each workspace's processes hold. */
+function heldBy(processes: MemoryHolder[]): Map<string, number> {
+  const holds = new Map<string, number>();
+  for (const { orgId, own } of processes) holds.set(orgId, (holds.get(orgId) ?? 0) + own);
+  return holds;
+}
+
 /**
  * The idle processes to stop for `over` bytes: always the one used longest ago of the workspace that holds the most
  * memory, among those that have an idle one. For a start of `asker`'s, nobody's is stopped once `asker` is the one that
@@ -77,8 +84,7 @@ function idleToStop<P extends MemoryHolder>(
   over: number,
   asker?: string,
 ): { stop: P[]; enough: boolean } {
-  const holds = new Map<string, number>();
-  for (const { orgId, own } of processes) holds.set(orgId, (holds.get(orgId) ?? 0) + own);
+  const holds = heldBy(processes);
   const idle = new Set(processes.filter((process) => process.idle));
   const stop: P[] = [];
   for (let left = over; left > 0; ) {
@@ -154,7 +160,7 @@ export class Memory<P extends MemoryHolder> {
     if (over > 0) {
       if (read.unsure) return null;
       const { stop, enough } = idleToStop(this.live(), over, orgId);
-      if (!enough) return null;
+      if (!enough && !this.mayPass(orgId, read, bytes)) return null;
       for (const process of stop) this.end(process, "idle");
     }
     this.starting += bytes;
@@ -178,6 +184,19 @@ export class Memory<P extends MemoryHolder> {
   async build(signal: AbortSignal): Promise<BuildRoom> {
     signal.throwIfAborted();
     return wait(this.buildLine, {}, signal);
+  }
+
+  /**
+   * Whether a start may go past the ceiling, into what is held back: where its workspace isn't the one that holds the most,
+   * so that one busy workspace keeps nobody out, and down to the last line and no further.
+   */
+  private mayPass(orgId: string, { apps }: Reading, bytes: number): boolean {
+    const holds = heldBy(this.live());
+    const own = holds.get(orgId) ?? 0;
+    if (![...holds.values()].some((other) => other > own)) return false;
+    // What builds were promised is theirs, also what they don't hold yet.
+    const most = this.container.limit - APP_BUILD_BYTES * this.builds - APP_LAST_LINE_BYTES;
+    return apps + this.starting + bytes <= most;
   }
 
   private live = () => this.processes().filter((process) => !process.leaving);

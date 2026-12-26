@@ -75,6 +75,22 @@ const ON_ITS_PAGE = new Set([
 /** Reads that look over the shoulder of a person, who gave the app nothing. */
 const PEOPLES = new Set(["apps_list", "apps_read", "look_at_shared_screen", "read_coding_session"]);
 
+/** Our tools that have an address opened, or words looked up, that the agent wrote: either can carry out what it read. */
+const OPENS = new Set(["web_search", "web_fetch", "image_search", "browser_open"]);
+/** Those that fetch a picture where their input holds its address. */
+const BRINGS_PICTURES = new Set(["edit_canvas", "edit_document", "edit_presentation"]);
+
+/**
+ * Whether a call would reach a place outside of the agent's choosing. Once such a run read something of the workspace
+ * (`readHere`) a person says yes to each, for the brief may hold a stranger's words. `hasAddress`: a web address is in its
+ * input. The page an app lends with the work goes only where a person let that app go.
+ */
+export function goesOutside(tool: PolicyTool, hasAddress: boolean, { visitId }: AssignedWork): boolean {
+  if (tool.connectionId || tool.workspaceApp) return hasAddress;
+  if (tool.name === "browser_open" && visitId) return false;
+  return OPENS.has(tool.name) || (BRINGS_PICTURES.has(tool.name) && hasAddress);
+}
+
 export const ASSIGNED_REFUSALS = {
   over: "This work is over, or was taken back: the app gets nothing more from it. Do nothing else and end your turn.",
   speaks: `A Workspace app gave you this work, and your answer is all that leaves it: no message, post, card, question, reminder, or word to another agent. Put what people should know in the answer, with ${ANSWER_TOOL}.`,

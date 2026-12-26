@@ -333,6 +333,10 @@ are not measured.
   The server can try another instance. It has no room when nothing is idle, and also **when its own workspace holds the
   most memory and has nothing idle**: one workspace that kept ten apps busy had cost two others all 17 of theirs. The
   other workspaces lose no call by it. They can lose idle processes, which start again at the next call.
+- **A start of a workspace that isn't the one that holds the most may go past the ceiling,** into what is held back, where
+  stopping idle apps doesn't free enough. It may take that down to the 250 MB of the last line and no further, and nothing of
+  what a build was promised. So a busy workspace keeps nobody else out, and once memory runs short after all the last line
+  ends the app that fills it.
 - **What a start needs** is taken to be what the app's last new process held once it answered, and 15 MB for an app that
   never ran on this instance.
 - **The last line.** When less than 250 MB of the container's limit is free and nothing is idle, the process that holds
@@ -370,11 +374,10 @@ are not measured.
 
   The kernel ended none in these runs. Of the small apps some 35 stayed in 1 GB and 100 in 2, and 48 and 140 where they
   need no key (§4).
-- **A workspace whose busy apps grow can still keep the others out.** Its next start takes nobody's process. But once
-  apps it already runs grow past the ceiling and none of its own is idle, the others' idle ones are stopped, and with
-  nothing idle left their next start is refused after its 15 s. Seen in 1 GB and in 2: beside 7 and 21 apps of one
-  workspace that each grew by 60 MB, three small apps called five times a second were stopped between two calls and
-  refused until the others were done.
+- **A workspace whose busy apps grow costs the others their idle apps.** Once apps it already runs grow past the ceiling and
+  none of its own is idle, the others' idle ones are stopped. Before a start could take of what is held back, their next one
+  was refused after its 15 s: seen in 1 GB and in 2, beside 7 and 21 apps of one workspace that each grew by 60 MB. They
+  start again now, until only the last 250 MB are free, and from there on they wait as before.
 - **Beside a build there is nothing to spare.** What it was promised and what the apps may hold add up to the container's
   limit, and an app goes on growing until it is ended.
   - A stand-in for a build that held 850 MB and its runtime, beside four apps growing by 200 MB a second each, filled the
@@ -709,8 +712,6 @@ and the supervisor as part of the real server. Every run used throwaway scripts.
 
 ## Not decided here
 
-- Whether a start of a workspace that does not hold the most may go past the ceiling, into what is held back, once
-  nothing is idle: that would let the others back in beside a busy workspace whose apps have grown (§9).
 - When the process of a Paused or Archived app is stopped once its work in flight is over. The idle rule of §7
   leaves out an app that has a Listener, and says nothing of one whose copies are all stopped.
 - What proves to the App sandbox that a caller is the server when the two are on separate machines. In the compose file
