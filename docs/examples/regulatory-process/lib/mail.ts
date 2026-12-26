@@ -1,7 +1,9 @@
 /** The email of a client's month: a draft in the mailbox of whoever looks after the client. The app never sends one. */
 import { AppError, type Ctx, PlatformError } from "@agenteschat/app";
+import { now } from "./clock";
 import { folderOf } from "./collecting";
 import { subject, text } from "./letter";
+import { DRAFTING_MINUTES } from "./limits";
 import type { MailWhy } from "./why";
 
 const API = "https://gmail.googleapis.com";
@@ -34,21 +36,21 @@ const inLines = (some: string) => some.replace(/.{76}/g, "$&\r\n");
 
 /** The whole email as a stream, its attachment never held: 57 bytes make a line of it. */
 async function* written(
-  ctx: Ctx,
   { client, month }: Case,
-  { name, email, zip, is_attached, papers }: Mail,
+  { name, email, papers }: Mail,
   id: string,
+  attached: AsyncIterable<Uint8Array> | null,
 ) {
   const border = `=_${id.replace(/\W/g, "_")}`;
   yield `To: ${encoded(name)} <${email}>\r\nSubject: ${encoded(subject(name, month))}\r\nMessage-ID: <${id}>\r\n`;
   yield `MIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary="${border}"\r\n\r\n`;
   yield `--${border}\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n`;
-  yield `${inLines(base64(encoder.encode(text({ name, month, papers, isAttached: is_attached }))))}\r\n`;
-  if (is_attached) {
+  yield `${inLines(base64(encoder.encode(text({ name, month, papers, isAttached: attached !== null }))))}\r\n`;
+  if (attached) {
     yield `--${border}\r\nContent-Type: application/zip\r\nContent-Transfer-Encoding: base64\r\n`;
     yield `Content-Disposition: attachment; filename="${client}-${month}.zip"\r\n\r\n`;
     let rest = new Uint8Array();
-    for await (const some of await ctx.files.read(zip)) {
+    for await (const some of attached) {
       const bytes = new Uint8Array(rest.length + some.length);
       bytes.set(rest);
       bytes.set(some, rest.length);
@@ -61,12 +63,7 @@ async function* written(
   yield `--${border}--\r\n`;
 }
 
-/**
- * Makes the draft, once. `person`: whoever pressed for it, in their own mailbox. Else the client's keeper, who has to let
- * the app use theirs while they are away. Answers why there is none, or null.
- */
-export async function makeDraft(ctx: Ctx, its: Case, person?: string): Promise<MailWhy | null> {
-  const { client, month } = its;
+async function mailOf(ctx: Ctx, { client, month }: Case): Promise<Mail> {
   const { rows } = await ctx.sql.exec<Mail>(
     `select c.name, c.email, c.keeper, s.zip, s.is_attached, s.draft,
       array(select paper from papers p where p.client = c.id and p.month = s.month and p.state = 'got' order by paper) as papers
@@ -75,7 +72,37 @@ export async function makeDraft(ctx: Ctx, its: Case, person?: string): Promise<M
   );
   const mail = rows[0];
   if (!mail?.zip) throw new AppError("not_ready", "The documents of this client aren't packed yet");
-  if (mail.draft) return null;
+  return mail;
+}
+
+/**
+ * Makes the draft, once, however many press for it at the same time. `person`: whoever pressed, in their own mailbox. Else
+ * the client's keeper, who has to let the app use theirs while they are away. Answers why there is none, or null.
+ */
+export async function makeDraft(ctx: Ctx, its: Case, person?: string): Promise<MailWhy | null> {
+  // The app's own next try takes up what the one before it left. A person's that was cut off is let go of after a while.
+  const by = person ? crypto.randomUUID() : "app";
+  const at = await now(ctx);
+  const { count } = await ctx.sql.exec(
+    `update cases set drafting = $3, drafting_at = $4 where client = $1 and month = $2
+      and zip is not null and (drafting is null or drafting = $3 or drafting_at < $5)`,
+    ...[its.client, its.month, by, at, new Date(at.getTime() - DRAFTING_MINUTES * 60_000)],
+  );
+  const mail = await mailOf(ctx, its);
+  if (count === 0)
+    throw new AppError("being_made", "Somebody else is making this draft right now. Look again in a minute");
+  try {
+    return mail.draft ? null : await draftIn(ctx, its, mail, person);
+  } finally {
+    await ctx.sql.exec(
+      "update cases set drafting = null where client = $1 and month = $2 and drafting = $3",
+      ...[its.client, its.month, by],
+    );
+  }
+}
+
+async function draftIn(ctx: Ctx, its: Case, mail: Mail, person?: string): Promise<MailWhy | null> {
+  const { client, month } = its;
   const keeper = person ?? mail.keeper;
   const say = async (why: MailWhy) => {
     await ctx.sql.exec("update cases set mail_why = $3 where client = $1 and month = $2", client, month, why);
@@ -113,7 +140,8 @@ async function draftOf(ctx: Ctx, token: string, id: string): Promise<string | nu
 
 async function upload(ctx: Ctx, token: string, its: Case, mail: Mail, id: string): Promise<string> {
   const path = `${folderOf(its.client, its.month)}draft.eml`;
-  const parts = written(ctx, its, mail, id);
+  // Opened here: whatever pulls the stream is no longer in the call, and a file is only opened in one.
+  const parts = written(its, mail, id, mail.is_attached ? await ctx.files.read(mail.zip) : null);
   const stream = new ReadableStream<Uint8Array>({
     async pull(controller) {
       const { value, done } = await parts.next();

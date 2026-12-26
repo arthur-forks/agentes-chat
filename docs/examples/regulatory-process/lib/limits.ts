@@ -30,6 +30,8 @@ export const EXTRA_DAYS = 2;
 
 /** The largest zip that goes in an email. Written as text it is a third larger, and most mailboxes take 25 MB. */
 export const ATTACHED_BYTES = 18_000_000;
+/** After how long the app takes it that somebody's press for a draft was cut off. */
+export const DRAFTING_MINUTES = 10;
 /** The most clients an app looks after, and the most added at once. */
 export const CLIENTS = 1000;
 export const PASTED = 500;

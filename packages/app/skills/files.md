@@ -79,6 +79,9 @@ export default defineApp({
   Nobody ever reads half of a new one.
 - Four writes of an app take bytes at once, and the others wait. So `Promise.all` over a hundred is fine, but a loop that
   feeds more than four open streams in turn waits for itself. Write such files one after another.
+- **A stream you make yourself** (`new ReadableStream({ pull })`) is pulled outside the call: in `pull`, `ctx`
+  and `fetch` are refused, `console.log` reaches no log, and the write ends with `failed`. Open what it reads
+  (`await ctx.files.read(path)`) before you make it. The next bytes of what is open can be taken there.
 - `read` gives a stream. `await (await ctx.files.read(path)).text()` and `.bytes()` hold it whole, up to 50 MiB. That counts
   against the app's memory, so use them for what is small.
 - `list` gives up to 1,000 at a time, in the order of their paths. Pass its `cursor` on until it is `null`.

@@ -84,7 +84,10 @@ case ${1:-} in
       AGENTES_MEMORY=4g
     elif [ "$suite" = month ]; then
       run=(test ./packages/engine/test/regulatory-process-month.test.ts)
-      AGENTES_MEMORY=4g
+      AGENTES_MEMORY=2500m
+      POSTGRES_IMAGE=$(sed -n 's/^ *image: \(pgvector\/pgvector:[^ ]*\).*/\1/p' docker-compose.yml | head -1)
+      export POSTGRES_IMAGE
+      files+=(-f "$tests/month.yml")
     fi
     if [ "$suite" = build ] || [ "$suite" = libraries ]; then
       files+=(-f "$tests/node.yml")
@@ -146,8 +149,13 @@ if [ "$suite" = listeners ]; then
     bun test --timeout 60000 ./packages/engine/test/workspace-app-listeners.test.ts -t "^(one copy|a stop|a message) "
   exit
 fi
+if [ "$suite" = month ]; then
+  in_server env MONTH_CLIENTS="${MONTH_CLIENTS:-300}" TEST_DATABASE_URL="postgres://agentes:stand-in@$address:5432/agentes" \
+    bun "${run[@]}" "$@"
+  exit
+fi
 if [ -n "$suite" ]; then
-  in_server env APP_SANDBOX_LIMITS=1 MONTH_CLIENTS="${MONTH_CLIENTS:-300}" bun "${run[@]}" "$@"
+  in_server env APP_SANDBOX_LIMITS=1 bun "${run[@]}" "$@"
   exit
 fi
 

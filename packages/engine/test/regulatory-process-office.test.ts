@@ -108,8 +108,11 @@ describe.skipIf(!hasOpenssl)("the office of the monthly documents", () => {
     await p.settle();
     expect(await p.open("ginkgo", month)).toMatchObject({ state: "done", draftedBy: p.rui });
 
-    // Whoever presses for it gets it in their own mailbox.
-    await p.call("months.draft", { client: "hazel", month }, p.rui);
+    // Whoever presses for it gets it in their own mailbox, and one of them however many press at once.
+    const pressed = await Promise.all(
+      [p.rui, p.rui, p.rui].map((who) => p.refusal("months.draft", { client: "hazel", month }, who)),
+    );
+    expect(pressed.sort()).toEqual(["being_made", "being_made", "it did"]);
     expect(await p.open("hazel", month)).toMatchObject({ state: "done", draftedBy: p.rui, mailWhy: null });
     expect(p.mail.drafts.map(({ of }) => of)).toEqual([p.rui, p.rui]);
     expect(await p.refusal("months.draft", { client: "hazel", month }, p.bia)).toBe("it did");

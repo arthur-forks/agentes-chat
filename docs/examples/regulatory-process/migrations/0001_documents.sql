@@ -21,6 +21,8 @@ create table cases (
   -- The draft's id in the mailbox of `drafted_by`, or why there is none.
   draft text, drafted_by text, mail_why text,
   is_attached boolean not null default false,
+  -- Who is making the draft just now: "app", or one press of somebody's. Two at once would make two.
+  drafting text, drafting_at timestamptz,
   primary key (client, month)
 );
 create index cases_month on cases (month);

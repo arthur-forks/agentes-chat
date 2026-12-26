@@ -3,7 +3,7 @@
  * stand-in portals in a stand-in browser, a mailbox, people at the desk, the workspace's agent, and a clock the test moves.
  */
 import { request as httpRequest } from "node:http";
-import { and, eq, isNull, schema, sql } from "@agenteschat/db";
+import { and, eq, isNull, rowsOf, schema, sql } from "@agenteschat/db";
 import type { ModelRequest } from "@agenteschat/providers";
 import type { FakeReply } from "@agenteschat/providers/testing";
 import { Glob } from "bun";
@@ -218,10 +218,11 @@ export async function processApp(
 
   /** Straight in the app's own tables. */
   async function inTables<Row = Record<string, unknown>>(statement: (schema: string) => string): Promise<Row[]> {
-    const found = await f.pglite?.query<{ of: string }>(
-      "select nspname as of from pg_namespace where nspname ~ '^app_'",
+    const ran = async <R>(text: string) => rowsOf<R>(await f.db.execute(sql.raw(text)));
+    const [found] = await ran<{ of: string }>(
+      "select nspname as of from pg_namespace where nspname ~ '^app_[0-9a-f]{32}$'",
     );
-    return (await f.pglite?.query<Row>(statement(String(found?.rows[0]?.of))))?.rows ?? [];
+    return ran<Row>(statement(String(found?.of)));
   }
   /** Sets every clock there is: the server's, and the app's own. */
   async function goTo(at: Date) {
@@ -264,15 +265,20 @@ export async function processApp(
   /** The next moment at which something is due. */
   async function next(): Promise<Date | null> {
     const now = a.now().toISOString();
-    const { rows } = (await f.db.execute(sql`select min(at) as at from (
+    const [first] = rowsOf<{ at: string | Date | null }>(
+      await f.db.execute(sql`select min(at) as at from (
       select starts_at as at from workspace_app_executions where state = 'sleeping' and starts_at > ${now}::timestamptz
       union all select due_at from workspace_app_execution_steps where state = 'open' and due_at > ${now}::timestamptz
       union all select due_at from workspace_app_execution_work where due_at > ${now}::timestamptz
       union all select due_at from workspace_app_schedules where due_at > ${now}::timestamptz
       union all select due_at from workspace_app_schedule_firings where state = 'going' and due_at > ${now}::timestamptz
       union all select due_at from workspace_app_hand_offs where state = 'waiting' and due_at > ${now}::timestamptz
-    ) t`)) as unknown as { rows: { at: string | Date | null }[] };
-    const at = rows[0]?.at;
+      -- A job that was handed back, as the app's process ended under it.
+      union all select next_attempt_at from outbox
+        where status = 'pending' and last_error is not null and next_attempt_at > ${now}::timestamptz
+    ) t`),
+    );
+    const at = first?.at;
     return at ? new Date(at) : null;
   }
 

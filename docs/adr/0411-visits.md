@@ -503,6 +503,9 @@ Chrome. It needed no change to the platform. What it had to arrange for itself, 
   changed from one that is slow by seeing it twice, and lends the page itself.
 - **A file that the site sends to a page a person has goes nowhere.** Whoever solves a captcha hands the page back, and the
   app downloads.
+- **A stream that the app's code makes is pulled outside its call** by the real runtime, so a file opened there was refused
+  (`no_call`, which its Step shows as a bare `failed`). The fake lets it through: only the month on the real App sandbox
+  showed it.
 - **The agent answers with the number of a link**, never with an address or a selector, so what it says leads nowhere but to
   a link that is on the page.
 

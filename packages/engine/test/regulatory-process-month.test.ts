@@ -121,8 +121,9 @@ describe.skipIf(!hasOpenssl)("a month of documents", () => {
       await p.power(true);
     }
     if (troubles.updates) {
-      // As far as the first pages, and then the next Version.
-      await Promise.all([p.settle(), update(p)]);
+      // The next Version, as soon as the first documents came.
+      const first = p.pass(HOUR, tells);
+      await Promise.all([first, update(p, first)]);
     }
     const early = await p.inbox();
     await p.pass(new Date(day(13)), tells);
@@ -174,9 +175,17 @@ describe.skipIf(!hasOpenssl)("a month of documents", () => {
   }
 
   /** The next Version, as a portal's name for its document is mended. */
-  async function update({ a, portals }: ProcessApp) {
+  async function update({ a, portals }: ProcessApp, working: Promise<unknown>) {
     const { deps, asking } = a;
-    while (portals.sent.length < 2) await Bun.sleep(5);
+    let isOver = false;
+    const over = () => {
+      isOver = true;
+    };
+    working.then(over, over);
+    while (portals.sent.length < 2) {
+      if (isOver) throw new Error("its work ended before two documents came");
+      await Bun.sleep(5);
+    }
     const files = { ...TIMED, "lib/portals/city.ts": `${TIMED["lib/portals/city.ts"]}\n// Mended.\n` };
     const next = await a.submit(files, 1);
     if (!next.ok) throw new Error(JSON.stringify(next.problems));

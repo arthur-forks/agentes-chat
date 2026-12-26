@@ -1,0 +1,17 @@
+# On top of compose.yml: a real PostgreSQL in the place of its stand-in, for the month of docs/examples/regulatory-process.
+# Its data is in memory, and gone with it. Hundreds of clients would take the database that tests have in their own process hours.
+services:
+  postgres:
+    image: "${POSTGRES_IMAGE}"
+    user: root
+    entrypoint: !override ["docker-entrypoint.sh"]
+    command: !override [postgres, -c, max_locks_per_transaction=256, -c, fsync=off, -c, max_wal_size=128MB, -c, jit=off]
+    tmpfs: ["/var/lib/postgresql:size=1g"]
+    healthcheck: !override
+      # Over TCP: the image's first server, which sets it up and goes away, listens on its socket alone.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U agentes -d agentes"]
+      interval: 1s
+      timeout: 5s
+      retries: 60
+    mem_limit: 1536m
+    memswap_limit: 1536m
