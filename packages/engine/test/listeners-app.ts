@@ -116,6 +116,8 @@ export async function listenersApp(
     }
     throw new Error(`${wanted} never came`);
   };
+  /** Whether its Listeners are `line`, which says when it is up. Other code may never say a thing. */
+  const isLine = /listener\([^)]*, line\)/.test(index);
   const row = async (key = "", name?: string) => {
     const [found] = await db
       .select()
@@ -139,8 +141,12 @@ export async function listenersApp(
       await first.tick();
     },
     rows: () => db.select().from(listeners).orderBy(asc(listeners.name), asc(listeners.key)),
-    /** Its code runs, and has said so. */
-    up: (key = "", name?: string) => until(async () => (await row(key, name)).upAt !== null, `a copy of ${key}`),
+    /** Its code runs, and `line` has said so: from then on it takes messages, which on a busy computer is a moment later. */
+    up: (key = "", name?: string) =>
+      until(async () => {
+        const { upAt, status } = await row(key, name);
+        return upAt !== null && (!isLine || status !== null);
+      }, `a copy of ${key}`),
     /** Nobody runs a copy of it. */
     down: (key = "", name?: string) => until(async () => (await row(key, name)).holder === null, `the end of ${key}`),
     endings: async (key = "", name?: string) =>
