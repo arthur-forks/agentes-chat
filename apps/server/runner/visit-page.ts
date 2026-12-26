@@ -185,6 +185,8 @@ export class VisitPage {
   private current: Tab | null = null;
   /** The last navigation that was refused while a command ran. */
   private refused: VisitRefusal | null = null;
+  /** The plain address a page asked for last, already told of. */
+  private askedPlain: string | null = null;
   private readonly lookedUp = new Map<string, { at: number; isPublic: boolean }>();
   private pointer: Point | undefined;
   private readonly random = randomSource();
@@ -1135,10 +1137,19 @@ export class VisitPage {
       case "Page.frameStoppedLoading":
         if (tab && params.frameId === tab.targetId) tab.loading = null;
         return;
+      case "Page.frameRequestedNavigation":
+        // Said as the page asks. Chrome's own page about a form, below, may come once the command after it runs.
+        if (tab && params.frameId === tab.targetId && String(params.url).startsWith("http:")) {
+          this.askedPlain = String(params.url);
+          this.refused = { code: "insecure_address", what: this.askedPlain };
+        }
+        return;
       case "Page.frameNavigated": {
         // Chrome's own page about a form that goes to a plain address: it asks before it sends, and nobody answers.
         const url = isObject(params.frame) && params.frame.parentId === undefined ? params.frame.unreachableUrl : null;
-        if (typeof url === "string" && url.startsWith("http:")) this.refused = { code: "insecure_address", what: url };
+        if (typeof url !== "string" || !url.startsWith("http:")) return;
+        if (url !== this.askedPlain) this.refused = { code: "insecure_address", what: url };
+        this.askedPlain = null;
         return;
       }
       case "Page.javascriptDialogOpening":

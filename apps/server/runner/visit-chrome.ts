@@ -6,6 +6,8 @@ const FEATURES_OFF = [
   ...["HttpsUpgrades", "HttpsFirstBalancedModeAutoEnable"],
   // Google gets a description of each form of the page, and is asked at each start whether this browser may have its AI search.
   ...["AutofillServerCommunication", "AimEnabled", "AimServerEligibilityEnabled"],
+  // Google's own Chrome, from version 159, fetches at each start the key it would ask about the addresses of pages with.
+  "SafeBrowsingHashPrefixRealTimeLookups",
 ];
 /**
  * What else Chrome asks by itself: a Visit's page is nobody's business but its site's. The last two are for what no switch turns
