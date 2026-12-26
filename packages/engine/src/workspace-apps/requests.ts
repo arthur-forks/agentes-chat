@@ -844,8 +844,14 @@ async function requestView(db: Database, row: RequestRow, app: App, viewer: View
     db
       .select({ number: workspaceAppVersions.number })
       .from(workspaceAppVersions)
-      // One that its builder still tries is nobody else's to read yet.
-      .where(and(eq(workspaceAppVersions.appId, app.id), eq(workspaceAppVersions.held, false)))
+      // One that its builder still tries is nobody else's to read yet, and one the platform built again changes nothing.
+      .where(
+        and(
+          eq(workspaceAppVersions.appId, app.id),
+          eq(workspaceAppVersions.held, false),
+          isNull(workspaceAppVersions.rebuiltOf),
+        ),
+      )
       .orderBy(desc(workspaceAppVersions.number))
       .limit(1),
   ]);

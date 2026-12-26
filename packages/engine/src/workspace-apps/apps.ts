@@ -3,7 +3,7 @@
  * only its owner can use, and its owner is always a person.
  */
 import { APP_DRAFTS, APP_NAME_CHARS, type AppSourceFile, type PubSub } from "@agenteschat/adapters";
-import { and, type Database, desc, type Executor, eq, isNull, schema, type Transaction } from "@agenteschat/db";
+import { and, type Database, type Executor, eq, isNull, schema, type Transaction } from "@agenteschat/db";
 import { recordAudit } from "../audit";
 import { toolPrefixOfConnection } from "../connectors/connections";
 import { activeConnection } from "../connectors/transport";
@@ -25,6 +25,8 @@ import {
   type AppVersion,
   type AppVersionDeps,
   appVersionFiles,
+  changeOf,
+  newestFirst,
   staleBase,
   submitAppVersion,
   versionOf,
@@ -323,7 +325,7 @@ export async function appVersion(
         number === undefined ? undefined : eq(workspaceAppVersions.number, number),
       ),
     )
-    .orderBy(desc(workspaceAppVersions.number))
+    .orderBy(...newestFirst())
     .limit(1);
   return row ? versionOf(row) : null;
 }
@@ -461,7 +463,11 @@ export async function changeWorkspaceApp(
 ): Promise<AppChangeAnswer> {
   const { base, message, held, by, signal, until } = change;
   const newest = await appVersion(deps.db, app);
-  if ((newest?.number ?? null) !== base) throw staleBase(newest?.number ?? null);
+  if ((newest?.number ?? null) !== base) {
+    // The platform built the same source again meanwhile: the change goes on it as well.
+    const from = base === null ? null : await appVersion(deps.db, app, base);
+    if (!newest || !from || changeOf(from) !== changeOf(newest)) throw staleBase(newest?.number ?? null);
+  }
   const made = changedSource(newest ? await appVersionFiles(deps, newest, "source") : [], change.changes);
   if ("problems" in made) return { ok: false, unmade: made.problems };
   const { files } = made;

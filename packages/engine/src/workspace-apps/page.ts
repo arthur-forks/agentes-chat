@@ -34,6 +34,7 @@ import { readyVersion } from "./publish";
 import { type AppLevel, appLevelSql, appNamed, asksSql, isDraftSql, managesApp } from "./seen";
 import { type AppStanding, type AppState, appHeld, isAppHeld, stateColumns, stateOf } from "./standing";
 import { type TestOfPage, testOfPage } from "./tests/pairing";
+import { isKept } from "./upgrades/served";
 import { type AppVersion, appVersionFiles, testedAs, versionOf } from "./versions";
 import type { AppWatchers, HeldWatch } from "./watchers";
 import { whileAllowed } from "./while-allowed";
@@ -105,7 +106,7 @@ export interface OpenedApp {
     pieces: string[];
     script: string;
   } | null;
-  without: "archived" | "held" | "nothing_live" | "no_page" | "files_lost" | null;
+  without: "archived" | "held" | "nothing_live" | "no_page" | "files_lost" | "needs_update" | null;
 }
 
 /** The app, or a test of it, as whoever may open it has it. */
@@ -289,6 +290,8 @@ export async function openAppPage(deps: AppPageDeps, asking: AppPageAsking): Pro
   if (!read) return { ...(await around(deps, asking)).opened, page: null, without: "files_lost" };
   const [script] = read;
   if (!script || version.madeWith.kit === null) return { ...opened, page: null, without: "no_page" };
+  // Its App kit is no longer kept (ADR 0410 §9). What the app does without its page goes on.
+  if (!(await isKept(deps.db, "kit", version.madeWith.kit))) return { ...opened, page: null, without: "needs_update" };
   return {
     ...opened,
     page: {

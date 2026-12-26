@@ -290,6 +290,12 @@ export const NOTIFICATION_KINDS = [
    * ones that used most in `names`. Once a day, and done once it isn't so any more. Inbox only: the pause itself is not.
    */
   "workspace_app_computing",
+  /**
+   * The platform built a Workspace app again for a newer App kit or protocol number (ADR 0403 §10), for whoever looks after
+   * it: `latest.statusTo` `ready`, and `version` which one to make live, or `failed`, and `text` the first of what broke.
+   * `until`: when the live Version stops working. Waiting, and told again 3 months and 1 month before. Inbox only.
+   */
+  "workspace_app_update",
   /** A Workspace app came to this person as its owner left (ADR 0401 §9), and goes on: `source.workspaceAppId`, `label`. */
   "workspace_app_passed",
   /**
@@ -647,6 +653,9 @@ export interface NotificationLatest {
   day?: string;
   /** `workspace_app_noisy`: the day's count it went past. */
   limit?: number;
+  /** `workspace_app_update`: the Version to make live, and until when the one that is works (ISO). */
+  version?: number;
+  until?: string;
   /** `workspace_app_halted`: how many executions of which function, and the Step they Halted on. */
   halted?: number;
   /** The one execution it is, whose page it opens. */

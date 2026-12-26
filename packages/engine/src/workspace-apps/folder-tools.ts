@@ -20,7 +20,7 @@ import {
   submittedText,
 } from "./folder";
 import type { Submitting } from "./tools";
-import { type AppVersion, type AppVersionDeps, submitAppVersion } from "./versions";
+import { type AppVersion, type AppVersionDeps, changeOf, submitAppVersion } from "./versions";
 
 interface Beside {
   guarded(run: (input: Record<string, unknown>, ctx: ToolContext) => Promise<ToolOutput>): ToolDefinition["execute"];
@@ -74,7 +74,7 @@ export function folderTools({ guarded, asker, submitted, at, appRef, hub }: Besi
           version,
           setAside: input.set_aside === true,
         });
-        const isOld = version?.id !== newest?.id;
+        const isOld = version !== null && newest !== null && changeOf(version) !== changeOf(newest);
         const lines = [
           version
             ? `Version ${version.number} of ${quotedUntrusted(version.declaration.name, APP_NAME_CHARS)} (${app.handle}) is in ${path}`

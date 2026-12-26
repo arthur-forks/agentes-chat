@@ -110,9 +110,12 @@ export const serverProcesses = pgTable("server_processes", {
  * The installation's own, so no `org_id`.
  */
 export const serverTasks = pgTable("server_tasks", {
-  /** `once:<name>`, `sweep:<name>`, or `clis.read:<cli>` (a coding CLI's vendor release last read, ADR 0327). */
+  /**
+   * `once:<name>`, `sweep:<name>`, `clis.read:<cli>` (a coding CLI's vendor release last read, ADR 0327), or
+   * `apps.protocol:<number>` and `apps.kit:<major>` (what Workspace apps are built for, ADR 0403 §10).
+   */
   name: text().primaryKey(),
-  /** When the one-off finished, or the sweep last started. */
+  /** When the one-off finished, the sweep last started, or this database's server first had that number. */
   ranAt: timestamp({ withTimezone: true }).notNull(),
 });
 

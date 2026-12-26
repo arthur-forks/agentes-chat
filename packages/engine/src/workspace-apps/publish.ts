@@ -3,7 +3,21 @@
  * owner, whoever may have it changed and whoever manages the workspace's apps; making live for the first and the last.
  */
 import { APP_FILE_SHOWN_CHARS, APP_VERSIONS_SHOWN } from "@agenteschat/adapters";
-import { and, type Database, desc, type Executor, eq, gt, inArray, lt, lte, type SQL, schema } from "@agenteschat/db";
+import {
+  and,
+  type Database,
+  desc,
+  type Executor,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  lt,
+  lte,
+  type SQL,
+  schema,
+  sql,
+} from "@agenteschat/db";
 import { recordAudit } from "../audit";
 import { ConflictError, ForbiddenError, NotFoundError } from "../errors";
 import { publishListChanged } from "../events";
@@ -28,8 +42,11 @@ import { type AppState, appHeld, assertAppCanWork, isRowHeld, stateColumns, stat
 import {
   type AppVersion,
   type AppVersionDeps,
+  changeOf,
   comparedOf,
   type GoLive,
+  isAfter,
+  newestFirst,
   notAskable,
   sourceHashes,
   storedAppFiles,
@@ -180,7 +197,7 @@ export interface AppAsked {
 
 /**
  * A person makes a Version of their app live, or goes back to an older one. `live`: the number of the one they saw live.
- * One that was live before, and waits for something that was taken back since, is asked for instead: approving that is what
+ * One that was live before, or was built again from one that was, and waits for something that was taken back since, is asked for instead: approving that is what
  * makes it live. `moving`: what is to become of the executions in flight, where they chose.
  */
 export async function makeVersionLive(
@@ -198,7 +215,7 @@ export async function makeVersionLive(
   if (now?.id === version.id) return null;
   if ((now?.number ?? null) !== live) throw liveChanged(now?.number ?? null);
   const how = { over: now?.id ?? null, by: { userId: asking.userId }, moving };
-  if (version.liveAt && (await waitsNow(deps.db, version)).length > 0) {
+  if ((version.liveAt || version.rebuiltOf !== null) && (await waitsNow(deps.db, version)).length > 0) {
     const asked = await askForWaiting(deps, version, how.by);
     if (asked) return { request: asked.id };
   }
@@ -246,13 +263,13 @@ export async function offerVersion(deps: Pick<AppVersionDeps, "db">, version: Ap
 }
 
 /**
- * The Version its owner is offered on the app's page: the newest made after the live one that never was live itself. One
- * its builder still tries is none, and nor is one with something in it to be approved, which hides no other.
+ * The Version its owner is offered on the app's page: the newest that comes after the live one and never was live itself, the
+ * platform's rebuild of the live one among them (ADR 0403 §10). One its builder still tries is none, and nor is one with something in it to be approved, which hides no other.
  */
 export async function readyVersion(
   db: Executor,
   app: Pick<AppRow, "id">,
-  live: Pick<AppVersion, "number"> | null,
+  live: Pick<AppVersion, "number" | "rebuiltOf"> | null,
 ): Promise<number | null> {
   const [made, approved] = await Promise.all([
     db
@@ -262,13 +279,16 @@ export async function readyVersion(
         and(
           eq(workspaceAppVersions.appId, app.id),
           eq(workspaceAppVersions.held, false),
-          gt(workspaceAppVersions.number, live?.number ?? 0),
+          // No earlier than the live one's source.
+          gt(workspaceAppVersions.number, live ? changeOf(live) : 0),
         ),
       )
-      .orderBy(desc(workspaceAppVersions.number)),
+      .orderBy(...newestFirst()),
     approvedReach(db, app.id),
   ]);
-  const newest = made.map(versionOf).find(({ declaration }) => waitsFor(declaration, approved).length === 0);
+  const newest = made
+    .map(versionOf)
+    .find((one) => (!live || isAfter(one, live)) && waitsFor(one.declaration, approved).length === 0);
   return newest && !newest.liveAt ? newest.number : null;
 }
 
@@ -284,7 +304,7 @@ function standsAs(version: AppVersion, live: AppVersion | null, approved: Approv
   if (version.id === live?.id) return "live";
   if (waitsFor(version.declaration, approved).length > 0) return "waits";
   if (version.held) return "held";
-  return version.liveAt || version.number < (live?.number ?? 0) ? "past" : "ready";
+  return version.liveAt || (live && isAfter(live, version)) ? "past" : "ready";
 }
 
 export interface AppVersionLine {
@@ -292,6 +312,8 @@ export interface AppVersionLine {
   /** What changed in it, in its maker's words. */
   message: string;
   state: AppVersionState;
+  /** The number of the Version whose source it is, which the platform built again (ADR 0403 §10). */
+  rebuiltOf: number | null;
   by: { user: { id: string; name: string } | null; agent: { id: string; name: string } | null };
   createdAt: Date;
   /** When it last went live. */
@@ -314,6 +336,7 @@ async function linesOf(
     number: version.number,
     message: version.message,
     state: standsAs(version, live, approved),
+    rebuiltOf: version.rebuiltOf,
     by: {
       user: byUser.find(({ id }) => id === version.by.userId) ?? null,
       agent: byAgent.find(({ id }) => id === version.by.agentId) ?? null,
@@ -394,6 +417,8 @@ export interface AppVersionPage extends AppVersionsHead {
   version: AppVersionLine;
   /** The number of the Version it is compared with: the live one unless asked. Null: there is none to compare with. */
   against: number | null;
+  /** Whether that one, or the live one, comes after it: making it live goes back. */
+  older: { against: boolean; live: boolean };
   changes: AppVersionChange[];
   /** What the Versions between the two said of themselves, the newest first: those it brings, or going back takes away. */
   between: { number: number; message: string }[];
@@ -463,7 +488,7 @@ export async function appVersionPage(
     base ? sourceHashes(db, base.id) : [],
     isBuilt(db, version),
     linesOf(db, [version], live, approved),
-    base ? messagesBetween(db, app.id, base.number, version.number) : { messages: [], more: 0 },
+    base ? messagesBetween(db, app.id, changeOf(base), changeOf(version)) : { messages: [], more: 0 },
     live && live.id !== version.id ? endedOffers(db, app, version.declaration) : [],
     found.manages && waits.length > 0 ? requestOf(db, version) : null,
     version.id === live?.id ? [] : executionsElsewhere(db, app, version),
@@ -477,6 +502,7 @@ export async function appVersionPage(
     ...headOf(found, live),
     version: line as AppVersionLine,
     against: base?.number ?? null,
+    older: { against: base !== null && isAfter(base, version), live: live !== null && isAfter(live, version) },
     changes: base ? versionChanges(comparedOf(base, before), comparedOf(version, files)) : [],
     between: between.messages,
     betweenMore: between.more,
@@ -490,7 +516,12 @@ export async function appVersionPage(
     listeners: moves,
     waitsFor: waits,
     request: asked?.id ?? null,
-    mayAsk: found.manages && !asked && version.liveAt !== null && waits.length > 0 && notAskable(waits).length === 0,
+    mayAsk:
+      found.manages &&
+      !asked &&
+      (version.liveAt !== null || version.rebuiltOf !== null) &&
+      waits.length > 0 &&
+      notAskable(waits).length === 0,
     tries:
       found.level === "edit" &&
       version.id !== live?.id &&
@@ -522,19 +553,25 @@ export async function appVersionPage(
 /** How many of the Versions between two are told by their words. */
 const BETWEEN = 10;
 async function messagesBetween(db: Executor, appId: string, one: number, other: number) {
-  // The older of the two is what people had, or will have again: it brings nothing itself.
+  // The older of the two is what people had, or will have again: it brings nothing itself. Nor does a rebuild, which is
+  // no change.
   const range = and(
     eq(workspaceAppVersions.appId, appId),
     gt(workspaceAppVersions.number, Math.min(one, other)),
     lte(workspaceAppVersions.number, Math.max(one, other)),
+    isNull(workspaceAppVersions.rebuiltOf),
   );
   const rows = await db
-    .select({ number: workspaceAppVersions.number, message: workspaceAppVersions.message })
+    .select({
+      number: workspaceAppVersions.number,
+      message: workspaceAppVersions.message,
+      all: sql<number>`(count(*) over ())::int`,
+    })
     .from(workspaceAppVersions)
     .where(range)
     .orderBy(desc(workspaceAppVersions.number))
     .limit(BETWEEN);
-  return { messages: rows, more: Math.abs(one - other) - rows.length };
+  return { messages: rows.map(({ all: _, ...row }) => row), more: (rows[0]?.all ?? 0) - rows.length };
 }
 
 async function tablesOf(

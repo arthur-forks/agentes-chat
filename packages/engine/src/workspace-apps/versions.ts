@@ -73,6 +73,7 @@ import { isDraftSql, isThereSql } from "./seen";
 import { type AppSkill, appSkills } from "./skills";
 import { assertAppCanWork, notePauses } from "./standing";
 import { endTests, testsOf } from "./tests/end";
+import { isOfNewest } from "./upgrades/served";
 import { viewToApprove } from "./views/approved";
 import { browsersToApprove, declaredBrowsers } from "./visits/approved";
 import { declaredWebhooks, webhooksToApprove } from "./webhooks/approved";
@@ -111,6 +112,11 @@ export interface AppSubmission {
    * transaction that keeps this, its first Version, so that a build that fails leaves nothing.
    */
   packaged?: { version: number; makes?: (tx: Transaction, declaration: AppDeclaration) => Promise<unknown> };
+  /**
+   * The source of this Version once more, by the platform, for a newer protocol number or App kit (ADR 0403 §10). It is
+   * offered to the app's owner, and nothing makes it live by itself. `base` is its number.
+   */
+  rebuilds?: AppVersion;
   signal?: AbortSignal;
   /** When whoever asked stops listening, by `performance.now()`: App migrations still running then are undone. */
   until?: number;
@@ -122,6 +128,8 @@ export interface AppVersion {
   appId: string;
   number: number;
   base: number | null;
+  /** The number of the Version whose source it is, where the platform built that again. */
+  rebuiltOf: number | null;
   declaration: AppDeclaration & { skills: AppSkill[] };
   /** The opt-in pieces of the App kit its page imports. */
   pieces: string[];
@@ -250,6 +258,19 @@ export const waitsInWords = (waits: readonly WaitsForPiece[]): string[] =>
     return `the Listener "${name}"`;
   });
 
+/**
+ * The Versions in the order of their sources, the newest first. One that the platform built again has the place of the one
+ * it was made from: what was changed since is still newer than it.
+ */
+const changeNumber = sql<number>`coalesce(${workspaceAppVersions.rebuiltOf}, ${workspaceAppVersions.number})`;
+export const newestFirst = () => [desc(changeNumber), desc(workspaceAppVersions.number)] as const;
+type Numbered = Pick<AppVersion, "number" | "rebuiltOf">;
+/** The number of the change it is: a rebuild's is the one of the Version it was made from. */
+export const changeOf = ({ number, rebuiltOf }: Numbered): number => rebuiltOf ?? number;
+/** Whether a Version comes after another in that order. */
+export const isAfter = (one: Numbered, other: Numbered): boolean =>
+  changeOf(one) > changeOf(other) || (changeOf(one) === changeOf(other) && one.number > other.number);
+
 export const staleBase = (newest: number | null) =>
   new ConflictError(
     newest === null
@@ -266,7 +287,7 @@ export const staleBase = (newest: number | null) =>
  */
 export async function submitAppVersion(deps: AppVersionDeps, change: AppSubmission): Promise<AppSubmissionAnswer> {
   const { db } = deps;
-  const { orgId, appId, base, by } = change;
+  const { orgId, appId, by, rebuilds } = change;
   const isNew = change.packaged?.makes !== undefined;
   const assertGoesOn = async () => {
     if (isNew) {
@@ -278,18 +299,21 @@ export async function submitAppVersion(deps: AppVersionDeps, change: AppSubmissi
     await assertAppCanWork(db, { id: appId, orgId }, by.agentId);
   };
   await assertGoesOn();
-  const newest = await newestNumber(db, orgId, appId);
-  if (newest !== base) throw staleBase(newest);
+  await nextNumber(db, change);
 
   const { skills, problems } = appSkills(change.files);
   problems.push(...secretProblems(change.files));
-  const tables = await checkTables(deps, change);
+  // Its tables have what a live Version brings, and may have more: it is looked at once somebody makes the rebuild live.
+  const tables = rebuilds ? { shape: null, problems: [] } : await checkTables(deps, change);
   problems.push(...tables.problems);
   if (problems.length > 0) return { ok: false, problems };
 
-  await consumeBuild(deps.rateLimiter, isNew && by.userId ? { orgId, importer: by.userId } : { orgId, id: appId });
+  // What the platform does by itself is taken from nobody's hour.
+  if (!rebuilds)
+    await consumeBuild(deps.rateLimiter, isNew && by.userId ? { orgId, importer: by.userId } : { orgId, id: appId });
   const { files, signal } = change;
-  const answer = await deps.appSandbox.build({ orgId, appId, ...(isNew ? { isUnmade: true } : {}), files, signal });
+  const whose = rebuilds ? { byPlatform: true } : isNew ? { isUnmade: true as const } : {};
+  const answer = await deps.appSandbox.build({ orgId, appId, ...whose, files, signal });
   if (!answer.ok && !("error" in answer)) return answer;
   // A build and its wait take minutes, and in them the workspace or the app may have been stopped, the app deleted or the
   // asker have left it: what ended the build, too.
@@ -297,6 +321,8 @@ export async function submitAppVersion(deps: AppVersionDeps, change: AppSubmissi
   if (!isNew && by.userId !== null && !(await editsApp(db, { orgId, userId: by.userId, app: appId })))
     throw noSuchApp();
   if (!answer.ok) throw notBuilt(answer.error);
+  // The App sandbox is of a release before this one, or after it: what it makes would be behind as well.
+  if (rebuilds && !isOfNewest(answer.built.madeWith)) throw notBuilt({ code: "unreachable", retryable: true });
   const { version, sizes, stands } = await keep(deps, change, answer.built, skills, tables.shape);
   // Whoever has the app's Versions open sees that there is one more. A live one is told with the rest (`wentLive`).
   if (stands !== null) await publishListChanged(deps.pubsub, orgId, "workspace_apps");
@@ -355,14 +381,33 @@ export async function checkTables(
   return { shape: null, problems: failed ? [migrationProblem(failed)] : [] };
 }
 
-async function newestNumber(db: Executor, orgId: string, appId: string) {
+/**
+ * The number of the app's next Version, made from `base`. Throws `staleBase` where that isn't its newest: the platform's
+ * rebuild of one, and the one it was built from, are the same source.
+ */
+async function nextNumber(
+  db: Executor,
+  { orgId, appId, base, rebuilds }: Pick<AppSubmission, "orgId" | "appId" | "base" | "rebuilds">,
+): Promise<number> {
+  const its = and(eq(workspaceAppVersions.orgId, orgId), eq(workspaceAppVersions.appId, appId));
+  const numbers = { number: workspaceAppVersions.number, rebuiltOf: workspaceAppVersions.rebuiltOf };
   const [newest] = await db
-    .select({ number: workspaceAppVersions.number })
+    .select({ ...numbers, last: sql<number>`(max(${workspaceAppVersions.number}) over ())::int` })
     .from(workspaceAppVersions)
-    .where(and(eq(workspaceAppVersions.orgId, orgId), eq(workspaceAppVersions.appId, appId)))
-    .orderBy(desc(workspaceAppVersions.number))
+    .where(its)
+    .orderBy(...newestFirst())
     .limit(1);
-  return newest?.number ?? null;
+  if (!rebuilds && base !== (newest?.number ?? null)) {
+    const from =
+      base === null
+        ? []
+        : await db
+            .select(numbers)
+            .from(workspaceAppVersions)
+            .where(and(its, eq(workspaceAppVersions.number, base)));
+    if (!newest || !from[0] || changeOf(from[0]) !== changeOf(newest)) throw staleBase(newest?.number ?? null);
+  }
+  return (newest?.last ?? 0) + 1;
 }
 
 /** Who makes a Version live, and over which: the id of the one that was live as they decided, null where none was. */
@@ -397,6 +442,7 @@ export async function standsAgainst(
       archivedAt: workspaceApps.archivedAt,
       draft: isDraftSql,
       number: workspaceAppVersions.number,
+      rebuiltOf: workspaceAppVersions.rebuiltOf,
     })
     .from(workspaceApps)
     .leftJoin(workspaceAppVersions, eq(workspaceAppVersions.id, workspaceApps.liveVersionId))
@@ -409,9 +455,11 @@ export async function standsAgainst(
     // A host taken back meanwhile is refused at each call, while the tables wait for no one.
     if (how !== "built" && "begun" in how) return null;
     if (now.archivedAt) return "archived";
+    // Nobody asked for it: it is offered, whoever the app is for, and asks for nothing by itself.
+    if (how === "built" && version.rebuiltOf !== null) return "owner";
     if (waits.length > 0) return "approval";
     if (how === "built") {
-      if (now.number !== null && now.number > version.number) return "overtaken";
+      if (now.number !== null && isAfter({ number: now.number, rebuiltOf: now.rebuiltOf }, version)) return "overtaken";
       if (version.held) return "held";
       return now.draft || now.alone ? null : "owner";
     }
@@ -556,7 +604,7 @@ async function keep(
   skills: AppSkill[],
   shape: AppShape | null,
 ) {
-  const { orgId, appId, base, by } = change;
+  const { orgId, appId, base, by, rebuilds } = change;
   const app = { id: appId, orgId };
   const files = filesOf(change.files, built);
   const { row, stands } = await storeVersionFiles(
@@ -570,8 +618,10 @@ async function keep(
         .values({
           orgId,
           appId,
-          number: (base ?? 0) + 1,
+          // The app's row is held: whatever was made from the same Version meanwhile is there by now.
+          number: await nextNumber(tx, change),
           baseNumber: base,
+          rebuiltOf: rebuilds ? changeOf(rebuilds) : null,
           declaration: { ...built.declaration, skills },
           pieces: built.pieces,
           replaced: built.replaced,
@@ -585,10 +635,8 @@ async function keep(
           userId: by.userId,
           agentId: by.agentId ?? null,
         })
-        .onConflictDoNothing()
         .returning();
-      // Another change made from the same Version was built meanwhile, and is the next one.
-      if (!row) throw staleBase(await newestNumber(tx, orgId, appId));
+      if (!row) throw noSuchApp();
       return { versionId: row.id, row };
     },
     async (tx, { row }) => {
@@ -606,7 +654,10 @@ async function keep(
           target: { type: "workspace_app", id: appId },
           details: { app: live.name, handle: live.handle, version: version.number, packaged: change.packaged.version },
         });
-      const { against } = await standsAgainst(tx, version, "built");
+      const { against, liveVersionId } = await standsAgainst(tx, version, "built");
+      // Another went live while this was built: that one is looked at by itself.
+      if (rebuilds && liveVersionId !== rebuilds.id)
+        throw new ConflictError("Another Version went live meanwhile", "workspace_app.live_changed");
       const ready = shape !== null && (await holdShape(tx, app, shape));
       const stands = against ?? (ready ? await putLive(tx, version, "built") : ("migrations" as const));
       // Archived while this was built: nothing is kept.
@@ -628,6 +679,7 @@ export const versionOf = (row: typeof workspaceAppVersions.$inferSelect): AppVer
   appId: row.appId,
   number: row.number,
   base: row.baseNumber,
+  rebuiltOf: row.rebuiltOf,
   declaration: row.declaration as unknown as AppVersion["declaration"],
   pieces: row.pieces,
   replaced: row.replaced,

@@ -45,6 +45,7 @@ import {
 } from "./standing";
 import { resolveOthers, untold } from "./telling";
 import { endTests, testsOf } from "./tests/end";
+import { tellOfRebuild } from "./upgrades/tell";
 import { sweepComputing } from "./usage/computing";
 import { settleViews } from "./views/lend";
 import type { AppVisits } from "./visits/service";
@@ -300,6 +301,7 @@ export async function appChanged(deps: ChangedDeps, app: AppRef, { state, passed
   await settleOwn(deps.db, app);
   await settleMade(deps, app);
   await tellOfAccounts(deps, app);
+  await tellOfRebuild(deps, app);
   await deps.appVisits?.tick();
   if (!state) return;
   await listsChanged(deps, app.orgId);

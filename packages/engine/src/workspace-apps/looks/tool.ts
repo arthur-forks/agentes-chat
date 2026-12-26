@@ -241,6 +241,8 @@ const WITHOUT: Record<NonNullable<OpenedApp["without"]>, string> = {
   nothing_live: "The app has no live Version, so it has no page.",
   no_page: "This Version has no page: there is nothing to look at. Try its tools with test_app.",
   files_lost: "The server's storage lost what this Version was built into: submit it again with change_app.",
+  needs_update:
+    "The page can't be opened: it was built for an App kit this server no longer has. Submit the app again and it is built for the one there is.",
 };
 const noPage = ({ without }: OpenedApp) => new ConflictError(WITHOUT[without ?? "no_page"], "workspace_app.no_page");
 

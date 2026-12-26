@@ -24,7 +24,7 @@ import { turnLock } from "../right-hand";
 import { getSandboxSettings, SandboxUnavailableError, withConnectedMachine } from "../sandbox";
 import type { ToolContext } from "../tools/types";
 import { appVersion, type WorkspaceApp } from "./apps";
-import { type AppVersion, type AppVersionDeps, appVersionFiles, sourceHashes, staleBase } from "./versions";
+import { type AppVersion, type AppVersionDeps, appVersionFiles, changeOf, sourceHashes, staleBase } from "./versions";
 
 type ReadDeps = Pick<AppVersionDeps, "db" | "blobs">;
 type Ask = (request: AppFolderRequest) => Promise<AppFolderReply>;
@@ -317,7 +317,7 @@ export async function readFolder(
     );
   const { version } = look.made;
   const newest = await appVersion(deps.db, app);
-  if (newest?.id !== version?.id) throw staleBase(newest?.number ?? null);
+  if ((newest && changeOf(newest)) !== (version && changeOf(version))) throw staleBase(newest?.number ?? null);
 
   const source = sourceOf(look);
   const problems = [
