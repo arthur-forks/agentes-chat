@@ -3,7 +3,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, waitFor, within } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
 import { type FakeAppComment, type FakeAppTalk, fakeAppMessages } from "../../test/fakes/workspace-app-conversation";
-import { type FakeWorkspaceApp, fakeWorkspaceApp } from "../../test/fakes/workspace-apps";
+import { fakeExecution, fakeFailedStep } from "../../test/fakes/workspace-app-executions";
+import { type FakeWorkspaceApp, fakeAppAccess, fakeAppTools, fakeWorkspaceApp } from "../../test/fakes/workspace-apps";
 import { ATLAS_ID, NOW, ORG_ID, screen, storyI18n } from "../app";
 
 /* An app's own conversation, beside its page (ADR 0412 §12): asking for a change, and the comments on its elements. */
@@ -219,6 +220,23 @@ export const Broke: StoryObj = screen(PAGE_AT, {
   play: async () => {
     await drawn();
     await says(BROKE, ".app-act__text");
+  },
+});
+const HALTED = fakeExecution("1", {
+  state: "halted",
+  steps: [fakeFailedStep("charge", "The card was refused")],
+});
+const failed = opened({});
+/** A Halted execution, with the same press. */
+export const Halted: StoryObj = screen(`/org/${ORG_ID}/app-manage/orders/executions/1`, {
+  state: (s: FakeState): FakeState => ({
+    ...failed.state(s),
+    appTools: [fakeAppTools()],
+    appAccesses: [fakeAppAccess()],
+    appActivity: { executions: [HALTED] },
+  }),
+  play: async () => {
+    await found(".ac-notice .ac-btn");
   },
 });
 /** What that press posted: the app's own words apart from the person's. */
