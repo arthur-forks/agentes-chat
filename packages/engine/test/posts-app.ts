@@ -70,12 +70,13 @@ export async function postsApp(
   );
   const { f } = a;
   let ahead = 0;
+  const now = () => new Date(Date.now() + ahead);
   // Told of as it posts, and on this test's clock.
-  Object.assign(a.deps.places as object, { pubsub: f.pubsub, now: () => new Date(Date.now() + ahead) });
+  Object.assign(a.deps.places as object, { pubsub: f.pubsub, now });
   const act = (code: string) => a.call("act", { code });
   const { results, desk } = made as { results: string; desk: string };
   return {
-    ...{ a, f, act, results, desk },
+    ...{ a, f, act, results, desk, now },
     look: (code: string) => a.call("look", { code }),
     /** What it posted this minute, and changed, counts no more. */
     freshMinute() {

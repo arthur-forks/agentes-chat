@@ -492,16 +492,13 @@ describe("its limits", () => {
     const refused = await p.heard(`await ctx.needs.results.post({ text: "One more" })`);
     expect(refused).toMatchObject({ code: "rate_limited" });
     p.freshMinute();
-    const id = await post({ text: "A minute later" });
-    const [last] = await p.f.db
-      .select()
-      .from(schema.workspaceAppPosts)
-      .where(eq(schema.workspaceAppPosts.messageId, id));
-    const day = sql`date_trunc('day', ${last?.createdAt.toISOString()}::timestamptz, 'UTC')`;
+    await post({ text: "A minute later" });
+    p.freshMinute();
+    // All of the clock's own day: the ones above may be of the day before, where this runs around midnight.
+    const day = sql`date_trunc('day', ${p.now().toISOString()}::timestamptz, 'UTC')`;
     await p.f.db.execute(sql`insert into workspace_app_posts (message_id, org_id, app_id, app_name, channel_id, created_at, deleted_at)
       select gen_random_uuid(), ${p.f.org.id}, ${p.a.app.id}, 'x', ${p.results}, ${day}, now()
-      from generate_series(1, ${APP_POSTS_A_DAY - APP_POSTS_A_MINUTE - 1})`);
-    p.freshMinute();
+      from generate_series(1, ${APP_POSTS_A_DAY})`);
     expect(await p.heard(`await ctx.needs.results.post({ text: "Too many" })`)).toMatchObject({
       ...{ code: "rate_limited", what: "posts_a_day" },
     });
