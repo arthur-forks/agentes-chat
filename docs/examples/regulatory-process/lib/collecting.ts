@@ -106,13 +106,21 @@ export const desk = durable({ input: Its, atOnce: { total: 1 } }, (step, its) =>
 );
 
 const Link = z.object({
-  link: z.number().int().min(1).max(LINKS).nullable().describe("The number of the link, or null if none is the document"),
+  link: z
+    .number()
+    .int()
+    .min(1)
+    .max(LINKS)
+    .nullable()
+    .describe("The number of the link, or null if none is the document"),
 });
 
 /** The names of the links on a page, as people read them. */
 async function linksOf(visit: Awaited<ReturnType<typeof open>>) {
   const { rows } = await visit.all("a[href]");
-  const names = rows.map(({ text }) => text.replace(/\s+/g, " ").trim()).filter((name) => name && name.length <= LINK_CHARS);
+  const names = rows
+    .map(({ text }) => text.replace(/\s+/g, " ").trim())
+    .filter((name) => name && name.length <= LINK_CHARS);
   return [...new Set(names)].slice(0, LINKS);
 }
 

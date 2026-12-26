@@ -1,5 +1,5 @@
 /** The clients: who they are, whom they belong to, and which of their accounts at the portals are missing. */
-import { AppError, type AccountChange, type Ctx, mutation, query, z } from "@agenteschat/app";
+import { type AccountChange, AppError, type Ctx, mutation, query, z } from "@agenteschat/app";
 import { reopen, stop, wake } from "./cases";
 import { CLIENTS, PASTED } from "./limits";
 import { PORTALS, PortalName, portalOf, portals } from "./portals";
@@ -20,9 +20,12 @@ type Client = z.infer<typeof Client>;
 
 const list = query(
   {
-    description: "Every client, and the portals each has no working account for",
+    description: "Every client with the portals each has no working account for, and what the portals are",
     input: z.object({}),
-    output: z.array(Client.extend({ email: z.string(), missing: z.array(PortalName) })),
+    output: z.object({
+      portals: z.array(z.object({ id: PortalName, name: z.string(), paper: z.string(), account: z.string() })),
+      clients: z.array(Client.extend({ email: z.string(), missing: z.array(PortalName) })),
+    }),
   },
   async (ctx) => {
     const [{ rows }, ...accounts] = await Promise.all([
@@ -31,11 +34,21 @@ const list = query(
       ),
       ...portals.map((portal) => ctx.accounts[PORTALS[portal].account].list()),
     ]);
-    const connected = accounts.map((some) => new Set(some.flatMap((one) => (one.state === "connected" ? [one.key] : []))));
-    return rows.map((row) => ({
-      ...row,
-      missing: portals.filter((portal, at) => row.papers.includes(portal) && !connected[at]?.has(row.id)),
-    }));
+    const connected = accounts.map(
+      (some) => new Set(some.flatMap((one) => (one.state === "connected" ? [one.key] : []))),
+    );
+    return {
+      portals: portals.map((id) => ({
+        id,
+        name: PORTALS[id].name,
+        paper: PORTALS[id].paper,
+        account: PORTALS[id].account,
+      })),
+      clients: rows.map((row) => ({
+        ...row,
+        missing: portals.filter((portal, at) => row.papers.includes(portal) && !connected[at]?.has(row.id)),
+      })),
+    };
   },
 );
 
@@ -73,7 +86,9 @@ function rowsOf(text: string) {
     const [id = "", name = "", email = ""] = line.split(/[\t;,]/).map((cell) => cell.trim());
     const row = Client.pick({ id: true, name: true, email: true }).safeParse({ id: id.toLowerCase(), name, email });
     if (!row.success || seen.has(row.data.id)) {
-      const what = row.success ? "its key is there twice" : `its ${String(row.error.issues[0]?.path[0] ?? "key").replace("id", "key")} isn't right`;
+      const what = row.success
+        ? "its key is there twice"
+        : `its ${String(row.error.issues[0]?.path[0] ?? "key").replace("id", "key")} isn't right`;
       throw new AppError("bad_row", `Row ${at + 1} wasn't understood: ${what}. Nothing was added`);
     }
     seen.add(row.data.id);
@@ -83,13 +98,21 @@ function rowsOf(text: string) {
 
 const paste = mutation(
   {
-    description: "Adds many clients at once, a row for each: key, name, email. One that is there gets the name and email",
-    input: z.object({ rows: z.string().max(200_000), keeper: z.string().nullable(), papers: z.array(PortalName).min(1) }),
+    description:
+      "Adds many clients at once, a row for each: key, name, email. One that is there gets the name and email",
+    input: z.object({
+      rows: z.string().max(200_000),
+      keeper: z.string().nullable(),
+      papers: z.array(PortalName).min(1),
+    }),
   },
   async (ctx, { rows: text, keeper, papers }) => {
     const rows = rowsOf(text);
     if (rows.length === 0) throw new AppError("empty", "There is no row to add");
-    await requireRoom(ctx, rows.map(({ id }) => id));
+    await requireRoom(
+      ctx,
+      rows.map(({ id }) => id),
+    );
     await ctx.sql.exec(
       `insert into clients (id, name, email, keeper, papers)
       select id, name, email, $4, $5::text[] from unnest($1::text[], $2::text[], $3::text[]) as t (id, name, email)
@@ -110,7 +133,8 @@ const remove = mutation(
     await stop(ctx, client);
     for (const portal of portals) {
       const { account, keeps } = PORTALS[portal];
-      if ((await ctx.accounts[account].list()).some(({ key }) => key === client)) await ctx.accounts[account].remove(client);
+      if ((await ctx.accounts[account].list()).some(({ key }) => key === client))
+        await ctx.accounts[account].remove(client);
       if (keeps) await ctx.needs[portal].deleteProfile(client);
     }
     await ctx.files.deletePrefix(`clients/${client}/`);
@@ -119,10 +143,12 @@ const remove = mutation(
 );
 
 /** An account was connected: what waited for it goes on by itself. */
-export const portalChanged = (account: string) => async (ctx: Ctx, { key, state }: AccountChange) => {
-  if (state !== "connected" && state !== "replaced") return;
-  await reopen(ctx, { client: key, paper: portalOf(account), whys: ["password", "account"] });
-};
+export const portalChanged =
+  (account: string) =>
+  async (ctx: Ctx, { key, state }: AccountChange) => {
+    if (state !== "connected" && state !== "replaced") return;
+    await reopen(ctx, { client: key, paper: portalOf(account), whys: ["password", "account"] });
+  };
 
 /** Somebody lent the app their mailbox: the drafts that waited for it are made. */
 export async function mailChanged(ctx: Ctx, { key, state }: AccountChange) {

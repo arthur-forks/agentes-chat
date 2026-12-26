@@ -56,7 +56,15 @@ export async function reopen(ctx: Ctx, which: { client: string; month?: string; 
     returning month`,
     ...[client, month, paper, whys],
   );
-  for (const month of new Set(rows.map((row) => row.month))) await wake(ctx, client, month);
+  for (const month of new Set(rows.map((row) => row.month))) {
+    // One that was left out, after the draft was made: there is another with it in.
+    await ctx.sql.exec(
+      "update cases set draft = null, drafted_by = null where client = $1 and month = $2",
+      client,
+      month,
+    );
+    await wake(ctx, client, month);
+  }
   return rows.length;
 }
 

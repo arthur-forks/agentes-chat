@@ -67,7 +67,8 @@ const list = query(
 
 const start = mutation(
   {
-    description: "Begins this month for every client that isn't in it yet. The first day of the month does it by itself",
+    description:
+      "Begins this month for every client that isn't in it yet. The first day of the month does it by itself",
     input: z.object({}),
   },
   async (ctx) => {
@@ -122,7 +123,10 @@ const read = query(
     const due = (months?.rows[0]?.due as string) ?? null;
     const counted = (some: typeof counts) =>
       Object.fromEntries(((some?.rows ?? []) as { what: string; n: number }[]).map(({ what, n }) => [what, n]));
-    type Row = Omit<z.infer<typeof Listed>, "why"> & { mail_why: keyof typeof MAIL_WHY | null; why: keyof typeof WHY | null };
+    type Row = Omit<z.infer<typeof Listed>, "why"> & {
+      mail_why: keyof typeof MAIL_WHY | null;
+      why: keyof typeof WHY | null;
+    };
     const rows = (clients?.rows ?? []) as unknown as Row[];
     return {
       due,
@@ -170,11 +174,12 @@ const open = query(
     }),
   },
   async (ctx, { client, month }) => {
-    type Case = Record<"name" | "email" | "due", string> & Record<"keeper" | "zip" | "drafted_by", string | null> & {
-      state: z.infer<typeof State>;
-      is_attached: boolean;
-      mail_why: keyof typeof MAIL_WHY | null;
-    };
+    type Case = Record<"name" | "email" | "due", string> &
+      Record<"keeper" | "zip" | "drafted_by", string | null> & {
+        state: z.infer<typeof State>;
+        is_attached: boolean;
+        mail_why: keyof typeof MAIL_WHY | null;
+      };
     type Row = Pick<z.infer<typeof PaperRead>, "paper" | "state" | "how" | "tries" | "at"> & {
       why: keyof typeof WHY | null;
       path: string | null;
@@ -195,7 +200,9 @@ const open = query(
     const its = cases?.rows[0] as unknown as Case | undefined;
     if (!its) throw new AppError("not_found", "This client has no documents of that month");
     const rows = (papers?.rows ?? []) as unknown as Row[];
-    const files = await ctx.files.show([...rows.map(({ path }) => path ?? ""), its.zip ?? ""].map((path) => path || "none"));
+    const files = await ctx.files.show(
+      [...rows.map(({ path }) => path ?? ""), its.zip ?? ""].map((path) => path || "none"),
+    );
     return {
       ...{ name: its.name, email: its.email, keeper: its.keeper, due: its.due, state: its.state },
       isLate: new Date(its.due) <= (await now(ctx)) && UNFINISHED.includes(its.state),
@@ -219,7 +226,8 @@ const again = mutation(
     input: Its.extend({ paper: PortalName.optional() }),
   },
   async (ctx, its) => {
-    if ((await reopen(ctx, its)) === 0) throw new AppError("nothing_waits", "Nothing of this client waits for a person");
+    if ((await reopen(ctx, its)) === 0)
+      throw new AppError("nothing_waits", "Nothing of this client waits for a person");
   },
 );
 
@@ -247,9 +255,8 @@ const add = mutation(
   },
 );
 
-const leave = mutation(
-  { description: "Leaves one document of a client out of a month", input: One },
-  (ctx, its) => settle(ctx, its, "state = 'left', how = null"),
+const leave = mutation({ description: "Leaves one document of a client out of a month", input: One }, (ctx, its) =>
+  settle(ctx, its, "state = 'left', how = null"),
 );
 
 const draft = mutation(

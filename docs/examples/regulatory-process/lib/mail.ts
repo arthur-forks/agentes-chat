@@ -33,7 +33,12 @@ function encoded(words: string) {
 const inLines = (some: string) => some.replace(/.{76}/g, "$&\r\n");
 
 /** The whole email as a stream, its attachment never held: 57 bytes make a line of it. */
-async function* written(ctx: Ctx, { client, month }: Case, { name, email, zip, is_attached, papers }: Mail, id: string) {
+async function* written(
+  ctx: Ctx,
+  { client, month }: Case,
+  { name, email, zip, is_attached, papers }: Mail,
+  id: string,
+) {
   const border = `=_${id.replace(/\W/g, "_")}`;
   yield `To: ${encoded(name)} <${email}>\r\nSubject: ${encoded(subject(name, month))}\r\nMessage-ID: <${id}>\r\n`;
   yield `MIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary="${border}"\r\n\r\n`;
@@ -81,7 +86,8 @@ export async function makeDraft(ctx: Ctx, its: Case, person?: string): Promise<M
   try {
     ({ token } = await (person ? ctx.accounts.mail.get() : ctx.accounts.mail.get({ person: keeper })));
   } catch (error) {
-    const isTheirs = error instanceof PlatformError && ["not_lent", "not_bound", "needs_reconnect"].includes(error.code);
+    const isTheirs =
+      error instanceof PlatformError && ["not_lent", "not_bound", "needs_reconnect"].includes(error.code);
     if (person || !isTheirs) throw error;
     return say("not_lent");
   }

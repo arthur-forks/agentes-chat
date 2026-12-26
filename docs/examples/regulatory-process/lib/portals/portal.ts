@@ -105,9 +105,7 @@ export function gotOf(error: unknown, { account }: Pick<Portal, "account">): Got
     case "needs_reconnect":
       return { is: "raised", why: "account" };
     case "not_bound":
-      return error.what === account
-        ? { is: "raised", why: "account" }
-        : { is: "later", why: "browser", minutes: 60 };
+      return error.what === account ? { is: "raised", why: "account" } : { is: "later", why: "browser", minutes: 60 };
     case "no_browser":
       return { is: "later", why: "browser", minutes: error.reason && error.reason !== "profile_in_use" ? 60 : 15 };
     case "navigation_stalled":

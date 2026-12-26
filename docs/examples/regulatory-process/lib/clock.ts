@@ -22,7 +22,14 @@ function wall(at: Date) {
     hour: number("hour"),
     /** Since midnight there. */
     ms: (number("hour") * 60 + number("minute")) * 60_000 + number("second") * 1000,
-    utc: Date.UTC(number("year"), number("month") - 1, number("day"), number("hour"), number("minute"), number("second")),
+    utc: Date.UTC(
+      number("year"),
+      number("month") - 1,
+      number("day"),
+      number("hour"),
+      number("minute"),
+      number("second"),
+    ),
   };
 }
 

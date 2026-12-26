@@ -8,7 +8,8 @@ import { morning } from "./lib/risk";
 
 export default defineApp({
   name: "Monthly documents",
-  description: "Collects every client's documents from the portals each month, and leaves an email with them as a draft.",
+  description:
+    "Collects every client's documents from the portals each month, and leaves an email with them as a draft.",
   language: "en",
   mark: { color: "teal" },
   needs: {
@@ -25,7 +26,10 @@ export default defineApp({
       label: "Signs in to the workers' fund as each client, asks for the month's statement and downloads it",
       sites: ["fund.example.com"],
     }),
-    desk: need.channel({ label: "Who comes to a portal's page when it asks what only a person can answer", post: true }),
+    desk: need.channel({
+      label: "Who comes to a portal's page when it asks what only a person can answer",
+      post: true,
+    }),
     helper: need.agent({ label: "Looks at a portal's page that changed, and says which link is the document" }),
   },
   accounts: {
