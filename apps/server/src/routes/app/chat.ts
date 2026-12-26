@@ -56,7 +56,7 @@ import {
   requireSession,
   security,
 } from "./context";
-import { Channel, LiveSelection, Message, PendingReturn } from "./schemas";
+import { AppRefSent, Channel, LiveSelection, Message, PendingReturn } from "./schemas";
 
 const tags = ["Chat"];
 const ChannelParams = OrgParams.extend({ channelId: z.uuid() });
@@ -377,7 +377,7 @@ export function chatRoutes(deps: AppDeps) {
             id: z.uuid(),
             channelId: z.uuid(),
             threadId: z.uuid().nullable(),
-            kind: z.enum(["channel", "dm", "file", "task"]),
+            kind: z.enum(["channel", "dm", "file", "task", "app"]),
             name: z.string(),
             author: z.string(),
           }),
@@ -419,7 +419,7 @@ export function chatRoutes(deps: AppDeps) {
                 id: z.uuid(),
                 channelId: z.uuid(),
                 threadId: z.uuid().nullable(),
-                kind: z.enum(["channel", "dm", "file", "task"]),
+                kind: z.enum(["channel", "dm", "file", "task", "app"]),
                 name: z.string(),
                 author: z.string(),
               }),
@@ -789,6 +789,10 @@ export function chatRoutes(deps: AppDeps) {
                 description:
                   "In a live file's conversation (ADR 0199): what you had selected in the file. Stored as `meta.liveRef` ({ artifactId, kind, title, selection? }) and shown as the message's `liveRef`. Only that conversation's own file (400 `message.live_ref`).",
               }),
+            appRef: AppRefSent.nullable().optional().openapi({
+              description:
+                "In a Workspace app's own conversation (ADR 0412 §12): the place of its page the message is about. Stored as `meta.appRef` with the pin's number, and shown as the message's `appRef`. Only there, and of a Version the app has (400 `message.app_ref`).",
+            }),
             quotes: z
               .array(
                 z.object({

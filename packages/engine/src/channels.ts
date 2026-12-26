@@ -64,8 +64,8 @@ import {
   channelReaderSql,
   channelReadersSql,
   everyReaderSql,
-  fileConversationReaderSql,
-  taskReaderSql,
+  readsWhatItStandsForSql,
+  standsForSomething,
 } from "./task-access";
 import { postedNameSql } from "./workspace-apps/posts/author";
 import { isPersonalWorkspace } from "./workspace-mode";
@@ -741,7 +741,8 @@ export async function personReach(db: Database, orgId: string, userId: string) {
 
 /**
  * Which of `channelIds` a person reads, by the rule of `requireChannelAccess`: a member, an administrator in a channel,
- * a task's reader, or a live file's reader in its conversation; archived channels left out. For screens that quote a
+ * or, in a conversation that stands for something (a task's, a live file's, an app's), whoever reads that; archived
+ * channels left out. For screens that quote a
  * conversation outside it (run history).
  */
 export async function readableChannelIds(
@@ -770,9 +771,7 @@ export async function readableChannelIds(
         isNull(channels.archivedAt),
         or(
           isNotNull(channelMembers.id),
-          and(eq(channels.kind, "task"), taskReaderSql(sql`${channels.id}`, sql`${userId}::text`)),
-          // A live file's conversation: whoever reads the file (ADR 0199).
-          and(eq(channels.kind, "file"), fileConversationReaderSql(sql`${channels.id}`, sql`${userId}::text`)),
+          readsWhatItStandsForSql(sql`${userId}::text`),
           adminChannelSql(sql`${orgId}::uuid`, sql`${userId}::text`),
         ),
       ),
@@ -807,8 +806,7 @@ export async function requireChannelAccess(db: Database, userId: string, orgId: 
             sql`${channelId}::uuid`,
             organizationMembers.userId,
           ),
-          taskReader: sql<boolean>`${channels.kind} = 'task' and ${taskReaderSql(sql`${channelId}::uuid`, sql`${userId}::text`)}`,
-          fileReader: sql<boolean>`${channels.kind} = 'file' and ${fileConversationReaderSql(sql`${channelId}::uuid`, sql`${userId}::text`)}`,
+          conversationReader: readsWhatItStandsForSql(sql`${userId}::text`),
         })
         .from(organizationMembers)
         .innerJoin(organizations, eq(organizations.id, organizationMembers.orgId))
@@ -831,12 +829,9 @@ export async function requireChannelAccess(db: Database, userId: string, orgId: 
       const permissions = resolvePermissions(row.role === "owner", row.keys);
       const reads = row.memberId || (channel.kind === "channel" && permissions.has("administrator"));
       // A task's conversation is read by whoever sees the task (ADR 0145), a live file's by whoever reads the file (ADR
-      // 0199), always checked again: people are never their members.
-      const conversationReader =
-        channel.kind === "task"
-          ? row.taskReader === true || String(row.taskReader) === "t"
-          : row.fileReader === true || String(row.fileReader) === "t";
-      if (channel.kind === "task" || channel.kind === "file" ? !conversationReader : !reads)
+      // 0199), an app's by whoever may have it changed (ADR 0412), always checked again: people are never their members.
+      const conversationReader = row.conversationReader === true || String(row.conversationReader) === "t";
+      if (standsForSomething(channel.kind) ? !conversationReader : !reads)
         throw new ForbiddenError("Join this channel first");
       const workspace: Membership = {
         orgId,
@@ -855,8 +850,7 @@ export async function requireChannelAccess(db: Database, userId: string, orgId: 
       return { channel, membership, workspace };
     },
     (res) => {
-      const kind = (res as { channel: { kind: string } }).channel.kind;
-      return kind !== "task" && kind !== "file";
+      return !standsForSomething((res as { channel: { kind: string } }).channel.kind);
     },
   )) as { channel: typeof channels.$inferSelect; membership: Membership; workspace: Membership };
 }
@@ -905,10 +899,12 @@ export async function joinChannel(
     .where(and(eq(channels.id, channelId), eq(channels.orgId, orgId)));
   if (!channel) throw new NotFoundError("Channel not found");
   const admin = channel.kind === "channel" && can(membership, "administrator");
-  // A live file's conversation is read by whoever reads the file, never by membership (ADR 0199 §2).
+  // A live file's conversation is read by whoever reads the file, never by membership (ADR 0199 §2), and an app's by
+  // whoever may have it changed (ADR 0412 §12).
   if (
     channel.kind === "dm" ||
     channel.kind === "file" ||
+    channel.kind === "app" ||
     (channel.visibility !== "public" && channel.byRole !== true && !admin)
   )
     throw new ForbiddenError("This channel is private");
@@ -1089,6 +1085,13 @@ export async function addChannelMember(
     throw new ValidationError(
       "A task's conversation is everyone who sees the task: share the task instead",
       "channel.task_conversation",
+    );
+  }
+  // An App conversation too (ADR 0412 §12): whoever may have the app changed reads it; a mention admits agents.
+  if (channel.kind === "app") {
+    throw new ValidationError(
+      "An app's conversation is everyone who may have it changed: share the app instead",
+      "channel.app_conversation",
     );
   }
   if ("userId" in member) {

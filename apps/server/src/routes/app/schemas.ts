@@ -1,4 +1,12 @@
-import { ACCOUNT_KINDS, BRAIN_EFFORTS, BRAIN_SPEEDS } from "@agenteschat/adapters";
+import {
+  ACCOUNT_KINDS,
+  APP_MARK_PATH_CHARS,
+  APP_MARK_WORDS_CHARS,
+  APP_PAGE_ERROR_CHARS,
+  APP_PAGE_ROUTE_CHARS,
+  BRAIN_EFFORTS,
+  BRAIN_SPEEDS,
+} from "@agenteschat/adapters";
 import { schema } from "@agenteschat/db";
 import {
   AGENT_ACTION_KINDS,
@@ -113,6 +121,43 @@ export const LiveRef = z
   })
   .openapi("LiveRef");
 
+const AppRoute = z.string().max(APP_PAGE_ROUTE_CHARS).openapi({ description: "The page's own route, with its query" });
+const AppMark = {
+  path: z
+    .string()
+    .max(APP_MARK_PATH_CHARS)
+    .openapi({ description: "The element's place in the page, as the kit names it" }),
+  words: z
+    .string()
+    .max(APP_PAGE_ERROR_CHARS)
+    .optional()
+    .openapi({
+      description: `The words it showed, as the page said them: never ours, and kept to ${APP_MARK_WORDS_CHARS} characters`,
+    }),
+};
+/** What a person has of an app's page before them (ADR 0412 §12). */
+export const AppPlaceSeen = z.object({
+  route: AppRoute.optional(),
+  version: z.number().int().min(1).max(2_147_483_647).optional(),
+  test: z.boolean().optional().openapi({ description: "They have the Version open as a test" }),
+});
+/** A message's `appRef` as it is sent. */
+export const AppRefSent = AppPlaceSeen.extend({ mark: z.object(AppMark).nullable().optional() });
+/** `meta.appRef` as the chat reads it. */
+const AppMessageRef = z
+  .object({
+    appId: z.uuid(),
+    name: z.string(),
+    route: AppRoute.nullable(),
+    version: z.number().int().nullable(),
+    test: z.boolean(),
+    mark: z
+      .object({ ...AppMark, number: z.number().int().openapi({ description: "Its pin's" }) })
+      .nullable()
+      .openapi({ description: "The element it marks. `null`: the whole page" }),
+  })
+  .openapi("WorkspaceAppMessageRef");
+
 /** How an agent's run stands for the reader (ADR 0084 addendum): an agent's line (`work`), a task manager's row. */
 export const WorkState = z.enum(["you", "working", "approval", "answer", "computer", "outage", "queued", "later"]);
 
@@ -121,7 +166,7 @@ const ReturnPlace = {
   messageId: z.uuid().openapi({ description: "The return's line (`meta.notice.kind` `follow_up`)." }),
   agentId: z.uuid(),
   channelId: z.uuid(),
-  channelKind: z.enum(["channel", "dm", "task", "file", "code"]),
+  channelKind: z.enum(["channel", "dm", "task", "file", "code", "app"]),
   channelName: z.string().nullable().openapi({ description: "A channel's name; null for a DM or a task's." }),
   threadId: z.uuid().nullable().openapi({ description: "Null: the conversation's main timeline." }),
   at: z.string().openapi({ description: "When it comes (ISO)." }),
@@ -1064,6 +1109,9 @@ const MessageBase = z.object({
   clientId: z.string().nullable().openapi({ description: "Echo of the sender's `clientId`." }),
   liveRef: LiveRef.optional().openapi({
     description: "`meta.liveRef`: the live file the message is about and what was selected in it (ADR 0199).",
+  }),
+  appRef: AppMessageRef.optional().openapi({
+    description: "`meta.appRef`: the place of an app's page the message is about, in the app's own conversation.",
   }),
   receipts: z
     .object({

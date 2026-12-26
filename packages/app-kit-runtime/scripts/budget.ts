@@ -28,7 +28,7 @@ if (import.meta.main) {
   const sizes = sizesOf(kit);
   for (const part of Object.keys(BUDGET) as (keyof Sizes)[])
     console.log(`core ${part}: ${sizes[part]} of ${BUDGET[part]} bytes`);
-  for (const [name, { script, styles }] of Object.entries(kit.pieces))
+  for (const [name, { script, styles }] of Object.entries({ ...kit.pieces, marks: kit.marks }))
     console.log(`/${name}: ${bytes(script)} bytes of script, ${bytes(styles)} of styles (no budget)`);
   const wrong = over(sizes);
   if (wrong.length > 0) {

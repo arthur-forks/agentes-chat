@@ -2,6 +2,7 @@
 import { APP_NOTICE_PUSH_EVERY_MS } from "@agenteschat/adapters";
 import { and, type Database, desc, type Executor, eq, gt, isNull, lte, or, schema, sql } from "@agenteschat/db";
 import { enqueue } from "../../outbox";
+import { appConversationReaderSql } from "../../task-access";
 import type { AppRef } from "../database";
 import { heldSql } from "../standing";
 
@@ -11,10 +12,25 @@ type Row = typeof notifications.$inferSelect;
 export const APP_NOTICE_KIND = "workspace_app_notice";
 /** Over a row of `notifications`: the Workspace app it is from, or about. */
 export const noticeAppSql = sql<string | null>`${notifications.source}->>'workspaceAppId'`;
-/** Over a row of `notifications`: none of what an app notified that the operator holds (ADR 0414 §10). */
-export const noticeShownSql = sql<boolean>`(${notifications.kind} <> ${sql.raw(`'${APP_NOTICE_KIND}'`)}
+/**
+ * Over a row of `notifications`: none of what an app notified that the operator holds (ADR 0414 §10), nor of an app's
+ * conversation to somebody who reads it no more (ADR 0412 §12).
+ */
+export const noticeShownSql =
+  () => sql<boolean>`(${noticeAppSql} is null or coalesce(${notifications.source}->>'messageId', ${notifications.source}->>'questionId') is null
+  or not exists (select 1 from channels where channels.id = (${notifications.source}->>'channelId')::uuid
+    and channels.kind = 'app')
+  or ${appConversationReaderSql(sql`(${notifications.source}->>'channelId')::uuid`, sql`${notifications.userId}`)})
+  and (${notifications.kind} <> ${sql.raw(`'${APP_NOTICE_KIND}'`)}
   or not exists (select 1 from workspace_apps where ${heldSql} and workspace_apps.org_id = ${notifications.orgId}
     and workspace_apps.id::text = ${noticeAppSql}))`;
+
+/** Whether a row still says what it said to whom it is for (`noticeShownSql`): asked again as its push goes out. */
+export async function isNoticeShown(db: Executor, { id, source }: Row): Promise<boolean> {
+  if (!source.workspaceAppId || !(source.messageId ?? source.questionId)) return true;
+  const [found] = await db.select({ isShown: noticeShownSql() }).from(notifications).where(eq(notifications.id, id));
+  return Boolean(found?.isShown);
+}
 
 /** Job: every inbox says what an app asked last of one of its keys. */
 export const APP_NOTICE_JOB = "workspace_app.notice";
@@ -53,7 +69,7 @@ export async function nextAppPush(db: Database, row: Row, now: Date): Promise<Ap
       eq(notifications.waiting, true),
       eq(noticeAppSql, last.appId),
       isNull(notifications.doneAt),
-      noticeShownSql,
+      noticeShownSql(),
       or(isNull(notifications.snoozedUntil), lte(notifications.snoozedUntil, now)),
     );
     const [newest] = await tx

@@ -20617,6 +20617,8 @@ export const en = {
       /** Opening a Version of an app as a test. The last two: why the data it would run on isn't there. */
       notTester: "Only the app's owner and whoever can change it open its Versions as tests.",
       isLive: "Version {{version}} is live. Open the app itself.",
+      noBuilder: "No agent builds {{app}} now. Call one with @ in the app's conversation.",
+      executionNotHalted: "This execution isn't halted any more.",
       testRefused: "The test can't do this right now. Try again in a little while.",
       testNotMade: "This Version can't be tested. What it changes in the app's tables fails. Ask whoever builds it.",
       testNotMadeNow:
@@ -24996,6 +24998,10 @@ export const en = {
       },
       /** In place of a message that the app of the workspace that posted it took back, whose answers stay. */
       post_deleted: "This message was deleted.",
+      /** Posted by "Ask the builder to fix it", as the person who pressed it, to an agent. `function`: a name in the app's code. */
+      app_fix_page: "The page of Version {{version}} failed. Find out why and fix it.",
+      app_fix_page_any: "The app's page failed. Find out why and fix it.",
+      app_fix_halted: "An execution of {{function}} halted. Find out why and fix it.",
       autonomy_digest_one: "{{count}} alert looked known or harmless, so I didn't work on it:",
       autonomy_digest_other: "{{count}} alerts looked known or harmless, so I didn't work on them:",
       team_week: "How the team's week went, {{from}} to {{to}}",
@@ -32975,6 +32981,36 @@ export const en = {
       /** Opens the list of it on a request that is over. */
       asked: "What it asked for",
     },
+    talk: {
+      /** An app's own conversation, beside the app: whoever can change the app asks the agent that builds it there. */
+      title: "App conversation",
+      placeholder: "Say what should change · use @ to call an agent",
+      ask: "Ask for a change",
+      /** Over the messages. `names`: the others who read it. */
+      readers: "Read by {{names}} and by you, who can change this app.",
+      onlyYou: "Only you read this. Nobody else can change this app.",
+      /** Where a message that names no agent goes. */
+      builder: "What names nobody goes to {{name}}, who builds the app.",
+      noBuilder: "No agent builds this app now. Call one with @.",
+      /** Under the app's page: a press then marks an element of it to comment on, instead of using the page. */
+      mark: "Mark an element",
+      marking: "Press the element you want changed",
+      stop: "Stop marking",
+      /** Comments on elements that the page doesn't show right now. */
+      outOfSight_one: "{{count}} comment out of sight",
+      outOfSight_other: "{{count}} comments out of sight",
+      /** Of a pin that stands for several comments on one element, for a screen reader. */
+      stacked_one: "Comment {{n}}, by {{name}}, and {{count}} more on the same element",
+      stacked_other: "Comment {{n}}, by {{name}}, and {{count}} more on the same element",
+      /** The × of each thing the next message is about: the app's page, its Version, the element marked. */
+      dropPage: "Don't send the page",
+      dropVersion: "Don't send the Version",
+      dropMark: "Don't send the element",
+      /** The line over a message, to what it is about. `what`: "Element 3", or the address of a page. */
+      show: "Show {{what}} in the app",
+      /** Heads the error, in the words of the app's own code, under a message that a button sent. */
+      failed: "What the app failed with",
+    },
     /**
      * A Version of an app that a person opens to try it, on data of its own and none of the app's: its page, what
      * agentes.chat says over it, and what its runs did.
@@ -33030,9 +33066,6 @@ export const en = {
       },
       /** The page's code failed before it drew anything. `name`: the agent that builds the app. */
       askBuilder: "Ask {{name}} to fix it",
-      /** Written to that agent, for the person to send as their own words: so none of them is the page's. */
-      askDraft:
-        "The page of Version {{version}} of {{app}} fails before it shows anything. Read the errors its page left, and fix it.",
       runs: {
         /** The two sides of an app's activity, to switch between: what the app itself does, and the tests of its Versions. */
         live: "Live",

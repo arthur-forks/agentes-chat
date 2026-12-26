@@ -6,6 +6,7 @@ import { publishChannelEvent } from "../events";
 import { inMillisecondOf } from "../message-place";
 import { getMessage } from "../messages";
 import { can } from "../organizations";
+import { appOfConversation, appRefOf } from "../workspace-apps/conversation/ref";
 import { fileOfConversation, isPinned, liveRefOf } from "./conversation";
 
 const { messages, channelMembers } = schema;
@@ -30,11 +31,23 @@ export function resolvedOf(meta: Record<string, unknown> | null | undefined): Re
   return { by: { type: by.type, id: by.id }, at: r.at };
 }
 
+/** Whether it points at a place in its conversation's file, or at an element of its conversation's app (ADR 0412 §12). */
+async function hasPin(
+  db: Database,
+  orgId: string,
+  { channelId, meta }: { channelId: string; meta: Record<string, unknown> },
+): Promise<boolean> {
+  const onApp = appRefOf(meta);
+  if (onApp?.mark) return (await appOfConversation(db, channelId))?.id === onApp.appId;
+  const ref = liveRefOf(meta);
+  return isPinned(ref?.selection) && ref?.artifactId === (await fileOfConversation(db, orgId, channelId))?.id;
+}
+
 export type ResolveActor = { type: "person"; userId: string } | { type: "agent"; agentId: string };
 
 /**
  * Resolves a comment, or opens it again (`resolved` false). Refused for a message that is no comment with a pin in a
- * file's conversation, and for whoever doesn't write there. Resolving one already resolved keeps the first.
+ * file's or an app's conversation, and for whoever doesn't write there. Resolving one already resolved keeps the first.
  */
 export async function resolveComment(
   deps: { db: Database; pubsub?: PubSub },
@@ -56,10 +69,8 @@ export async function resolveComment(
       .where(and(eq(channelMembers.channelId, message.channelId), eq(channelMembers.agentId, actor.agentId)));
     if (!member) throw new NotFoundError("Message not found");
   }
-  const file = await fileOfConversation(db, orgId, message.channelId);
-  const ref = liveRefOf(message.meta);
-  if (!file || !ref || ref.artifactId !== file.id || !isPinned(ref.selection)) {
-    throw new ValidationError("Only a comment with a pin on a file is resolved", "message.not_comment");
+  if (!(await hasPin(db, orgId, message))) {
+    throw new ValidationError("Only a comment with a pin is resolved", "message.not_comment");
   }
   const now = resolvedOf(message.meta);
   if (resolved && now) return now;

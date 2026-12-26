@@ -55,10 +55,18 @@
   `packages/engine/test/workspace-app-{in-source,read-activity,look}.test.ts`, `apps/server/test/app-look.test.ts`,
   `apps/server/test/runner/browser-look.test.ts`, and the whole way in a real Chrome, with the page that looks for a
   way out, `bun run check:app-look`.
-  Not built yet: the other tools of §2; of the report (§3), the approval card's words
-  and the retired names; of §9, asking the builder in the app's own conversation (it goes to the agent that made the Version, in
-  a message that says to read the page's errors with `read_app` and holds none of them, since its person sends it as their own);
-  and all of the rest.
+  The App conversation (§12) is `packages/engine/src/workspace-apps/conversation/`: `place.ts` its channel, of the kind `app`,
+  with one root that is never shown, and which agents are in it; `ref.ts` what a message is about (`meta.appRef`) and how an
+  agent reads it; `brief.ts` what an agent there is told; `index.ts` what stands beside the app; `fix.ts` "Ask the builder to
+  fix it" (§13), on a page that failed and on a Halted execution (`meta.appFix`). Who reads it is `appConversationReaderSql` in
+  `task-access.ts`. Routes `apps/server/src/routes/app/workspace-app-conversation.ts`. What a page says of its elements is a
+  script of the kit apart from its core, `packages/app-kit-runtime/src/frame/{marks,marking}.ts` (`kit.marks`), given only to
+  whoever may have the app changed. Client `lib/workspace-app-conversation.ts`, `api/workspace-app-conversation.ts`; web
+  `components/workspace-app/conversation/*`, phone `features/workspace-apps/talk/*`. Tests:
+  `packages/engine/test/workspace-app-conversation.test.ts`, `packages/app-kit-runtime/test/marks.test.ts`,
+  `apps/{server,web,mobile}/test/**/workspace-app-conversation.test.ts*`, and in a real Chrome `bun run check:app-page`.
+  Not built yet: the other tools of §2; of the report (§3), the approval card's words and the retired names; the rebuild for a
+  new App kit (§13), whose notice asks through the same `fix.ts`; and all of the rest.
 
 ## Context
 
@@ -346,6 +354,18 @@ The host is the product around the frame (ADR 0410). The page is told nothing of
     in the list.
   - Many comments on one element stack on one pin as "n +k".
   - The messages are the App kit's own: `mark` from the host, `rects` and `marked` from the page (ADR 0410).
+- **It is a channel of a kind of its own,** `app`, and not a live file's. An app is no file: nothing of a file's sharing
+  holds for it, and what reads a file by its conversation would find none. Its owner and the edit level read it, and
+  nobody else: neither an administrator, who reads every other channel, nor whoever holds `manage_apps` alone. Losing the
+  level ends the reading at once, of what the inbox and a push still waiting would tell of it too. An app that
+  agentes.chat holds closes it. An archived app keeps it to be read, and takes no message in it.
+- **What a mark says is the page's.** The element's place and words are what an agent's code put there. They are cut
+  short, shown as text and told to the builder as outside text. A page says them only while a person marks, and puts
+  no comment, opens no conversation and sends nothing by itself.
+- **Each mark has a number,** its pin's. A comment whose element moved in a later Version stays in the list, and its pin goes
+  where the page finds the same place.
+- **On the phone** the conversation is the phone's own conversation screen over the app. Its button in the app's bar opens
+  it with the page and the Version quoted over the field.
 - **Where work stays.** Work started in another chat stays in that chat, and approval cards stay where the app was
   built.
 
@@ -448,9 +468,6 @@ width.
 
 ## Not decided here
 
-- The drawing of the phone app's own screens for a test and for the App conversation. They were drawn only as the web
-  app at 390 wide.
-- Whether an App conversation is a channel of the kind `file` (ADR 0199) or of a kind of its own.
 - Whether a person starting or ending a test's Listener is an audit entry, as a live Listener's Stop, Start and
   Restart are (ADR 0414).
 - The inputs of each building tool. Only the tools and what each does are fixed here.

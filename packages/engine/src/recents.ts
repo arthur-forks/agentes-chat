@@ -118,6 +118,8 @@ export async function listRecents(
       select m.channel_id, case when c.kind in ('task', 'file', 'code') then null else m.root_id end as root_id,
         c.kind, max(m.at) as at, max(m.at) filter (where m.wrote) as wrote_at
       from mine m join ${channels} c on c.id = m.channel_id and c.org_id = ${orgId}::uuid and c.archived_at is null
+        -- An App conversation is opened from its app alone (ADR 0412 §12).
+        and c.kind <> 'app'
       group by 1, 2, 3
       order by 4 desc
       limit ${limit * 4}`),

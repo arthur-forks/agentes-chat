@@ -11,6 +11,7 @@ import {
   type AppPageName,
   type AppPageNews,
   type ManagedWorkspaceApp,
+  type Message,
   type PartUploadOptions,
   type WorkspaceAppAccess,
   type WorkspaceAppAccount,
@@ -43,6 +44,7 @@ import {
 import { createFakeAppSignIn, type FakeAppSignIn } from "./app-sign-in";
 import { changeAgents, createFakeAgentAppWork, type FakeAgentAppWork } from "./workspace-app-agents";
 import { changeBrowsers, createFakeAppComputers, type FakeAppComputers } from "./workspace-app-browsers";
+import { createFakeAppConversations, type FakeAppTalk } from "./workspace-app-conversation";
 import { createFakeExecutions, type FakeAppActivity } from "./workspace-app-executions";
 import { changePeople, createFakeHandOffs, type FakeHandOffs } from "./workspace-app-hand-offs";
 import { changeListeners, createFakeListeners, type FakeListener } from "./workspace-app-listeners";
@@ -87,6 +89,8 @@ export interface FakeWorkspaceApp extends WorkspaceAppPage {
   takes?: (file: File, options: PartUploadOptions) => Promise<WorkspaceAppAddedFile>;
   /** Its Versions that open as a test, by number: what a test's page has otherwise than the app's own. */
   tests?: Record<number, FakeTest>;
+  /** Its own conversation. The messages are the server's (`fakeAppMessages`). */
+  talk?: FakeAppTalk;
 }
 /** `refused`: it doesn't open, and why. `over`: it ended while its page is open, `gone` by when its data went too. */
 export interface FakeTest extends Partial<Omit<FakeWorkspaceApp, "tests" | "test">> {
@@ -148,6 +152,7 @@ export function fakeWorkspaceApp(over: Partial<FakeWorkspaceApp> = {}): FakeWork
         frame: "/api/app-kit/frame",
         scripts: ["/api/app-kit/core.js"],
         styles: ["/api/app-kit/core.css"],
+        marks: true,
       },
     },
     without: null,
@@ -875,6 +880,7 @@ export function createFakeWorkspaceApps(
   agentWork: () => FakeAgentAppWork = () => ({}),
   computers: () => FakeAppComputers = () => ({}),
   handOffs: () => FakeHandOffs = () => ({}),
+  messages: () => Message[] = () => [],
 ): Omit<ApiClient["workspaceApps"], "lookAtPackage" | "importPackage" | "exportPackage"> {
   const toolsOf = (id: string) => {
     const found = managed().find(({ app }) => app.id === id || app.handle === id);
@@ -937,6 +943,19 @@ export function createFakeWorkspaceApps(
     ...createFakeAgentAppWork(log, agentWork, refusal),
     ...createFakeAppComputers(log, computers),
     ...createFakeHandOffs(log, handOffs),
+    ...createFakeAppConversations(
+      log,
+      (app) => {
+        const opened = apps().find((one) => one.app.id === app || one.app.handle === app);
+        return {
+          app: (opened ?? managedOf(app)).app,
+          talk: opened?.talk,
+          edits: opened?.viewer.level !== "use",
+          isArchived: opened?.without === "archived",
+        };
+      },
+      messages,
+    ),
     ...createFakeReach(log, () => [...accesses(), ...untold()], refusal, items),
     ...createFakeAppSignIn(log, signIn, accesses),
     ...createFakeAppVersions(log, versions),
@@ -997,7 +1016,7 @@ export function createFakeWorkspaceApps(
       log("workspaceApps.page", orgId, app);
       const refused = refusal();
       if (refused) throw refused;
-      const { answer: _, newer: __, files: ___, takes: ____, tests: _____, ...opened } = find(app);
+      const { answer: _, newer: __, files: ___, takes: ____, tests: _____, talk: ______, ...opened } = find(app);
       const page = { ...opened, ...lent(opened) };
       const { state, reason } = page.standing;
       const without = state === "archived" ? ("archived" as const) : reason === "app_hold" ? ("held" as const) : null;
@@ -1011,7 +1030,7 @@ export function createFakeWorkspaceApps(
       const page = testOf(find(app), version);
       if (!its || !page) throw new ApiError(404, "workspace_app.no_version", "No such Version");
       its.over = false;
-      const { answer: _, newer: __, files: ___, takes: ____, tests: _____, ...opened } = page;
+      const { answer: _, newer: __, files: ___, takes: ____, tests: _____, talk: ______, ...opened } = page;
       return structuredClone(opened);
     },
     testPairing: async (orgId, test, act) => {

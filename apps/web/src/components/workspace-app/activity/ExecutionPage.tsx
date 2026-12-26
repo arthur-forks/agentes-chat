@@ -19,6 +19,7 @@ import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { usePageTitle } from "@/lib/page-title";
 import { AppActs } from "../AppState";
+import { AskBuilder, useAppBuilder } from "../conversation/AskBuilder";
 import { OpenBrowsers } from "../hand-offs/Watching";
 import { NotReached } from "../tests/NotReached";
 import { AppText, DecisionButtons, Failure, named, Outsider, StateChip } from "./ActivityParts";
@@ -106,6 +107,7 @@ function Execution({
   const { app, state, version, readsAll, detailed, link, input, result, log, isTest, notReached } = execution;
   const acts = executionActs(t, execution);
   const halted = haltedNotice(t, i18n.language, execution);
+  const builder = useAppBuilder(halted ? app.id : null);
   const texts = [
     ...(input ? [{ key: "input", title: t("workspaceApps.activity.execution.input"), json: true, ...input }] : []),
     ...(result ? [{ key: "result", title: t("workspaceApps.activity.execution.result"), json: true, ...result }] : []),
@@ -135,7 +137,27 @@ function Execution({
       <div className="app-act__whole" data-picked={step ? "" : undefined}>
         <Stopped app={app.id} ended={execution.endedAt !== null} />
         {halted && (
-          <Notice tone="warn" icon="stop" title={`${halted.why}.`}>
+          <Notice
+            tone="warn"
+            icon="stop"
+            title={`${halted.why}.`}
+            action={
+              builder && (
+                <AskBuilder
+                  size="sm"
+                  app={app.id}
+                  ask={{ execution: execution.id }}
+                  onAsked={(message) =>
+                    void navigate({
+                      to: "/org/$orgId/app-conversation/$app",
+                      params: { orgId: org.id, app: app.handle },
+                      search: { m: message },
+                    })
+                  }
+                />
+              )
+            }
+          >
             {halted.line}
           </Notice>
         )}

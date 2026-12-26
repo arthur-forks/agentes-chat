@@ -84,10 +84,10 @@ import {
   artifactCol,
   channelReaderSql,
   driveKeeperSql,
-  fileConversationReaderSql,
   fileSeenSql,
   fileSharedSql,
-  taskReaderSql,
+  readsWhatItStandsForSql,
+  standsForSomething,
 } from "./task-access";
 import { hasScope } from "./tools/scopes";
 import { fileAppNames } from "./workspace-apps/made/author";
@@ -1181,7 +1181,7 @@ async function sharedWith(db: Database, userId: string, ids: string[]) {
 
 /**
  * Whether a person reads a conversation's files: a member, anyone for a public channel, an administrator for any
- * channel, whoever sees the task of a task's conversation, whoever reads the file of a live file's conversation.
+ * channel, whoever reads what a task's conversation, a live file's or an app's stands for.
  */
 async function readsWhereItLives(db: Database, userId: string, orgId: string, channelId: string) {
   const [row] = await db
@@ -1189,18 +1189,15 @@ async function readsWhereItLives(db: Database, userId: string, orgId: string, ch
       visibility: channels.visibility,
       kind: channels.kind,
       memberId: channelMembers.id,
-      // A task's conversation: whoever sees the task (ADR 0145).
-      taskReader: taskReaderSql(sql`${channels.id}`, sql`${userId}::text`),
-      // A live file's conversation: whoever reads the file (ADR 0199).
-      fileReader: sql<boolean>`${channels.kind} = 'file' and ${fileConversationReaderSql(sql`${channels.id}`, sql`${userId}::text`)}`,
+      // A task's conversation, a live file's or an app's: whoever reads what it stands for.
+      conversationReader: readsWhatItStandsForSql(sql`${userId}::text`),
       admin: sql<boolean>`${adminChannelSql(sql`${orgId}::uuid`, sql`${userId}::text`)}`,
     })
     .from(channels)
     .leftJoin(channelMembers, and(eq(channelMembers.channelId, channels.id), eq(channelMembers.userId, userId)))
     .where(and(eq(channels.id, channelId), eq(channels.orgId, orgId)));
   if (!row) return false;
-  if (row.kind === "task") return row.taskReader === true || String(row.taskReader) === "t";
-  if (row.kind === "file") return row.fileReader === true || String(row.fileReader) === "t";
+  if (standsForSomething(row.kind)) return row.conversationReader === true || String(row.conversationReader) === "t";
   return (
     row.memberId !== null ||
     (row.visibility === "public" && row.kind === "channel") ||
@@ -1210,8 +1207,8 @@ async function readsWhereItLives(db: Database, userId: string, orgId: string, ch
 }
 
 /**
- * The channels whose files this person may read: those they belong to, public channels, tasks they see, the
- * conversations of live files they read, and for an administrator every channel.
+ * The channels whose files this person may read: those they belong to, public channels, the conversations of the tasks
+ * they see, of the live files they read and of the apps they may have changed, and for an administrator every channel.
  */
 async function personReadableChannels(db: Database, userId: string, orgId: string): Promise<string[]> {
   const member = and(eq(channelMembers.channelId, channels.id), eq(channelMembers.userId, userId));
@@ -1226,8 +1223,7 @@ async function personReadableChannels(db: Database, userId: string, orgId: strin
         or(
           sql`${channelMembers.id} is not null`,
           open,
-          and(eq(channels.kind, "task"), taskReaderSql(sql`${channels.id}`, sql`${userId}::text`)),
-          and(eq(channels.kind, "file"), fileConversationReaderSql(sql`${channels.id}`, sql`${userId}::text`)),
+          readsWhatItStandsForSql(sql`${userId}::text`),
           adminChannelSql(sql`${orgId}::uuid`, sql`${userId}::text`),
         ),
       ),

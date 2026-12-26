@@ -2034,6 +2034,30 @@ export async function unreadFileConversations(db: Database, userId: string, orgI
   }));
 }
 
+/**
+ * What a person hasn't read of one thread they read by what it stands for and not as a member of its channel: every reply
+ * where they follow it, else the ones that mention them. At most `MAX_THREAD_UNREAD`.
+ */
+export async function unreadOfThread(
+  db: Database,
+  userId: string,
+  orgId: string,
+  rootId: string,
+): Promise<{ unread: number; mentions: number }> {
+  const root = sql`${rootId}::uuid`;
+  const [found] = rowsOf<{ following: boolean; n: number | string; m: number | string }>(
+    await db.execute(sql`select f.following, u.n, u.m
+      from (select ${followsThreadSql(orgId, userId, root)} as following) f
+      cross join lateral (select count(*)::int as n,
+          count(*) filter (where ${userId} = any(ur.mentioned_user_ids))::int as m
+        from (select ur.mentioned_user_ids from ${messages} ur
+          where ${unreadReplySql(orgId, userId, root, sql`'-infinity'::timestamptz`)}
+          limit ${MAX_THREAD_UNREAD}) ur) u`),
+  );
+  const mentions = Number(found?.m ?? 0);
+  return { unread: found?.following === true ? Number(found.n) : mentions, mentions };
+}
+
 // ── Run context ───────────────────────────────────────────────────────────────
 
 /**

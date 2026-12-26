@@ -662,8 +662,10 @@ const PLAIN_LINE = new Set([
   // An audio file's wave: kept by the apps on their own after measuring it, silently, and only for an audio file.
   "artifact.not_audio",
   "artifact.wave_invalid",
+  "channel.app_conversation",
   "channel.file_conversation",
   "channel.task_conversation",
+  "message.app_ref",
   "message.live_ref",
   // The apps offer "Agents reply in threads" only in a regular channel's details (ADR 0214).
   "channel.reply_in_threads",

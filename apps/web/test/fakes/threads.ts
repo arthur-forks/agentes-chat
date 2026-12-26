@@ -40,8 +40,16 @@ export function createFakeThreads(
       id: root.id,
       channelId: root.channelId,
       channelName: channel?.name ?? "",
-      // A task's conversation (ADR 0145), and a live file's (ADR 0199): its own channel, never listed.
-      channelKind: root.meta?.taskConversation ? "task" : root.meta?.fileConversation ? "file" : dm ? "dm" : "channel",
+      // A task's conversation (ADR 0145), a live file's (ADR 0199) and an app's (ADR 0412): its own channel, never listed.
+      channelKind: root.meta?.taskConversation
+        ? "task"
+        : root.meta?.fileConversation
+          ? "file"
+          : root.meta?.appConversation
+            ? "app"
+            : dm
+              ? "dm"
+              : "channel",
       title: null,
       rootText: root.body,
       rootAuthor: root.author,

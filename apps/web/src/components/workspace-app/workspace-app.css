@@ -12,6 +12,7 @@
 .app-page__head {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--space-2);
   padding: var(--space-3) var(--page-x);
@@ -25,19 +26,24 @@
 .app-page__head > .nav-toggle {
   margin-block: calc((var(--control-h-sm) - var(--control-h-md)) / 2);
 }
-/* A long name wraps before what stands around it gives way, and its tag goes under it. */
+/* A long name takes the row beside the mark, its tag under it, and the buttons go under it all. */
 .app-page__head > .app-page__title {
   display: flex;
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   flex-wrap: wrap;
   align-items: center;
   gap: 0 var(--space-2);
   min-width: 0;
+  max-width: calc(100% - 24px - var(--space-2));
 }
 /* The shell's bar gives way to it (`responsive.css`), and with it what kept clear of the notch. */
 @media (max-width: 760px) {
   .app-page__head {
     padding-top: calc(env(safe-area-inset-top, 0px) + var(--space-3));
+  }
+  /* The menu's button stands on that row too. */
+  .app-page__head > .app-page__title {
+    flex-basis: 160px;
   }
 }
 .app-page__name {
@@ -49,14 +55,11 @@
   font-weight: 650;
   overflow-wrap: anywhere;
 }
-/* At the end of the bar beside a name that fits, and under one that doesn't, as the tag. */
-.app-page__title:has(> .app-page__acts),
-.app-page__name:has(~ .app-page__acts) {
-  flex-grow: 1;
-}
 /* On the narrowest phone the next one goes under, never past the edge. */
-.app-page__acts {
+.app-page__head > .app-page__acts {
+  flex: 0 1 auto;
   flex-wrap: wrap;
+  max-width: 100%;
   row-gap: var(--space-2);
 }
 .app-page__strip {
@@ -99,12 +102,19 @@
   position: static;
   flex: 1 1 auto;
 }
+/* A short window scrolls it, its buttons never past the edge. */
 .app-page__state {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  justify-content: center;
+  justify-content: safe center;
+  min-height: 0;
   padding: var(--space-4) var(--page-x);
+  overflow-y: auto;
+}
+/* It broke: what its code said stands right under that, in the middle as one. */
+.app-page__broke {
+  margin-block: auto;
 }
 /* What the app asks of the person's own, where its page will be: a long one scrolls. */
 .app-page__card {

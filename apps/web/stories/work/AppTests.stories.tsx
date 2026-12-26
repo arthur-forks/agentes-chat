@@ -118,7 +118,7 @@ const LONG_ERROR = [
 ];
 /** Its code broke before it drew anything: the first lines of the error, for the agent that builds it. */
 export const BrokeBeforeItDrew: StoryObj = screen(at(), {
-  ...tried(),
+  ...tried({}, { talk: { builder: { id: ATLAS_ID, name: "Atlas", handle: "atlas" } } }),
   play: async () => {
     const [message, ...stack] = LONG_ERROR;
     await says({ type: "error", kind: "load", message, stack: stack.join("\n") }, ".app-act__text");

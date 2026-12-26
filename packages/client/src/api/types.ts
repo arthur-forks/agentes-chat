@@ -247,7 +247,7 @@ export interface WorkspaceAppPage extends AroundAppPage {
     reads: string[];
     script: string;
     /** The App kit's files on this server, in the order they are written into the page's document. */
-    kit: { major: number; frame: string; scripts: string[]; styles: string[] };
+    kit: { major: number; marks?: boolean; frame: string; scripts: string[]; styles: string[] };
   } | null;
   /**
    * `held`: agentes.chat paused the app, and nothing of it is shown. `needs_update`: it was built for an App kit this
@@ -255,6 +255,48 @@ export interface WorkspaceAppPage extends AroundAppPage {
    */
   without: "held" | "archived" | "nothing_live" | "no_page" | "needs_update" | "files_lost" | null;
 }
+
+/** What a message of an app's conversation is about (`meta.appRef`, ADR 0412 §12). */
+export interface AppMessageRef {
+  appId: string;
+  /** What the app was called then. */
+  name: string;
+  /** The page's own route. */
+  route: string | null;
+  version: number | null;
+  /** They had that Version open as a test. */
+  test: boolean;
+  /** The element they marked: its place in the page and its words, both the page's own. `number`: its pin's. */
+  mark: { path: string; words?: string; number: number } | null;
+}
+/** Where on an app somebody is, as it is sent. */
+export interface AppPlaceSeen {
+  route?: string;
+  version?: number;
+  test?: boolean;
+}
+export interface AppRefInput extends AppPlaceSeen {
+  mark?: { path: string; words?: string };
+}
+/** An app's own conversation (`GET …/workspace-apps/{app}/conversation`), for whoever may have the app changed. */
+export interface WorkspaceAppConversation {
+  app: { id: string; handle: string; name: string };
+  /** Its messages are the replies of `rootId`. Null: nobody has opened it yet. */
+  conversation: { channelId: string; rootId: string } | null;
+  count: number;
+  /** What I haven't read of it. */
+  unread: number;
+  mentions: number;
+  /** An agent is at work in it now. */
+  working: boolean;
+  readerIds: string[];
+  /** The agent that what names nobody goes to. Null: none builds this app now. */
+  builder: { id: string; name: string; handle: string } | null;
+  /** Its app is archived: there to read, and nothing more is written. */
+  isArchived: boolean;
+}
+/** What "Ask the builder to fix it" is about: the page as it failed, or a Halted execution. */
+export type WorkspaceAppFixAsk = { page: AppPlaceSeen } | { execution: string };
 
 /** A page's asking, as its host puts it to the server (`POST …/page/call`). */
 export interface AppPageAsk {
@@ -3949,7 +3991,7 @@ export interface MessageCard {
   channelId: string;
   /** The thread a reply is in; null for any other message. A file's or a task's conversation: always its thread. */
   threadId: string | null;
-  kind: "channel" | "dm" | "file" | "task";
+  kind: "channel" | "dm" | "file" | "task" | "app";
   /** The channel's name, who else is in the DM, or the file's or task's title. */
   name: string;
   author: string;
@@ -4055,6 +4097,8 @@ export interface Message {
    * line above it. An older server leaves it in `meta` only: `liveRefOf(message.meta)` reads it there.
    */
   liveRef?: LiveRef;
+  /** `meta.appRef`: the place of an app's page that it is about, in the app's own conversation. */
+  appRef?: AppMessageRef;
   /** Client only: an optimistic message waiting for the server, or one that failed to send. */
   local?: "pending" | "failed";
   /** Client only, on a `failed` one the server refused: why (`sendFailureText`). */
@@ -5714,7 +5758,7 @@ export interface AgentWork {
   runId: string;
   /** Where it shows, when you read that conversation: null otherwise. */
   channelId: string | null;
-  channelKind: "channel" | "dm" | "task" | "file" | "code" | null;
+  channelKind: "channel" | "dm" | "task" | "file" | "code" | "app" | null;
   channelName: string | null;
   threadId: string | null;
   /** The reply that handed it off, once posted. */
@@ -5740,7 +5784,7 @@ export interface PendingReturn {
   messageId: string;
   agentId: string;
   channelId: string;
-  channelKind: "channel" | "dm" | "task" | "file" | "code";
+  channelKind: "channel" | "dm" | "task" | "file" | "code" | "app";
   channelName: string | null;
   /** Null: the conversation's main timeline. */
   threadId: string | null;
@@ -5761,7 +5805,7 @@ export interface CanceledReturn {
   messageId: string;
   agentId: string;
   channelId: string;
-  channelKind: "channel" | "dm" | "task" | "file" | "code";
+  channelKind: "channel" | "dm" | "task" | "file" | "code" | "app";
   channelName: string | null;
   threadId: string | null;
   at: string;
@@ -9785,7 +9829,7 @@ export interface ThreadInfo {
   id: string;
   channelId: string;
   channelName: string;
-  channelKind: "channel" | "dm" | "task" | "file" | "code";
+  channelKind: "channel" | "dm" | "task" | "file" | "code" | "app";
   /** Null: show `rootText`. */
   title: string | null;
   rootText: string;
@@ -11574,7 +11618,7 @@ export interface AuditRow {
   details: Record<string, unknown>;
   runId: string | null;
   channelId: string | null;
-  channel: { id: string; name: string; kind: "channel" | "dm" | "task" | "file" | "code" } | null;
+  channel: { id: string; name: string; kind: "channel" | "dm" | "task" | "file" | "code" | "app" } | null;
   onBehalfOf: { id: string; name: string | null } | null;
   outcome: AuditOutcome | null;
   /** The approval the call waited for or ran after, as it stands now. */
@@ -11875,7 +11919,7 @@ export interface TaskDelegation {
   /** Where it was handed off, when you read that conversation. Older servers send none. */
   from?: {
     channelId: string;
-    channelKind: "channel" | "dm" | "task" | "file" | "code";
+    channelKind: "channel" | "dm" | "task" | "file" | "code" | "app";
     channelName: string | null;
     threadId: string | null;
     messageId: string | null;

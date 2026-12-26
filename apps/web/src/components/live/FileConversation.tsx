@@ -18,6 +18,7 @@ import { ChannelSkeleton } from "@/pages/ChannelPage";
 import { ThreadPage } from "@/pages/ThreadPage";
 import { useChannelEvents } from "@/realtime/context";
 import "@/components/threads/threads.css";
+import "./talk-dock.css";
 import "@/pages/issues.css";
 
 /*
@@ -61,10 +62,29 @@ export function FileConversationButton({
   compact?: boolean;
   onToggle: () => void;
 }) {
-  const { t } = useTranslation();
   const { org } = useOrg();
   const { unread, mentions } = useFileUnread(org.id, artifact.id);
-  const count = artifact.conversation?.count ?? 0;
+  const its = { count: artifact.conversation?.count ?? 0, unread, mentions };
+  return <TalkButton {...its} open={open} compact={compact} onToggle={onToggle} />;
+}
+
+/** The button itself, of whatever has a conversation beside it: a file, a Workspace app. */
+export function TalkButton({
+  count,
+  unread,
+  mentions,
+  open,
+  compact = false,
+  onToggle,
+}: {
+  count: number;
+  unread: number;
+  mentions: number;
+  open: boolean;
+  compact?: boolean;
+  onToggle: () => void;
+}) {
+  const { t } = useTranslation();
   return (
     <Button
       size="sm"
@@ -105,6 +125,11 @@ const TALK_REFRESH_MS = 1000;
  */
 export function useFileTalkLive(artifactId: string, channelId: string | null | undefined) {
   const { org } = useOrg();
+  useTalkLive(keys.artifact(org.id, artifactId), channelId);
+}
+
+/** The same for whatever says how many there are: `queryKey` is what is read again. */
+export function useTalkLive(queryKey: readonly unknown[], channelId: string | null | undefined) {
   const qc = useQueryClient();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
@@ -117,7 +142,7 @@ export function useFileTalkLive(artifactId: string, channelId: string | null | u
     if (!TALK_EVENTS.has(event.type) || timer.current) return;
     timer.current = setTimeout(() => {
       timer.current = null;
-      void qc.invalidateQueries({ queryKey: keys.artifact(org.id, artifactId), exact: true });
+      void qc.invalidateQueries({ queryKey, exact: true });
     }, TALK_REFRESH_MS);
   });
 }
@@ -130,13 +155,23 @@ export function useFileTalkLive(artifactId: string, channelId: string | null | u
  */
 export function FileConversationPanel({
   kind,
+  ...its
+}: { kind: TalkKind } & Omit<Parameters<typeof TalkPanel>[0], "label">) {
+  const { t } = useTranslation();
+  return <TalkPanel label={t(`live.conversation.title.${kind}` as "live.conversation.title.file")} {...its} />;
+}
+
+/** The panel itself, of whatever it is beside. */
+export function TalkPanel({
+  label,
   rootId,
   docked,
   inline = false,
   focusMessageId,
   onClose,
 }: {
-  kind: TalkKind;
+  /** What the conversation is called. */
+  label: string;
   rootId: string | null;
   docked: boolean;
   /** The file opened from a conversation (`FilePanel`): its own conversation is a column inside it, with a handle. */
@@ -144,11 +179,9 @@ export function FileConversationPanel({
   focusMessageId?: string;
   onClose: () => void;
 }) {
-  const { t } = useTranslation();
   // Inside the file (`inline`): the box it is a column of, which its handle sizes.
   const [host, setHost] = useState<HTMLElement | null>(null);
   const placeGrip = useCallback((el: HTMLElement | null) => setHost(el?.parentElement ?? null), []);
-  const label = t(`live.conversation.title.${kind}` as "live.conversation.title.file");
   const body = rootId ? (
     <ThreadPage threadId={rootId} focusMessageId={focusMessageId} onClose={onClose} escInside={docked || inline} />
   ) : (

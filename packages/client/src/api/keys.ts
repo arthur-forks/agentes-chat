@@ -267,6 +267,9 @@ export const keys = {
   /** A Version's page opened as a test: none of the app's own pages, so what changes those leaves it be. */
   workspaceAppTest: (orgId: string, app: string, version: number) =>
     ["org", orgId, "workspace-app-tests", app, version] as const,
+  /** An app's own conversation, by the app's id, or every app's. */
+  appConversation: (orgId: string, app?: string) =>
+    ["org", orgId, "app-conversation", ...(app === undefined ? [] : [app])] as const,
   /** Every one that is open. */
   workspaceAppPages: (orgId: string) => ["org", orgId, "workspace-apps"] as const,
   buildingGuide: (orgId: string) => ["org", orgId, "skills", "guide"] as const,

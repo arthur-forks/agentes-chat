@@ -290,11 +290,6 @@
   border: 0;
   border-radius: inherit;
 }
-/* The element under the pointer while marking: what a click comments on. */
-.mf-area--hover {
-  border-style: dashed;
-  background: rgb(255 255 255 / 0.06);
-}
 
 .mf-pages-now {
   padding: 0 var(--space-2);

@@ -4,11 +4,9 @@ import {
   channelsQuery,
   type DirectMessage,
   dmsQuery,
-  isPinnedSelection,
   keys,
   type Message,
   type Mission,
-  messageLiveRef,
   type ReactionCount,
   resolvedOf,
   type ThreadInfo,
@@ -35,6 +33,7 @@ import { sectionOfChannel } from "@agenteschat/client/lib/sidebar-view";
 import { stopThreadWork } from "@agenteschat/client/lib/threads";
 import { listedText } from "@agenteschat/client/lib/voice";
 import { conversationWallpaperOf } from "@agenteschat/client/lib/wallpaper";
+import { isPinnedComment } from "@agenteschat/client/lib/workspace-app-conversation";
 import { chartBlocksOf } from "@agenteschat/ui/widgets/spec";
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
@@ -167,9 +166,9 @@ export function messageActionsOf(
       },
     );
   };
-  // A comment with a pin on a picture, a video or a PDF (ADR 0208): Resolve takes its pin off the file, Reopen puts
+  // A comment with a pin on a picture, a video, a PDF (ADR 0208) or an app's page (ADR 0412 §12): Resolve takes its pin off the file, Reopen puts
   // it back; the message stays. At once here (`useResolveComment`), then as the server says (`message.resolved`).
-  const resolvable = !m.local && isPinnedSelection(messageLiveRef(m)?.selection);
+  const resolvable = !m.local && isPinnedComment(m);
   const resolved = resolvable && resolvedOf(m.meta) !== null;
   const toggleResolved = () => {
     close();

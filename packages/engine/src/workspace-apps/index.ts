@@ -58,6 +58,8 @@ export { pruneBuilds } from "./builds";
 export { forgetAppCalls } from "./call-records";
 export type { AppCardState } from "./card";
 export type { AppFileChangeKind, AppVersionChange } from "./compare";
+export * from "./conversation";
+export { type AppFixAsk, type AppFixDeps, askBuilderToFix } from "./conversation/fix";
 export * from "./database";
 export {
   APP_DELETE_JOB,

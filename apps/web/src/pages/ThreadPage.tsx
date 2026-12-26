@@ -12,6 +12,9 @@ import { MissionJoinNote, MissionThreadHeader } from "@/components/missions/Miss
 import { useOrg } from "@/components/org-context";
 import { TaskConversationHeader } from "@/components/TaskConversationHeader";
 import { ArchivedNote, ContextBlock, ThreadHeader, ThreadOrigin } from "@/components/threads/ThreadView";
+import { AppArchivedNote, AppReaders, AppTalkTop } from "@/components/workspace-app/conversation/AppRefBits";
+import { AppThread } from "@/components/workspace-app/conversation/AppThread";
+import { useAppTalk } from "@/components/workspace-app/conversation/talk";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useEscClose } from "@/hooks/useEscClose";
 import { usePageTitle } from "@/lib/page-title";
@@ -58,6 +61,7 @@ export function ThreadPage({
   const info = useThreadInfo(org.id, threadId);
   const thread = info.data;
   const dir = useDirectory(org.id);
+  const appTalk = useAppTalk();
   // A thread's own page names the tab after it; in a panel, the page beside it keeps the tab.
   usePageTitle(onClose ? null : [thread && threadTitle(thread, dir.mentionName)]);
   // A live file's conversation (ADR 0199): named after the file's kind, with where the file was made on top.
@@ -111,6 +115,9 @@ export function ThreadPage({
   const task = thread.channelKind === "task";
   const isFile = isFileThread(thread);
   const kind = file?.kind ?? "file";
+  // A Workspace app's (ADR 0412 §12): beside the app, or nowhere.
+  const isApp = thread.channelKind === "app";
+  if (isApp && !onClose) return <AppThread thread={thread} message={focusMessageId} />;
   return (
     <ChannelPage
       channelId={thread.channelId}
@@ -137,6 +144,13 @@ export function ThreadPage({
             title={t(`live.conversation.title.${kind}` as "live.conversation.title.file")}
             closeLabel={t("live.conversation.close")}
           />
+        ) : isApp ? (
+          <TaskConversationHeader
+            thread={thread}
+            onClose={onClose}
+            title={t("workspaceApps.talk.title")}
+            closeLabel={t("live.conversation.close")}
+          />
         ) : task ? (
           <TaskConversationHeader thread={thread} onClose={onClose} />
         ) : mission && !onClose ? (
@@ -154,27 +168,36 @@ export function ThreadPage({
         ),
         top: isFile ? (
           file && <FileOrigin artifactId={file.artifactId} kind={file.kind} />
+        ) : isApp ? (
+          <AppTalkTop />
         ) : (
           <>
             <ThreadOrigin thread={thread} />
             <ContextBlock thread={thread} />
           </>
         ),
-        composerNote:
-          mission && isOpenMission(mission) && mission.role === "none" ? (
-            <MissionJoinNote mission={mission} />
-          ) : undefined,
+        composerNote: isApp ? (
+          <AppReaders />
+        ) : mission && isOpenMission(mission) && mission.role === "none" ? (
+          <MissionJoinNote mission={mission} />
+        ) : undefined,
         composerLabel: isFile
           ? t(`live.conversation.placeholder.${kind}` as "live.conversation.placeholder.file")
-          : task
-            ? t("issues.commentPlaceholder")
-            : t("threads.view.composer"),
-        composerReplacement: archived ? <ArchivedNote thread={thread} /> : undefined,
+          : isApp
+            ? t("workspaceApps.talk.placeholder")
+            : task
+              ? t("issues.commentPlaceholder")
+              : t("threads.view.composer"),
+        composerReplacement: archived ? (
+          <ArchivedNote thread={thread} />
+        ) : isApp && appTalk?.said.isArchived ? (
+          <AppArchivedNote />
+        ) : undefined,
         panel: Boolean(onClose),
         // A person's reply here makes it a "Responder" thread (its replies leave the channel's timeline),
         // except a mission's or a range's, which the channel already shows as their own card or marker.
-        openThread: !task && !isFile && !thread.mission && !thread.context,
-        task: task || isFile,
+        openThread: !task && !isFile && !isApp && !thread.mission && !thread.context,
+        task: task || isFile || isApp,
       }}
     />
   );

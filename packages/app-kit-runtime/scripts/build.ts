@@ -27,6 +27,8 @@ export interface Built {
 export interface BuiltKit {
   core: Built;
   pieces: Record<PieceName, Built>;
+  /** What lets a person mark an element: for a host to add, and never a page's to import. */
+  marks: Built;
   /** The font as it stands in the core's styles, in base64: it has a budget of its own. */
   font: string;
 }
@@ -113,6 +115,8 @@ export async function buildKit(): Promise<BuiltKit> {
   const plugin = await fromCore(core);
   const pieces = await Promise.all(PIECES.map(async (name) => [name, await bundle(name, [plugin])] as const));
 
+  const marks = { ...(await bundle("marking")), styles: printCss(parseCss(read(join(FRAME, "marking.css")))) };
+
   const { frame, rules } = sheets();
   const font = latinFont();
   const cut = (script: string) => dropUnplayed(cutCss(rules, classesIn(script)));
@@ -127,6 +131,7 @@ export async function buildKit(): Promise<BuiltKit> {
         { ...piece, styles: layered(without(cut(core.script + piece.script), own)) },
       ]),
     ) as BuiltKit["pieces"],
+    marks,
     font,
   };
 }
@@ -135,8 +140,8 @@ if (import.meta.main) {
   const folder = process.argv[2];
   if (!folder) throw new Error("Say which folder to write the kit in.");
   if (!existsSync(folder)) mkdirSync(folder, { recursive: true });
-  const { core, pieces } = await buildKit();
-  for (const [name, { script, styles, modules }] of [["core", core] as const, ...Object.entries(pieces)]) {
+  const { core, pieces, marks } = await buildKit();
+  for (const [name, { script, styles, modules }] of Object.entries({ core, ...pieces, marks })) {
     writeFileSync(join(folder, `${name}.js`), script);
     writeFileSync(join(folder, `${name}.css`), styles);
     writeFileSync(join(folder, `${name}.modules.txt`), modules.map(([path, bytes]) => `${bytes}\t${path}`).join("\n"));

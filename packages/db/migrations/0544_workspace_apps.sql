@@ -1,3 +1,4 @@
+ALTER TYPE "public"."channel_kind" ADD VALUE 'app';--> statement-breakpoint
 CREATE TABLE "workspace_app_account_changes" (
 	"id" bigint PRIMARY KEY GENERATED ALWAYS AS IDENTITY (sequence name "workspace_app_account_changes_id_seq" INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START WITH 1 CACHE 1),
 	"org_id" uuid NOT NULL,
@@ -1132,6 +1133,8 @@ CREATE TABLE "workspace_apps" (
 	"noted_pauses" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"test_of" uuid,
 	"test_used_at" timestamp with time zone,
+	"conversation_channel_id" uuid,
+	"conversation_root_id" uuid,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "workspace_apps_orgId_handle_unique" UNIQUE("org_id","handle")
@@ -1147,6 +1150,7 @@ ALTER TABLE "organizations" ADD COLUMN "apps_paused_until" timestamp with time z
 ALTER TABLE "organizations" ADD COLUMN "limit_apps" integer;--> statement-breakpoint
 ALTER TABLE "organizations" ADD COLUMN "limit_app_seconds_per_day" integer;--> statement-breakpoint
 ALTER TABLE "vault_uses" ADD COLUMN "workspace_app_id" uuid;--> statement-breakpoint
+ALTER TABLE "voice_clips" ADD COLUMN "app_ref" jsonb;--> statement-breakpoint
 ALTER TABLE "workspace_app_account_changes" ADD CONSTRAINT "workspace_app_account_changes_org_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_account_changes" ADD CONSTRAINT "workspace_app_account_changes_app_fk" FOREIGN KEY ("app_id") REFERENCES "public"."workspace_apps"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_agent_shares" ADD CONSTRAINT "workspace_app_agent_shares_app_id_workspace_apps_id_fk" FOREIGN KEY ("app_id") REFERENCES "public"."workspace_apps"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -1369,6 +1373,7 @@ ALTER TABLE "workspace_apps" ADD CONSTRAINT "workspace_apps_live_version_id_work
 ALTER TABLE "workspace_apps" ADD CONSTRAINT "workspace_apps_paused_by_user_id_users_id_fk" FOREIGN KEY ("paused_by_user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_apps" ADD CONSTRAINT "workspace_apps_archived_by_user_id_users_id_fk" FOREIGN KEY ("archived_by_user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_apps" ADD CONSTRAINT "workspace_apps_test_of_workspace_apps_id_fk" FOREIGN KEY ("test_of") REFERENCES "public"."workspace_apps"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "workspace_apps" ADD CONSTRAINT "workspace_apps_conversation_channel_id_channels_id_fk" FOREIGN KEY ("conversation_channel_id") REFERENCES "public"."channels"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "workspace_app_account_changes_key" ON "workspace_app_account_changes" USING btree ("app_id","account","key","id");--> statement-breakpoint
 CREATE INDEX "workspace_app_account_changes_halted" ON "workspace_app_account_changes" USING btree ("halted_at") WHERE "workspace_app_account_changes"."halted_at" is not null;--> statement-breakpoint
 CREATE INDEX "workspace_app_account_changes_org" ON "workspace_app_account_changes" USING btree ("org_id");--> statement-breakpoint
@@ -1597,6 +1602,7 @@ CREATE INDEX "workspace_app_versions_org_id_index" ON "workspace_app_versions" U
 CREATE INDEX "workspace_apps_org_id_owner_user_id_index" ON "workspace_apps" USING btree ("org_id","owner_user_id");--> statement-breakpoint
 CREATE INDEX "workspace_apps_held" ON "workspace_apps" USING btree ("org_id") WHERE "workspace_apps"."operator_hold_at" is not null;--> statement-breakpoint
 CREATE UNIQUE INDEX "workspace_apps_test" ON "workspace_apps" USING btree ("test_of","live_version_id") WHERE "workspace_apps"."test_of" is not null and "workspace_apps"."deleted_at" is null;--> statement-breakpoint
+CREATE UNIQUE INDEX "workspace_apps_conversation" ON "workspace_apps" USING btree ("conversation_channel_id");--> statement-breakpoint
 ALTER TABLE "vault_uses" ADD CONSTRAINT "vault_uses_workspace_app_id_workspace_apps_id_fk" FOREIGN KEY ("workspace_app_id") REFERENCES "public"."workspace_apps"("id") ON DELETE set null ON UPDATE no action;
 --> statement-breakpoint
 -- `build_apps` is every member's by default (ADR 0401), so the `everyone` role of a workspace that exists gains it.

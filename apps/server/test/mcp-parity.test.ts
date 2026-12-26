@@ -532,6 +532,10 @@ const APP_ONLY: Record<string, string> = {
     "a person picks what comes back of what an app's code deleted, in the list they read (ADR 0415 §10)",
   "POST /workspace-apps/:app/versions/:version/test":
     "an agent tries a Version with `test_app`; this opens it for a person's own eyes (ADR 0412 §9)",
+  "POST /workspace-apps/:app/conversation":
+    "an app's own conversation, opened beside it by who may have it changed; an agent is spoken to there (ADR 0412 §12)",
+  "POST /workspace-apps/:app/conversation/fix":
+    "a person's own press, which asks the agent that builds the app for its work (ADR 0412 §13)",
   "POST /workspace-apps/:app/page/pairing":
     "a person pairs their own phone on a test's page, for that test alone (ADR 0412 §9)",
   "POST /workspace-apps/:app/page/call":

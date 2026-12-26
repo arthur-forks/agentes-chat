@@ -2,6 +2,7 @@ import type { NotificationKind } from "@agenteschat/client";
 import {
   appPageTarget,
   appStateTarget,
+  appTalkTarget,
   handOffTarget,
   INBOX_FILTERS,
   type InboxFilter,
@@ -209,6 +210,8 @@ export function fallbackTarget(data: PushOpenData): OpenTarget | null {
   if (kind && isAppStateNotice(kind)) return appStateTarget(data.workspaceAppId, data, kind);
   // What waited in an app is gone from the inbox: its page still says how that stands.
   if (kind === "workspace_app_notice") return data.appHandle ? appPageTarget(data.appHandle, data.appRoute) : null;
+  // A message of an app's own conversation (ADR 0412 §12), which has no page of its own.
+  if (data.appHandle && data.messageId) return appTalkTarget(data.appHandle, data.messageId);
   // A board's notice (ADR 0135): its board with the widget open when the push names them, else the boards.
   if (kind && WIDGET_NOTICES.has(kind as NotificationKind))
     return data.dashboardId

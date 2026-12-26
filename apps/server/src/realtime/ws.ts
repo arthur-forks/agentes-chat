@@ -29,7 +29,6 @@ import {
   browserFrameBytes,
   closesWorkspace,
   ForbiddenError,
-  fileConversationReaderSql,
   getMembership,
   type IntentSignal,
   type IntentWhere,
@@ -40,10 +39,10 @@ import {
   profileIdOfKey,
   publishTyping,
   readRefusal,
+  readsWhatItStandsForSql,
   requireBrowserAccess,
   requireChannelAccess,
   requireProfileWatcher,
-  taskReaderSql,
   touchLastSeen,
 } from "@agenteschat/engine";
 import type { Auth, SessionUser } from "../auth";
@@ -358,13 +357,8 @@ export async function currentSubscriptions(
         isNull(schema.channels.archivedAt),
         or(
           isNotNull(schema.channelMembers.id),
-          // A task's conversation: whoever sees the task (ADR 0145).
-          and(eq(schema.channels.kind, "task"), taskReaderSql(sql`${schema.channels.id}`, sql`${userId}::text`)),
-          // A live file's conversation: whoever reads the file (ADR 0199).
-          and(
-            eq(schema.channels.kind, "file"),
-            fileConversationReaderSql(sql`${schema.channels.id}`, sql`${userId}::text`),
-          ),
+          // A task's, a live file's or an app's conversation: whoever reads what it stands for, looked at again each time.
+          readsWhatItStandsForSql(sql`${userId}::text`),
           adminChannelSql(sql`${orgId}::uuid`, sql`${userId}::text`),
         ),
       ),
@@ -1002,6 +996,15 @@ export function createRealtime(deps: RealtimeDeps) {
           deps.pubsub.subscribe(orgTopic(orgId), (raw) => {
             const event = raw as unknown as OrgEvent;
             if (event.type === "channel.archived") return drop(event.channelId, "archived");
+            if (event.type === "channel.readers_changed") {
+              const { channelId } = event;
+              if (!ws.data.subscriptions.has(channelId) && !ws.data.pending.has(channelId)) return;
+              // One that can't be answered now is dropped too: the app asks for it again, and that is checked.
+              return void currentSubscriptions(deps.db, user.id, orgId, [channelId])
+                .then((allowed) => allowed?.has(channelId) ?? false)
+                .catch(() => false)
+                .then((reads) => reads || drop(channelId, "revoked"));
+            }
             if (event.type === "org.broadcast") {
               if (ws.readyState === 1) sendEvent(ws, event.event, { scope: "org" });
               if (closesWorkspace(event.event) && ws.readyState === 1) ws.close(4403, "organization closed");

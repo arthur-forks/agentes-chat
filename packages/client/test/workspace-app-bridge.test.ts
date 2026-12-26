@@ -55,6 +55,8 @@ function opened(
       people: async () => ({ ok: true, value: { people: [], more: false } }),
       record: async () => null,
       sound: note("sound"),
+      rects: note("rects"),
+      marked: note("marked"),
       ...files,
     },
     { ...TOLD },
@@ -812,5 +814,54 @@ describe("the app's files", () => {
     jest.advanceTimersByTime(9_000_000);
     await settle();
     expect(runs).toBe(2);
+  });
+});
+
+describe("the elements a person marks", () => {
+  const PATH = "main>section:2>button";
+  test("are nothing until the host asks, and then only the ones it follows", () => {
+    const { bridge, hear, did, said } = opened();
+    hear({ type: "ready" });
+    hear({ type: "rects", places: { [PATH]: [1, 2, 3, 4] }, over: [1, 2, 3, 4] });
+    hear({ type: "marked", path: PATH, words: "Send" });
+    expect(did).toEqual([["ready"]]);
+
+    bridge.mark(false, [PATH, "main>h1", "main>h2"]);
+    expect(said.at(-1)).toEqual({ type: "mark", on: false, track: [PATH, "main>h1", "main>h2"] });
+    hear({
+      type: "rects",
+      places: { [PATH]: [1, 2, 3, 4], "main>h1": [1, null, 3, 4], "main>nav": [1, 2, 3, 4] },
+      over: [1, 2, 3, 4],
+    });
+    // Nobody is marking, so nothing is marked.
+    hear({ type: "marked", path: PATH, words: "Send" });
+    expect(did.slice(1)).toEqual([["rects", { places: { [PATH]: [1, 2, 3, 4] }, over: null }]]);
+  });
+
+  test("are asked for again of a page that was not there yet", () => {
+    const { bridge, hear, said } = opened();
+    bridge.mark(true, [PATH]);
+    expect(said).toEqual([]);
+    hear({ type: "ready" });
+    expect(said).toEqual([{ type: "mark", on: true, track: [PATH] }]);
+  });
+
+  test("are told in a path of the kit's and a short line of words, and nothing else is", () => {
+    const { bridge, hear, did } = opened();
+    hear({ type: "ready" });
+    bridge.mark(true, []);
+    hear({ type: "marked", path: PATH, words: `  Send\n the ${"x".repeat(5000)}` });
+    for (const path of ["main > b", "<img src=x>", "a[onclick]", "a".repeat(301), 7, undefined, {}])
+      hear({ type: "marked", path, words: "Send" });
+    hear({ type: "marked", path: "main>h1", words: { toString: "no" } });
+    hear({ type: "marked", path: null });
+    const [, first, ...rest] = did as [string, { path: string; words: string }][];
+    expect(first?.[1].path).toBe(PATH);
+    expect(first?.[1].words).toStartWith("Send the xxx");
+    expect(first?.[1].words.length).toBeLessThanOrEqual(200);
+    expect(rest).toEqual([
+      ["marked", { path: "main>h1", words: "" }],
+      ["marked", null],
+    ] as never);
   });
 });

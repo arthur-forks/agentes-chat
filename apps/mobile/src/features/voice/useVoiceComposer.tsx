@@ -1,4 +1,4 @@
-import { type ArtifactRef, keys, type LiveRef, newClientId, useApi } from "@agenteschat/client";
+import { type AppMessageRef, type ArtifactRef, keys, type LiveRef, newClientId, useApi } from "@agenteschat/client";
 import { playSound } from "@agenteschat/client/lib/sounds";
 import { gradientOf, mixHex } from "@agenteschat/ui/agent/engine";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -89,7 +89,9 @@ export interface VoiceTarget extends Pick<VoiceTakeOptions, "ask" | "onRecording
    * Right before a take goes: what goes with it, the text typed beside it and the files waiting above the field, once
    * they are uploaded. Null when they can't go now: the take stays, paused, and nothing is sent.
    */
-  prepare?: (text: string) => Promise<{ text: string; artifacts: ArtifactRef[]; liveRef?: LiveRef } | null>;
+  prepare?: (
+    text: string,
+  ) => Promise<{ text: string; artifacts: ArtifactRef[]; liveRef?: LiveRef; appRef?: AppMessageRef } | null>;
 }
 
 /** Puts a take in the line of what the conversation sends (`outbox.ts`), with what goes with it. */
@@ -114,6 +116,7 @@ function useDeliverVoice(target: VoiceTarget): VoiceTakeOptions["deliver"] {
           ...(i === 0 && extra.text ? { text: extra.text } : {}),
           ...(i === 0 && extra.artifacts.length > 0 ? { artifacts: extra.artifacts } : {}),
           ...(i === 0 && "liveRef" in extra && extra.liveRef ? { liveRef: extra.liveRef } : {}),
+          ...(i === 0 && "appRef" in extra && extra.appRef ? { appRef: extra.appRef } : {}),
         },
         (reason) => {
           haptics.warning();

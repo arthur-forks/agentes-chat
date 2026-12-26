@@ -104,16 +104,12 @@ import {
 import { accountInUse, closedRefusal } from "./standing";
 import { afterSteered, othersRunsToStop, stopOthersRuns } from "./steering";
 import type { Talker } from "./talker";
-import {
-  admitTaskAgents,
-  conversationReaderSql,
-  fileConversationReaderSql,
-  taskAgentSql,
-  taskReaderSql,
-} from "./task-access";
+import { admitTaskAgents, conversationReaderSql, taskAgentSql } from "./task-access";
 import { WEB_USAGE_PROVIDER } from "./web-tools";
 import { syncWikiLinks, withWikiLinks } from "./wiki-links";
 import { type WorkView, workViews } from "./works";
+import { appBuilderSql, requireAppToChange, seatAppAgents } from "./workspace-apps/conversation/place";
+import { type AppMessageRef, type AppRefInput, appRefHere, appRefOf } from "./workspace-apps/conversation/ref";
 import { postedBy } from "./workspace-apps/posts/author";
 
 export { stopChecksSettled } from "./steering";
@@ -173,6 +169,8 @@ export interface MessageView {
   handedWorks?: WorkView[];
   /** `meta.liveRef` as the chat reads it (ADR 0199): the live file the message is about and what was selected in it. */
   liveRef?: LiveRef;
+  /** `meta.appRef` as the chat reads it (ADR 0412 §12): the place of the app's page the message is about. */
+  appRef?: AppMessageRef;
   /** Only as just written: the parts of an agent's text too long for one message, posted ahead of this, its last. */
   before?: MessageView[];
   createdAt: string;
@@ -308,6 +306,7 @@ export const messageView = (stored: PostedMessage): MessageView => {
   if (stored.deletedAt) return deletedView(stored);
   const m = unsealed(stored);
   const liveRef = liveRefOf(m.meta);
+  const appRef = appRefOf(m.meta);
   return {
     ...(stored.before?.length ? { before: stored.before.map(messageView) } : {}),
     id: m.id,
@@ -321,6 +320,7 @@ export const messageView = (stored: PostedMessage): MessageView => {
     meta: m.meta,
     clientId: typeof m.meta.clientId === "string" ? m.meta.clientId : null,
     ...(liveRef ? { liveRef } : {}),
+    ...(appRef ? { appRef } : {}),
     createdAt: m.createdAt.toISOString(),
     editedAt: m.editedAt?.toISOString() ?? null,
   };
@@ -670,7 +670,7 @@ export function channelRefsSql(orgId: string, channelId: string, names: string[]
  * (`insertMessageWithRuns`), so for them it is plain text that wakes nobody. Handles, lower case; never the author,
  * an archived agent or a handle a person holds (the @ is theirs). In a task's conversation (ADR 0145) the ones that see
  * the task join it first, as `insertMessageWithRuns` does, so they are reached; in a live file's (ADR 0199), the ones
- * that may work on the file.
+ * that may work on the file; in an app's (ADR 0412 §12), the ones that may build apps.
  */
 export async function unreachedAgents(
   db: Executor,
@@ -681,6 +681,7 @@ export async function unreachedAgents(
   const current = await currentHandles(db, input.orgId, handles);
   await admitTaskAgents(db, input.orgId, input.channelId, { handles: current });
   await admitFileAgents(db, input.orgId, input.channelId, { handles: current });
+  await seatAppAgents(db, input.orgId, input.channelId, { handles: current });
   const rows = await db
     .select({ handle: agents.handle })
     .from(agents)
@@ -751,8 +752,8 @@ export async function mentionedHere(
 /**
  * The people an agent's text @mentions who hear nothing of it: members it names by handle, or by a full name
  * (`withNamedMentions` drops that @ of someone outside), who don't read `channelId` (a mention notifies only them,
- * `insertMessageWithRuns`: its members, an administrator in a channel, a task's or a live file's reader in its
- * conversation). Their handles, lower case; never a blocked account or one waiting for its deletion.
+ * `insertMessageWithRuns`: its members, an administrator in a channel, whoever reads what a task's, a live file's or an
+ * app's conversation stands for). Their handles, lower case; never a blocked account or one waiting for its deletion.
  */
 export async function unreachedPeople(
   db: Executor,
@@ -770,8 +771,7 @@ export async function unreachedPeople(
           or (strpos(${schema.users.name}, ' ') > 0 and strpos(lower(${input.body}::text), lower('@' || ${schema.users.name})) > 0))
         and not exists (select 1 from ${channelMembers} cm where cm.channel_id = c.id and cm.user_id = om.user_id)
         and not (c.kind = 'channel' and ${maySql(sql`om.org_id`, sql`om.user_id`, "administrator")})
-        and not (c.kind = 'task' and ${taskReaderSql(sql`c.id`, sql`om.user_id`)})
-        and not (c.kind = 'file' and ${fileConversationReaderSql(sql`c.id`, sql`om.user_id`)})`),
+        and not (c.kind in ('task', 'file', 'app') and ${conversationReaderSql(sql`c.id`, sql`om.user_id`)})`),
   );
   return rows.map((r) => r.handle).sort();
 }
@@ -1092,10 +1092,11 @@ export async function insertMessageWithRuns(
   const speaker = person || appId !== null;
   // A task's conversation (ADR 0145): an agent another agent mentions there joins it when it sees the task, as with a
   // person's mention (`postPersonMessage`), so the mention wakes it (hop limits as anywhere); a live file's (ADR 0199)
-  // when it may work on the file. Elsewhere it adds no one.
+  // when it may work on the file, an app's (ADR 0412 §12) when it may build apps. Elsewhere it adds no one.
   if (input.author.type === "agent" && mentions.length > 0) {
     await admitTaskAgents(tx, input.orgId, input.channelId, { handles: mentions });
     await admitFileAgents(tx, input.orgId, input.channelId, { handles: mentions });
+    await seatAppAgents(tx, input.orgId, input.channelId, { handles: mentions });
   }
   // Handles match [a-z0-9_-]: safe as an array literal.
   const handles = `{${mentions.join(",")}}`;
@@ -1115,8 +1116,9 @@ export async function insertMessageWithRuns(
   const everyone = person && mentionsEveryone(body);
   const startRuns = options.startRuns && speaker && !mediaOnly;
   const deliver = speaker && options.deliver !== false && !mediaOnly;
-  // A choice or block has its own addressee. It never answers an unrelated open question in the same place.
-  const answers = deliver && person && !input.meta?.choiceReply && !input.meta?.blockReply;
+  // A choice, a block and "Ask the builder to fix it" (ADR 0412 §13) have their own addressee: none of them answers an
+  // unrelated open question in the same place.
+  const answers = deliver && person && !input.meta?.choiceReply && !input.meta?.blockReply && !input.meta?.appFix;
   // A background question keeps the same answer rules when its requester moves the job
   // into its card's thread. A new request there need not answer the previous question.
   const acceptsPlainText = sql`(qr.work_id is null or (oq.thread_id is not null and moved_work.id is null))`;
@@ -1245,12 +1247,12 @@ export async function insertMessageWithRuns(
         -- The write goes ahead: no client id, or this send claimed it.
         select 1 where ${clientId}::text is null or exists (select 1 from claimed)
       ), task_readers_named as (
-        -- A task's conversation (ADR 0145) and a live file's (ADR 0199) have no people in them: who is named there and
-        -- sees the task, or reads the file, is mentioned.
+        -- A task's conversation (ADR 0145), a live file's (ADR 0199) and an app's (ADR 0412) have no people in them: who
+        -- is named there and sees the task, reads the file, or may have the app changed, is mentioned.
         select om.user_id from ${schema.organizationMembers} om
         where om.org_id = ${input.orgId}::uuid and om.user_id is distinct from ${userId}
           and om.handle = any(${handles}::text[])
-          and exists (select 1 from ${channels} tc where tc.id = ${input.channelId}::uuid and tc.kind in ('task', 'file'))
+          and exists (select 1 from ${channels} tc where tc.id = ${input.channelId}::uuid and tc.kind in ('task', 'file', 'app'))
           and ${conversationReaderSql(sql`${input.channelId}::uuid`, sql`om.user_id`)}
       ), muted as (
         -- A mission's thread (ADR 0029): only its owner and those who can decide make its agent act.
@@ -1379,12 +1381,13 @@ export async function insertMessageWithRuns(
         -- the router.
         -- A code session's conversation (ADR 0215) is the same with the session's agent, once its worktree is ready
         -- (codeAgentSql); before that what names nobody waits for it (prepareCodeSession hands it over).
+        -- An app's (ADR 0412 §12) is one with the agent that builds it (appBuilderSql).
         select t.agent_id from (select coalesce(${taskAgentSql(sql`${input.channelId}::uuid`)},
-          ${codeAgentSql(sql`${input.channelId}::uuid`)}) as agent_id) t
+          ${codeAgentSql(sql`${input.channelId}::uuid`)}, ${appBuilderSql(sql`${input.channelId}::uuid`)}) as agent_id) t
         where ${startRuns}::boolean and not exists (select 1 from mentioned)
           and not exists (select 1 from mentioned_people) and not exists (select 1 from task_readers_named)
           and (${quotedAgentId}::uuid is null or t.agent_id = ${quotedAgentId}::uuid)
-          and exists (select 1 from ${channels} tc where tc.id = ${input.channelId}::uuid and tc.kind in ('task', 'code'))
+          and exists (select 1 from ${channels} tc where tc.id = ${input.channelId}::uuid and tc.kind in ('task', 'code', 'app'))
       ), addressed as (
         select a.id as agent_id,
           case when exists (select 1 from mentioned) or a.id in (select agent_id from work_thread) then 'mention'
@@ -1813,6 +1816,11 @@ export async function postPersonMessage(
      */
     liveRef?: { artifactId: string; selection?: LiveAskSelection } | null;
     /**
+     * In an App conversation (ADR 0412 §12): the place of the app's page it is about, weighed and stored as `meta.appRef`
+     * (`message.app_ref` anywhere else, and for a Version the app never had).
+     */
+    appRef?: AppRefInput | null;
+    /**
      * "Citar": the passages quoted in `body`, in order, each with the message (of this conversation, as `replyTo`) or
      * this conversation's file it came from. Stored as `meta.quotes` (`quoteRefsFor`).
      */
@@ -1823,7 +1831,7 @@ export async function postPersonMessage(
      */
     forward?: string | null;
     /** How it reached the server (ADR 0250): `app` by default, for what the person typed in our own apps. */
-    origin?: "app" | "mcp" | "surface";
+    origin?: "app" | "mcp" | "surface" | "system";
     /**
      * "Ask once": agents named in `body` that aren't in the channel, which answer this message without joining it
      * (`agentsAskedOnce`: by who could add them there).
@@ -1879,6 +1887,14 @@ export async function postPersonMessage(
       handles: await currentHandles(deps.db, orgId, parseMentionHandles(input.body)),
     });
   }
+  // An App conversation (ADR 0412 §12): the agent that builds the app is there, and one named there that may build apps.
+  if (channel.kind === "app") {
+    await requireAppToChange(deps.db, channelId);
+    await seatAppAgents(deps.db, orgId, channelId, {
+      handles: await currentHandles(deps.db, orgId, parseMentionHandles(input.body)),
+    });
+  }
+  const appRef = input.appRef ? await appRefHere(deps.db, channelId, input.appRef) : null;
   if (input.liveRef && channel.kind !== "file") {
     throw new ValidationError("Only a message in a live file's conversation points at the file", "message.live_ref");
   }
@@ -1926,10 +1942,11 @@ export async function postPersonMessage(
         })
       : [];
   const meta =
-    replyTo || quotes?.length || files || media || referencedIds.length > 0 || everyone || liveRef || passed
+    replyTo || quotes?.length || files || media || referencedIds.length > 0 || everyone || liveRef || appRef || passed
       ? {
           ...(input.meta ?? {}),
           ...(liveRef ? { liveRef } : {}),
+          ...(appRef ? { appRef } : {}),
           ...(replyTo ? { replyTo } : {}),
           ...(quotes?.length ? { quotes } : {}),
           ...(files || passedFiles.length > 0 ? { artifacts: [...(files ?? []), ...passedFiles] } : {}),

@@ -51,11 +51,15 @@ export function createAppKit(webDir: string | undefined): AppKit {
   };
 }
 
-/** Where a host fetches the kit of a page: the core's files, then those of the pieces it takes, in that order. */
-export function kitOf({ major, parts }: KitList, pieces: readonly string[]) {
-  const files = ["core", ...pieces].flatMap((name) => parts[name] ?? []);
+/**
+ * Where a host fetches the kit of a page: the core's files, then those of the pieces it takes, in that order. `marks`: and
+ * what lets the person mark an element of it (ADR 0412 §12).
+ */
+export function kitOf({ major, parts }: KitList, pieces: readonly string[], marks = false) {
+  const files = ["core", ...pieces, ...(marks ? ["marks"] : [])].flatMap((name) => parts[name] ?? []);
   return {
     major,
+    marks,
     frame: `/api${FRAME_PATH}`,
     scripts: files.map(({ script }) => `${KIT_PATH}/${script}`),
     styles: files.map(({ styles }) => `${KIT_PATH}/${styles}`),

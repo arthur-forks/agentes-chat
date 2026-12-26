@@ -39,6 +39,8 @@ export type Row =
   | { kind: "marker"; key: string; text: string }
   /** A file's conversation (ADR 0199, 0208): where the file was made or sent from, at its top. */
   | { kind: "origin"; key: string; artifactId: string; fileKind: TalkKind }
+  /** An app's own conversation (ADR 0412 §12): whom it goes to and who reads it, at its top. */
+  | { kind: "appOrigin"; key: string; appId: string }
   /** A code session's conversation (ADR 0215 §11): where a suggestion opened it from, at its top. */
   | { kind: "codeOrigin"; key: string; sessionId: string }
   /** The original request, read-only because the person sent it in the parent conversation. */

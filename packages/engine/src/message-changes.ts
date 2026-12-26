@@ -290,7 +290,7 @@ async function peopleNamed(tx: Executor, m: Message, body: string): Promise<stri
           sql`exists (select 1 from ${channelMembers} cm where cm.channel_id = ${channels.id} and cm.user_id = ${om.userId})`,
           and(eq(channels.kind, "channel"), maySql(om.orgId, om.userId, "administrator")),
           and(
-            inArray(channels.kind, ["task", "file"]),
+            inArray(channels.kind, ["task", "file", "app"]),
             conversationReaderSql(sql`${m.channelId}::uuid`, sql`${om.userId}`),
           ),
         ),

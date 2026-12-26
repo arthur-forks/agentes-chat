@@ -586,6 +586,98 @@ try {
     },
   );
 
+  const pins = "document.querySelectorAll('.app-pins .mf-pin').length";
+  const field = "document.querySelector('.chat-comp textarea, textarea')";
+  await check(
+    "a person marks an element, which does nothing of its own, and the comment stands on it where it goes",
+    "/orders",
+    async (tab) => {
+      await tab.s("Emulation.setFocusEmulationEnabled", { enabled: true });
+      await tab.ready();
+      await tab.shows(/Tea/);
+      await tab.until("the way to ask", `!!${button("Ask for a change")}`);
+      await tab.run(`${button("Ask for a change")}.click()`);
+      await tab.until("the way to mark", `!!${button("Mark an element")}`);
+      await tab.run(`${button("Mark an element")}.click()`);
+      await tab.until("marking", `!!${button("Stop marking")}`);
+      // Told over the frame's own channel, a moment after the button says so.
+      await Bun.sleep(300);
+      const frame = await tab.run<{ x: number; y: number }>(
+        "(({ x, y }) => ({ x, y }))(document.querySelector('.app-page__frame iframe').getBoundingClientRect())",
+      );
+      const tea = async () => {
+        const box = await tab.inside<{ x: number; y: number; w: number }>(
+          `(({ x, y, width, height }) => ({ x: x + width / 2, y: y + height / 2, w: width }))(${button("Tea")}.getBoundingClientRect())`,
+        );
+        assert(box, "The page has no tea");
+        return box;
+      };
+      const at = await tea();
+      await tab.click(frame.x + at.x, frame.y + at.y);
+      await tab.until(
+        "the element over the field",
+        `!!document.querySelector(".app-asked")?.innerText.includes("Tea")`,
+      );
+      assert.equal(await tab.at(), "/orders", "The press opened the order too");
+      await tab.run(`${field}.focus()`);
+      await tab.s("Input.insertText", { text: "Say who asked for it" });
+      for (const type of ["keyDown", "keyUp"])
+        await tab.s("Input.dispatchKeyEvent", { type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+      await tab.until(
+        "the message",
+        `document.body.innerText.includes("Element 1") && !document.querySelector(".app-asked li")`,
+      );
+      await tab.until("its pin", `${pins} === 1`);
+      const off = async () =>
+        (await tab.run<number>("document.querySelector('.app-pins .mf-pin').getBoundingClientRect().top")) -
+        (await tea()).y;
+      const before = await off();
+      const was = (await tea()).y;
+      await tab.shot("marked-1280");
+      await tab.inside("document.querySelector('h1').style.paddingBottom = '80px'");
+      assert((await tea()).y - was > 40, "The element didn't move");
+      const last = Date.now() + 5000;
+      while (Math.abs((await off()) - before) > 2) {
+        assert(Date.now() < last, `Its pin is ${(await off()) - before} from where it was on it`);
+        await Bun.sleep(50);
+      }
+    },
+  );
+  await hostile("one that says what is marked puts no comment, and its words are only text", "/marks", async (tab) => {
+    await tab.ready();
+    await tab.tried("lied");
+    await Bun.sleep(1000);
+    const drawn = `${pins} + document.querySelectorAll(".app-asked, .app-marks, .mf-area--hover").length`;
+    assert.equal(await tab.run(drawn), 0, "It drew something over itself, or opened the conversation");
+    await tab.run(`${button("Ask for a change")}.click()`);
+    await tab.until("the way to mark", `!!${button("Mark an element")}`);
+    await Bun.sleep(1000);
+    assert.equal(await tab.run(pins), 0, "It drew a pin");
+    assert(!(await tab.run<string>("document.querySelector('.app-asked').innerText")).includes("Delete"), "It marked");
+    await tab.run(`${button("Mark an element")}.click()`);
+    await tab.until("marking", `!!${button("Stop marking")}`);
+    await Bun.sleep(1000);
+    assert(await tab.run(`!!${button("Stop marking")}`), "It marked with nobody's press");
+    // A press that isn't done yet: what it says now is taken for that press, over the field, for them to read or drop.
+    const frame = await tab.run<{ x: number; y: number }>(
+      "(({ x, y }) => ({ x: x + 200, y: y + 200 }))(document.querySelector('.app-page__frame iframe').getBoundingClientRect())",
+    );
+    const mouse = (type: string) =>
+      tab.s("Input.dispatchMouseEvent", { type, ...frame, button: "left", clickCount: 1 });
+    await tab.s("Input.dispatchMouseEvent", { type: "mouseMoved", ...frame });
+    await mouse("mousePressed");
+    const said = await tab.until<string>(
+      "its words",
+      `((all) => all?.innerText.includes("Delete") && all.innerText)(document.querySelector(".app-asked"))`,
+    );
+    assert(said.includes("<img src=") && said.length < 400, `It says ${said}`);
+    await mouse("mouseReleased");
+    assert.equal(await tab.run("document.querySelectorAll('.app-asked img, .app-asked b').length"), 0, "It was drawn");
+    await Bun.sleep(1000);
+    assert.equal(await tab.run("document.querySelectorAll('.lf-about').length"), 0, "It sent something");
+    await tab.shot("hostile-marks");
+  });
+
   /** How many sounds of the product's play now. */
   const PLAYING = "[...window.__audio].filter((one) => !one.paused && !one.ended).length";
   if (!cdp)

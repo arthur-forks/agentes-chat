@@ -5,6 +5,7 @@
 import type {
   Agent,
   AgentQuestion,
+  AppMessageRef,
   Channel,
   CodingRoot,
   DirectMessage,
@@ -239,6 +240,7 @@ import { micShown, ownText, voiceOf } from "@agenteschat/client/lib/voice";
 import { type ConversationWait, waitingOpen } from "@agenteschat/client/lib/waiting";
 import { barApp, barStep, makingImage, splitCanceled, type ToolLine } from "@agenteschat/client/lib/work";
 import { CodeConversation, useShowsWork } from "@agenteschat/client/lib/work-context";
+import { appConversationOf, messageAppRef } from "@agenteschat/client/lib/workspace-app-conversation";
 import { appHandOffOf } from "@agenteschat/client/lib/workspace-app-hand-offs";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
 import {
@@ -550,6 +552,8 @@ import { renderWikiLink } from "@/components/WikiLinks";
 import { BarPhrase, BarStep, ConsultClock, TypingMark } from "@/components/WorkingLine";
 import { WorkspaceAppCards } from "@/components/WorkspaceAppCards";
 import { ReplyWidgets } from "@/components/widgets/ReplyWidgets";
+import { AppAskBar, AppFixErrors, AppRefLine } from "@/components/workspace-app/conversation/AppRefBits";
+import { useAppTalk } from "@/components/workspace-app/conversation/talk";
 import { HandOffCard } from "@/components/workspace-app/hand-offs/HandOffCard";
 import { isPosted, PostedAppPage, PostedAppTags, plainHandle } from "@/components/workspace-app/PostedApp";
 import { useChannelSearch } from "@/hooks/useChannelSearch";
@@ -1530,6 +1534,13 @@ function ChannelView({
     fileHere.tookQuote?.();
     latestActions.current.quote(fileQuote.text, { kind: "file", artifactId: fileHere.artifactId });
   }, [fileQuote?.key]);
+  // A Workspace app beside its own conversation (ADR 0412 §12): what of its page the next message is about.
+  const appTalk = useAppTalk();
+  const appHere = appTalk && thread && appTalk.rootId === thread.id ? appTalk : null;
+  const askedOfApp = appHere?.focused;
+  useEffect(() => {
+    if (askedOfApp) requestAnimationFrame(() => composer.current?.focus({ preventScroll: true }));
+  }, [askedOfApp]);
   // "Sobre C2:D6 em Custos" over the composer, as "Respondendo a" shows; × drops it.
   const aboutBar = fileHere?.about ? (
     <LiveQuoteBar
@@ -1541,6 +1552,8 @@ function ChannelView({
         composer.current?.focus();
       }}
     />
+  ) : appHere ? (
+    <AppAskBar talk={appHere} />
   ) : null;
   const emojiPicker = useEmojiLabels();
   const emojiLabels = useMemo(() => ({ ...emojiPicker, button: t("channel.emoji") }), [emojiPicker, t]);
@@ -1869,11 +1882,12 @@ function ChannelView({
       // moved messages (written before the root; the context block lists them).
       const mine = (channelMessages.data ?? []).filter((m) => m.local && m.threadId === thread.id);
       // A task's conversation: not its root, which stands for the task beside it (ADR 0145); a live file's and a code
-      // session's the same (ADR 0199, 0215).
+      // session's the same (ADR 0199, 0215), and an app's (ADR 0412).
       const list = mergeTimeline(threadMessages.data ?? [], [mine]).filter(
         (m) =>
           !taskConversationOf(m.meta) &&
           !fileConversationOf(m.meta) &&
+          !appConversationOf(m.meta) &&
           // A code session's root stands for the session, whose page is around it (ADR 0215).
           !(m.meta && "codeSession" in m.meta) &&
           // A code session's range only points at where it came from (ADR 0215 §11): nothing was moved in.
@@ -3037,8 +3051,8 @@ function ChannelView({
     if (askOnce.length > 0) meta[ASK_ONCE] = askOnce;
     setAskOnce([]);
     setOffer(null);
-    withAbout((liveRef) => {
-      if (liveRef) meta.liveRef = liveRef;
+    withAbout((about) => {
+      Object.assign(meta, about);
       // From the thread panel or page: the reply makes it a "Responder" thread (out of the channel's timeline).
       if (thread && chrome?.openThread) meta[OPEN_THREAD] = true;
       // "Parar e mandar" (⌘↵): the agent drops the step it is on and reads this now.
@@ -3051,14 +3065,26 @@ function ChannelView({
   // GIF), then the chip goes. A comment on a picture, a video or a PDF uploads its pictures of the place first
   // (ADR 0208), so only a sent one keeps them.
   const withAbout = (
-    go: (liveRef: { artifactId: string; kind: string; title: string; selection: LiveSelection } | null) => void,
+    go: (about: {
+      liveRef?: { artifactId: string; kind: string; title: string; selection: LiveSelection };
+      appRef?: AppMessageRef;
+    }) => void,
   ) => {
+    // The page of a Workspace app, or an element of it, the same way.
+    if (appHere?.about) {
+      appHere.sent();
+      return go({ appRef: appHere.about });
+    }
     const file = fileHere?.about ? fileHere : null;
     const about = file?.about ?? null;
     const prepared = about && file?.prepareAbout ? file.prepareAbout(about) : null;
     file?.dropAbout();
     const carry = (selection: LiveSelection | null) =>
-      go(file && selection ? { artifactId: file.artifactId, kind: file.kind, title: file.title, selection } : null);
+      go(
+        file && selection
+          ? { liveRef: { artifactId: file.artifactId, kind: file.kind, title: file.title, selection } }
+          : {},
+      );
     if (prepared) void prepared.then(carry, () => carry(about));
     else carry(about);
   };
@@ -3073,8 +3099,8 @@ function ChannelView({
     };
     setQuote(null);
     if (thread && chrome?.openThread) meta[OPEN_THREAD] = true;
-    withAbout((liveRef) => {
-      if (liveRef) meta.liveRef = liveRef;
+    withAbout((about) => {
+      Object.assign(meta, about);
       send("", thread ? thread.id : null, meta);
     });
   };
@@ -3121,8 +3147,9 @@ function ChannelView({
             const meta = localMeta(quote, quote ? dir.authorName(quote.author, quote.meta) : "", attached);
             const openThread = Boolean(thread && chrome?.openThread);
             // A failed send keeps the recording, with what was typed and attached, on its own "Não enviada" row.
-            withAbout((liveRef) => {
-              if (liveRef) meta.liveRef = liveRef;
+            withAbout((about) => {
+              const { liveRef } = about;
+              Object.assign(meta, about);
               void sendVoice({
                 blob,
                 durationMs,
@@ -5862,6 +5889,7 @@ export const TimelineMessage = memo(function TimelineMessage({
   const passedWords = passedOn?.body.trim() ? passedOn : null;
   // About part of a live file (ADR 0199): its line in the same place, opening that part in the file.
   const liveRef = useMemo(() => messageLiveRef(m), [m]);
+  const appRef = useMemo(() => messageAppRef(m), [m]);
   // A mission's cards (ADR 0029): the plan, a decision, a review; a report says where it ran.
   const missionPlan = m.author.type === "agent" ? missionPlanOf(meta) : null;
   const missionDecision = m.author.type === "agent" && meta.missionDecision ? m : null;
@@ -6164,7 +6192,7 @@ export const TimelineMessage = memo(function TimelineMessage({
         timeUnder={timeUnder}
         bubbleTail={changes.length > 0 || laterBubble}
         quote={
-          quoted || liveRef || askedWords || outside.length > 0 ? (
+          quoted || liveRef || appRef || askedWords || outside.length > 0 ? (
             <>
               {askedWords && (
                 <span className="msg-quote msg-quote--asked">{t("call.missed.asked", { words: askedWords })}</span>
@@ -6175,6 +6203,7 @@ export const TimelineMessage = memo(function TimelineMessage({
                 <QuotedMessage key={i} reply={post} />
               ))}
               {liveRef && <LiveRefLine liveRef={liveRef} />}
+              {appRef && <AppRefLine appRef={appRef} messageId={m.id} />}
             </>
           ) : undefined
         }
@@ -6538,6 +6567,7 @@ export const TimelineMessage = memo(function TimelineMessage({
               {m.author.type === "agent" && !m.local && m.meta?.routineRuns ? <RoutineRunLines message={m} /> : null}
               {laterBubble && <MessageBubbleEnd />}
               {/* Everyone's reactions (👍/👎 on an agent's reply are its feedback, in the same pills). */}
+              {!live && <AppFixErrors message={m} />}
               {!m.local && !readOnly && <MessageReactions reactions={reactions} />}
               {/* A "Responder" thread went on from here: its line (opens the panel). */}
               {acknowledgement && inChannel && (
@@ -6554,7 +6584,7 @@ export const TimelineMessage = memo(function TimelineMessage({
                 <ThreadReplyingLine messageId={m.id} channelId={m.channelId} />
               )}
               {/* A comment on a picture, a video or a PDF that was resolved (ADR 0208): by whom, when. */}
-              {liveRef && <ResolvedLine message={m} />}
+              {(liveRef || appRef) && <ResolvedLine message={m} />}
               {feedback && (
                 <MessageFeedback
                   messageId={m.id}

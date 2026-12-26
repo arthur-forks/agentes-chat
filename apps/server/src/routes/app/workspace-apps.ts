@@ -160,6 +160,7 @@ export const AppPage = z
         kit: z
           .object({
             major: z.number().int(),
+            marks: z.boolean().openapi({ description: "Whether the person can mark an element of the page" }),
             frame: z.string().openapi({ description: "The empty document a browser draws the page in" }),
             scripts: z.array(z.string()),
             styles: z.array(z.string()),
@@ -215,7 +216,7 @@ export const AppParams = z.object({
 export async function withKit(kit: AppKit, opening: Promise<OpenedApp>) {
   const [{ page, ...opened }, list] = await Promise.all([opening, kit.list()]);
   if (page && page.kit !== list.major) return { ...opened, page: null, without: "needs_update" as const };
-  return { ...opened, page: page && { ...page, kit: kitOf(list, page.pieces) } };
+  return { ...opened, page: page && { ...page, kit: kitOf(list, page.pieces, opened.viewer.level === "edit") } };
 }
 
 /** Everything an app's page is served with. */

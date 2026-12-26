@@ -34,8 +34,7 @@
 - Not built yet: of §2, everything around the frame but the app's name, its Versions, sharing it, the strip with a Version
   that is ready, what the app asks or that a
   Draft may be shared, the card and the strip of what it asks of the person's own, the line about a new Version, the notice of why it is Paused, with its button to resume,
-  and the line and the switches of a page opened as a test (ADR 0412 §9); of §3,
-  `rects`, `marked` and `mark`; majors (§9). Of §11, only the feel of the strip along the iPhone's
+  the line and the switches of a page opened as a test (ADR 0412 §9), and the App conversation with its marks (§12 there); majors (§9). Of §11, only the feel of the strip along the iPhone's
   edge is still to be judged on a real one.
 
 ## Context
@@ -626,7 +625,6 @@ and the breakpoints are chosen values that no real app has met.
 
 ## Not decided here
 
-- The exact fields of `rects` and `marked`. The wire is promised to nobody, so they are fixed when the Bridge is built.
 - The phone's form of the test switches and of marking an element (ADR 0412). Marking an element of an agent's page
   on the phone is itself still to come (ADR 0208).
 - The words of the panel for a kit that is no longer served, and of what a page shows while its app is updating.

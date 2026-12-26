@@ -341,8 +341,10 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
     };
     expect(viewer).toMatchObject({ id: user.id, level: "edit" });
     expect(page).toMatchObject({ version: 1, language: "pt-BR", reads: ["list"], kit: { major: 1 } });
-    // The core, then the one piece it takes. Its files are for anyone, and for good.
-    expect(page.kit.scripts).toHaveLength(2);
+    // The core, the one piece it takes, and what marks an element, for whoever may have the app changed. Its files are for
+    // anyone, and for good.
+    expect(page.kit).toMatchObject({ marks: true });
+    expect(page.kit.scripts).toHaveLength(3);
     const anyone = browser(t);
     for (const [file, type] of [
       [page.kit.scripts[0], "text/javascript"],
@@ -713,7 +715,12 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
       error: { code: "workspace_app.request_closed" },
     });
 
-    expect(await (await member(page)).json()).toMatchObject({ viewer: { level: "use" }, app: { draft: false } });
+    const used = (await (await member(page)).json()) as { page: { kit: { marks?: boolean; scripts: string[] } } };
+    expect(used).toMatchObject({ viewer: { level: "use" }, app: { draft: false } });
+    // Who may only use it marks nothing on it.
+    expect(used.page.kit.marks).not.toBe(true);
+    const own = (await (await owner(page)).json()) as typeof used;
+    expect(own.page.kit.scripts.filter((one) => !used.page.kit.scripts.includes(one))).toHaveLength(1);
     expect(await (await member(access)).json()).toMatchObject({ error: { code: "workspace_app.not_found" } });
     const closed = await owner(access, { json: everyone(null) });
     expect(await closed.json()).toMatchObject({ audience: [], request: null, app: { draft: true } });

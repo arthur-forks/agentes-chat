@@ -42,7 +42,8 @@ import { maySql, type RolePermission } from "./permissions";
 import { routinePlanWaitGroup } from "./routine-plan-waits";
 import { replyThreadOf } from "./runs";
 import { secretLabelOf } from "./secrets";
-import { adminChannelSql, fileConversationReaderSql, taskReaderSql, taskReadersAmong } from "./task-access";
+import { adminChannelSql, readsWhatItStandsForSql, taskReadersAmong } from "./task-access";
+import { appOfConversation } from "./workspace-apps/conversation/ref";
 
 /**
  * Where notifications come from: each flow calls one of these after
@@ -91,14 +92,13 @@ function handlesIn(text: string): string[] {
 async function inChannel(deps: NotificationDeps, channelId: string, userIds: string[]) {
   const ids = [...new Set(userIds.filter(Boolean))];
   if (ids.length === 0) return [];
-  // A task's conversation (ADR 0145) and a live file's (ADR 0199) have no people in them: whoever reads the task or
-  // the file is there.
+  // A task's conversation (ADR 0145), a live file's (ADR 0199) and an app's (ADR 0412) have no people in them: whoever
+  // reads what it stands for is there.
   const rows = rowsOf<{ id: string }>(
     await deps.db.execute(sql`select u.id from ${schema.users} u join ${channels} on ${channels.id} = ${channelId}::uuid
       where u.id = any(${`{${ids.join(",")}}`}::text[]) and (exists (select 1 from ${channelMembers} m
         where m.channel_id = ${channels.id} and m.user_id = u.id) or ${adminChannelSql(sql`${channels.orgId}`, sql`u.id`)}
-        or (${channels.kind} = 'task' and ${taskReaderSql(sql`${channelId}::uuid`, sql`u.id`)})
-        or (${channels.kind} = 'file' and ${fileConversationReaderSql(sql`${channelId}::uuid`, sql`u.id`)}))`),
+        or ${readsWhatItStandsForSql(sql`u.id`)})`),
   );
   return rows.map((r) => r.id);
 }
@@ -154,6 +154,9 @@ export const agentReplyGroup = (channelId: string, threadId: string | null) =>
  */
 export const quietForPeople = (meta: Record<string, unknown>) =>
   isQuietNotice(meta) || Boolean(meta.workUpdate) || Boolean(meta.sayNow) || Boolean(meta.callMissed);
+
+/** What makes a notice one of an App conversation (ADR 0412 §12): it opens beside the app, and only for who still reads it (`noticeShownSql`). */
+const appPlaceOf = ({ id, handle }: { id: string; handle: string }) => ({ workspaceAppId: id, appHandle: handle });
 
 /**
  * Job `notifications.message` (enqueued in the message's own statement):
@@ -230,15 +233,19 @@ async function notifyOf(
   // A live file's conversation (ADR 0199): named by its file, and the apps open the file with it at this message.
   const file = channel.kind === "file" ? await fileOfConversation(db, orgId, message.channelId) : null;
   if (channel.kind === "file" && !file) return;
+  // An App conversation (ADR 0412 §12): named by its app, and the apps open it beside the app.
+  const app = channel.kind === "app" ? await appOfConversation(db, message.channelId) : null;
+  if (channel.kind === "app" && !app) return;
   // A code session's conversation (ADR 0215): named by the session, and the apps open it on the Code page.
   const codeSession = channel.kind === "code" ? await codeSessionOfChannel(db, orgId, message.channelId) : null;
-  const label = channel.kind === "channel" ? channel.name : (file?.title ?? codeSession?.title);
+  const label = channel.kind === "channel" ? channel.name : (file?.title ?? app?.name ?? codeSession?.title);
   const where: NotificationSource = {
     channelId: message.channelId,
     ...(message.threadId ? { threadId: message.threadId } : {}),
     messageId: message.id,
     ...(channel.kind === "dm" ? { dmId: message.channelId } : {}),
     ...(file ? { artifactId: file.id } : {}),
+    ...(app ? appPlaceOf(app) : {}),
     ...(codeSession ? { codeSessionId: codeSession.id } : {}),
   };
   // Who is in this conversation's live call follows it there: nothing of it rings them until they leave.
@@ -318,7 +325,8 @@ async function notifyOf(
     message.channelId,
     message.mentionedUserIds.filter((u) => !done.has(u)),
   );
-  const thread = message.threadId && !file ? { label: await threadLabel(db, orgId, message.threadId) } : undefined;
+  const thread =
+    message.threadId && !file && !app ? { label: await threadLabel(db, orgId, message.threadId) } : undefined;
   if (mentioned.length > 0) {
     await notify(deps, {
       orgId,
@@ -418,6 +426,7 @@ export async function notifyReaction(
     .from(messageReactions)
     .where(and(eq(messageReactions.orgId, input.orgId), eq(messageReactions.messageId, message.id)))
     .orderBy(asc(messageReactions.createdAt));
+  const app = channel?.kind === "app" ? await appOfConversation(db, message.channelId) : null;
   const emojis = [
     ...new Set(
       given.filter((g) => g.userId !== message.authorUserId).map((g) => REACTION_EMOJI[g.reaction] ?? g.reaction),
@@ -435,6 +444,7 @@ export async function notifyReaction(
       messageId: message.id,
       ...(channel?.kind === "dm" ? { dmId: message.channelId } : {}),
       ...(channel?.kind === "channel" ? { label: channel.name } : {}),
+      ...(app ? { ...appPlaceOf(app), label: app.name } : {}),
     },
     latest: {
       emojis,
@@ -574,12 +584,14 @@ export async function notifyQuestion(deps: NotificationDeps, q: QuestionRow) {
   const sealed = await sealedPlace(deps, q.orgId, q.threadId ?? q.messageId, q.runId);
   const latest = sealed ? { text: "" } : { text: notificationSnippet(q.text), suggestions: q.choices ?? undefined };
   const context = sealed ? "" : await questionContext(deps, q);
-  // The message before it only for who reads its channel: an owner it falls back to may not.
+  const app = channel?.kind === "app" ? await appOfConversation(deps.db, q.channelId) : null;
+  // The message before it, and the app whose conversation it was asked in, only for who reads its channel: an owner it
+  // falls back to may not.
   const readers = new Set<string>();
-  if (context)
+  if (context || app)
     for (const userId of to)
       if ((await readsOrMayJoin(deps.db, q.orgId, userId, [q.channelId])).has(q.channelId)) readers.add(userId);
-  const send = (userIds: string[], withContext: boolean) =>
+  const send = (userIds: string[], reads: boolean) =>
     notify(deps, {
       orgId: q.orgId,
       userIds,
@@ -593,9 +605,10 @@ export async function notifyQuestion(deps: NotificationDeps, q: QuestionRow) {
         ...(q.messageId ? { messageId: q.messageId } : {}),
         ...(channel?.kind === "dm" ? { dmId: q.channelId } : {}),
         ...(channel?.kind === "channel" ? { label: channel.name } : {}),
+        ...(app && reads ? { ...appPlaceOf(app), label: app.name } : {}),
         questionId: q.id,
       },
-      latest: withContext ? { ...latest, context } : latest,
+      latest: context && reads ? { ...latest, context } : latest,
     });
   if (readers.size > 0) await send([...readers], true);
   const others = to.filter((u) => !readers.has(u));

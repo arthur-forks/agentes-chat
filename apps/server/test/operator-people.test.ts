@@ -30,15 +30,9 @@ const [DEV, OPS, SOLO, OLD, LIA_DEV, SHUT_DEV] = [1, 2, 3, 4, 5, 6].map(agent) a
   string,
 ];
 const channel = (n: number) => uid("44444444", n);
-const [GENERAL, SECRET, DM, ARCHIVED, TASK_TALK, LIA_GENERAL, SHUT_GENERAL] = [1, 2, 3, 4, 5, 6, 7].map(channel) as [
-  string,
-  string,
-  string,
-  string,
-  string,
-  string,
-  string,
-];
+const [GENERAL, SECRET, DM, ARCHIVED, TASK_TALK, LIA_GENERAL, SHUT_GENERAL, APP_TALK] = [1, 2, 3, 4, 5, 6, 7, 8].map(
+  channel,
+) as [string, string, string, string, string, string, string, string];
 const task = (n: number) => uid("55555555", n);
 const file = (n: number) => uid("66666666", n);
 const box = (n: number) => uid("77777777", n);
@@ -135,6 +129,7 @@ beforeAll(async () => {
     { id: DM, orgId: ADA, name: "dm-ada-dev", kind: "dm", visibility: "private" },
     { id: ARCHIVED, orgId: ADA, name: "old-news", archivedAt: ago(1) },
     { id: TASK_TALK, orgId: ADA, name: "task-2", kind: "task", visibility: "private" },
+    { id: APP_TALK, orgId: ADA, name: "app-1", kind: "app", visibility: "private" },
     { id: LIA_GENERAL, orgId: LIA, name: "general" },
     { id: SHUT_GENERAL, orgId: SHUT, name: "general" },
   ]);
@@ -157,6 +152,9 @@ beforeAll(async () => {
     { ...written, id: task(4), orgId: ADA, number: 4, channelId: GENERAL },
     { ...written, id: task(9), orgId: LIA, number: 1 },
   ]);
+  await db
+    .insert(schema.workspaceApps)
+    .values({ orgId: ADA, handle: "orders", name: "Orders", ownerUserId: "u-bob", conversationChannelId: APP_TALK });
   const drawn = { ...written, orgId: ADA, kind: "document" as const, updatedByType: "person", updatedById: "u-ada" };
   await db.insert(schema.artifacts).values([
     // In the Drive itself: shared with everyone, as a Drive file is made; one kept to its maker (ADR 0157 amendment).
@@ -169,6 +167,7 @@ beforeAll(async () => {
     { ...drawn, id: file(7), deletedAt: ago(1) },
     { ...drawn, id: file(8), channelId: TASK_TALK },
     { ...drawn, id: file(9) },
+    { ...drawn, id: file(10), channelId: APP_TALK },
   ]);
   const listed = { audienceMode: "people" as const, audienceUserIds: ["u-cy"], audienceRoleIds: [SUPPORT] };
   const computer = (n: number, name: string) => ({ id: box(n), orgId: ADA, name, tokenHash: `fake-machine-hash-${n}` });
@@ -605,6 +604,10 @@ test("access: whether a person reaches an agent, a channel, a task, a file or a 
     ["channel", "u-ada", TASK_TALK, true, "task_reader"],
     ["channel", "u-cy", TASK_TALK, false, "not_task_reader"],
 
+    ["channel", "u-bob", APP_TALK, true, "app_editor"],
+    // An app's own conversation is for whoever may have it changed: an administrator is nobody there.
+    ["channel", "u-fay", APP_TALK, false, "not_app_editor"],
+
     ["task", "u-cy", task(1), true, "audience_person"],
     ["task", "u-bob", task(1), false, "not_in_audience"],
     ["task", "u-fay", task(1), true, "administrator"],
@@ -629,6 +632,8 @@ test("access: whether a person reaches an agent, a channel, a task, a file or a 
     ["file", "u-ada", file(9), true, "owner"],
     ["file", "u-fay", file(9), true, "administrator"],
     ["file", "u-cy", file(9), false, "not_shared"],
+    ["file", "u-bob", file(10), true, "app_editor"],
+    ["file", "u-fay", file(10), false, "not_shared"],
 
     ["computer", "u-ada", box(1), true, "owner"],
     ["computer", "u-cy", box(1), true, "audience_person"],

@@ -43,7 +43,7 @@ import { enqueue } from "./outbox";
 import { type PushLocale, type PushTextInput, pushLocale, renderPush } from "./push-messages";
 import { routinePlanWaits, routineRunsOpen } from "./routine-plan-waits";
 import { accountClosed } from "./standing";
-import { APP_NOTICE_KIND, nextAppPush } from "./workspace-apps/notices/push";
+import { APP_NOTICE_KIND, isNoticeShown, nextAppPush } from "./workspace-apps/notices/push";
 import { isPersonalWorkspace } from "./workspace-mode";
 
 const {
@@ -842,6 +842,7 @@ async function deliverRow(
   const none: PushDelivery = { sent: 0, removed: 0, failed: 0 };
   const { db } = deps;
   if (!pushWorthy(row, now, await readNoticePrefs(db, row.orgId, row.userId))) return none;
+  if (!(await isNoticeShown(db, row))) return none;
   const ringEnds = row.kind === "call_incoming" ? row.createdAt.getTime() + RING_MS : null;
   if (ringEnds !== null && now.getTime() >= ringEnds) return none;
   // A device that was away through the ring never hears of it as one: the missed call has a notice of its own.

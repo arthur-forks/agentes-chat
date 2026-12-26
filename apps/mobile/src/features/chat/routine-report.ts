@@ -290,7 +290,16 @@ const QUIET_META: ReadonlySet<string> = new Set([
 export const isOnlyWords = (
   m: Pick<
     Message,
-    "local" | "pinned" | "reactions" | "actions" | "longWork" | "handedWorks" | "liveRef" | "mentionedAgentIds" | "meta"
+    | "local"
+    | "pinned"
+    | "reactions"
+    | "actions"
+    | "longWork"
+    | "handedWorks"
+    | "liveRef"
+    | "appRef"
+    | "mentionedAgentIds"
+    | "meta"
   >,
 ): boolean =>
   !m.local &&
@@ -300,6 +309,7 @@ export const isOnlyWords = (
   !m.longWork &&
   !m.handedWorks?.length &&
   !m.liveRef &&
+  !m.appRef &&
   m.mentionedAgentIds.length === 0 &&
   Object.keys(m.meta ?? {}).every((key) => QUIET_META.has(key));
 

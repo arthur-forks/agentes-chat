@@ -19,18 +19,18 @@ export const KIT_LIST = "kit.json";
 
 export interface KitList {
   major: number;
-  /** The files of the core and of each piece, by the name a build records for it. */
+  /** The files of the core, of each piece by the name a build records for it, and of the marks. */
   parts: Record<string, { script: string; styles: string }>;
 }
 
-export function kitFiles({ core, pieces }: BuiltKit): { list: KitList; files: Map<string, string> } {
+export function kitFiles({ core, pieces, marks }: BuiltKit): { list: KitList; files: Map<string, string> } {
   const files = new Map<string, string>();
   const named = (name: string, text: string, ending: "js" | "css") => {
     const file = `${name}.${createHash("sha256").update(text).digest("hex").slice(0, 16)}.${ending}`;
     files.set(file, text);
     return file;
   };
-  const parts = Object.entries({ core, ...pieces }).map(([name, { script, styles }]) => [
+  const parts = Object.entries({ core, ...pieces, marks }).map(([name, { script, styles }]) => [
     name,
     { script: named(name, script, "js"), styles: named(name, styles, "css") },
   ]);

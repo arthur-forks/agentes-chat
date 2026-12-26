@@ -25,6 +25,7 @@ import { handedReportsShown, receiptBesideWork, workFailuresShown } from "@agent
 import { supersededBrainNotices } from "@agenteschat/client/lib/machine-outages";
 import { talkFolds } from "@agenteschat/client/lib/talk-line";
 import { stopsMovedOn } from "@agenteschat/client/lib/work";
+import { appConversationOf } from "@agenteschat/client/lib/workspace-app-conversation";
 import { useQueries } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { useTranslation } from "react-i18next";
@@ -200,6 +201,7 @@ export function useChatRows({
       // live file's (ADR 0199) the same, under where the file was made, and a code session's (ADR 0215), whose root
       // is never shown: under where it was opened from, when a suggestion opened it (§11).
       const file = root ? fileConversationOf(root.meta) : null;
+      const app = root ? appConversationOf(root.meta) : null;
       const code = root ? codeSessionOf(root.meta) : null;
       // Keep the agent's own acknowledgement after the request. Older generated roots repeat the session header.
       const acknowledgement = coding && root && codingAcknowledged(root) ? root : null;
@@ -209,24 +211,26 @@ export function useChatRows({
         ? [{ kind: "codingRequest", key: "coding-request", message: request }]
         : file
           ? [{ kind: "origin", key: "origin", artifactId: file.artifactId, fileKind: file.kind }]
-          : code?.fromChat
-            ? [{ kind: "codeOrigin", key: "code-origin", sessionId: code.sessionId }]
-            : showRoot
-              ? [
-                  // The root as it started the thread (its mission card is pinned above already).
-                  {
-                    kind: "message",
-                    key: root.id,
-                    message: { ...root, meta: { ...root.meta, missionStart: undefined, missionLink: undefined } },
-                    grouped: false,
-                  },
-                  {
-                    kind: "marker",
-                    key: "replies",
-                    text: t("mobile.chat.replies", { count: replyCount ?? replies.length }),
-                  },
-                ]
-              : [];
+          : app
+            ? [{ kind: "appOrigin", key: "app-origin", appId: app.appId }]
+            : code?.fromChat
+              ? [{ kind: "codeOrigin", key: "code-origin", sessionId: code.sessionId }]
+              : showRoot
+                ? [
+                    // The root as it started the thread (its mission card is pinned above already).
+                    {
+                      kind: "message",
+                      key: root.id,
+                      message: { ...root, meta: { ...root.meta, missionStart: undefined, missionLink: undefined } },
+                      grouped: false,
+                    },
+                    {
+                      kind: "marker",
+                      key: "replies",
+                      text: t("mobile.chat.replies", { count: replyCount ?? replies.length }),
+                    },
+                  ]
+                : [];
       if (acknowledgement)
         head.push({ kind: "message", key: acknowledgement.id, message: acknowledgement, grouped: false });
       const hidden = (m: Message) => superseded.has(m.id) || folded(m);

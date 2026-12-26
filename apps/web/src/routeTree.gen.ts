@@ -57,6 +57,7 @@ import { Route as OrgOrgIdUnreadsRouteImport } from './routes/org.$orgId.unreads
 import { Route as OrgOrgIdWaitingRouteImport } from './routes/org.$orgId.waiting'
 import { Route as OrgOrgIdWikiRouteImport } from './routes/org.$orgId.wiki'
 import { Route as OrgOrgIdAgentsNewRouteImport } from './routes/org.$orgId.agents.new'
+import { Route as OrgOrgIdAppConversationAppRouteImport } from './routes/org.$orgId.app-conversation.$app'
 import { Route as OrgOrgIdAppHandOffsHandOffRouteImport } from './routes/org.$orgId.app-hand-offs.$handOff'
 import { Route as OrgOrgIdAppManageAppRouteImport } from './routes/org.$orgId.app-manage.$app'
 import { Route as OrgOrgIdAppsIndexRouteImport } from './routes/org.$orgId.apps.index'
@@ -340,6 +341,12 @@ const OrgOrgIdAgentsNewRoute = OrgOrgIdAgentsNewRouteImport.update({
   path: '/agents/new',
   getParentRoute: () => OrgOrgIdRoute,
 } as any)
+const OrgOrgIdAppConversationAppRoute =
+  OrgOrgIdAppConversationAppRouteImport.update({
+    id: '/app-conversation/$app',
+    path: '/app-conversation/$app',
+    getParentRoute: () => OrgOrgIdRoute,
+  } as any)
 const OrgOrgIdAppHandOffsHandOffRoute =
   OrgOrgIdAppHandOffsHandOffRouteImport.update({
     id: '/app-hand-offs/$handOff',
@@ -622,6 +629,7 @@ export interface FileRoutesByFullPath {
   '/org/$orgId/wiki': typeof OrgOrgIdWikiRoute
   '/org/$orgId/': typeof OrgOrgIdIndexRoute
   '/org/$orgId/agents/new': typeof OrgOrgIdAgentsNewRoute
+  '/org/$orgId/app-conversation/$app': typeof OrgOrgIdAppConversationAppRoute
   '/org/$orgId/app-hand-offs/$handOff': typeof OrgOrgIdAppHandOffsHandOffRoute
   '/org/$orgId/app-manage/$app': typeof OrgOrgIdAppManageAppRoute
   '/org/$orgId/c/$channelId': typeof OrgOrgIdCChannelIdRoute
@@ -713,6 +721,7 @@ export interface FileRoutesByTo {
   '/org/$orgId/wiki': typeof OrgOrgIdWikiRoute
   '/org/$orgId': typeof OrgOrgIdIndexRoute
   '/org/$orgId/agents/new': typeof OrgOrgIdAgentsNewRoute
+  '/org/$orgId/app-conversation/$app': typeof OrgOrgIdAppConversationAppRoute
   '/org/$orgId/app-hand-offs/$handOff': typeof OrgOrgIdAppHandOffsHandOffRoute
   '/org/$orgId/app-manage/$app': typeof OrgOrgIdAppManageAppRoute
   '/org/$orgId/c/$channelId': typeof OrgOrgIdCChannelIdRoute
@@ -806,6 +815,7 @@ export interface FileRoutesById {
   '/org/$orgId/wiki': typeof OrgOrgIdWikiRoute
   '/org/$orgId/': typeof OrgOrgIdIndexRoute
   '/org/$orgId/agents/new': typeof OrgOrgIdAgentsNewRoute
+  '/org/$orgId/app-conversation/$app': typeof OrgOrgIdAppConversationAppRoute
   '/org/$orgId/app-hand-offs/$handOff': typeof OrgOrgIdAppHandOffsHandOffRoute
   '/org/$orgId/app-manage/$app': typeof OrgOrgIdAppManageAppRoute
   '/org/$orgId/c/$channelId': typeof OrgOrgIdCChannelIdRoute
@@ -900,6 +910,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/wiki'
     | '/org/$orgId/'
     | '/org/$orgId/agents/new'
+    | '/org/$orgId/app-conversation/$app'
     | '/org/$orgId/app-hand-offs/$handOff'
     | '/org/$orgId/app-manage/$app'
     | '/org/$orgId/c/$channelId'
@@ -991,6 +1002,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/wiki'
     | '/org/$orgId'
     | '/org/$orgId/agents/new'
+    | '/org/$orgId/app-conversation/$app'
     | '/org/$orgId/app-hand-offs/$handOff'
     | '/org/$orgId/app-manage/$app'
     | '/org/$orgId/c/$channelId'
@@ -1083,6 +1095,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/wiki'
     | '/org/$orgId/'
     | '/org/$orgId/agents/new'
+    | '/org/$orgId/app-conversation/$app'
     | '/org/$orgId/app-hand-offs/$handOff'
     | '/org/$orgId/app-manage/$app'
     | '/org/$orgId/c/$channelId'
@@ -1496,6 +1509,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgOrgIdAgentsNewRouteImport
       parentRoute: typeof OrgOrgIdRoute
     }
+    '/org/$orgId/app-conversation/$app': {
+      id: '/org/$orgId/app-conversation/$app'
+      path: '/app-conversation/$app'
+      fullPath: '/org/$orgId/app-conversation/$app'
+      preLoaderRoute: typeof OrgOrgIdAppConversationAppRouteImport
+      parentRoute: typeof OrgOrgIdRoute
+    }
     '/org/$orgId/app-hand-offs/$handOff': {
       id: '/org/$orgId/app-hand-offs/$handOff'
       path: '/app-hand-offs/$handOff'
@@ -1814,6 +1834,7 @@ interface OrgOrgIdRouteChildren {
   OrgOrgIdWikiRoute: typeof OrgOrgIdWikiRoute
   OrgOrgIdIndexRoute: typeof OrgOrgIdIndexRoute
   OrgOrgIdAgentsNewRoute: typeof OrgOrgIdAgentsNewRoute
+  OrgOrgIdAppConversationAppRoute: typeof OrgOrgIdAppConversationAppRoute
   OrgOrgIdAppHandOffsHandOffRoute: typeof OrgOrgIdAppHandOffsHandOffRoute
   OrgOrgIdAppManageAppRoute: typeof OrgOrgIdAppManageAppRoute
   OrgOrgIdCChannelIdRoute: typeof OrgOrgIdCChannelIdRoute
@@ -1879,6 +1900,7 @@ const OrgOrgIdRouteChildren: OrgOrgIdRouteChildren = {
   OrgOrgIdWikiRoute: OrgOrgIdWikiRoute,
   OrgOrgIdIndexRoute: OrgOrgIdIndexRoute,
   OrgOrgIdAgentsNewRoute: OrgOrgIdAgentsNewRoute,
+  OrgOrgIdAppConversationAppRoute: OrgOrgIdAppConversationAppRoute,
   OrgOrgIdAppHandOffsHandOffRoute: OrgOrgIdAppHandOffsHandOffRoute,
   OrgOrgIdAppManageAppRoute: OrgOrgIdAppManageAppRoute,
   OrgOrgIdCChannelIdRoute: OrgOrgIdCChannelIdRoute,

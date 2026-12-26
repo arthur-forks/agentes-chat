@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { PubSub } from "@agenteschat/adapters";
-import { and, asc, eq, isNull, schema } from "@agenteschat/db";
+import { and, asc, desc, eq, isNull, schema, sql } from "@agenteschat/db";
 import type { ToolImage } from "@agenteschat/providers";
 import type { ArtifactActor, ArtifactDeps } from "../artifacts";
 import { getChannelCached } from "../context";
@@ -10,6 +10,7 @@ import { insertMessage, messageView } from "../messages";
 import { replyThreadOf } from "../runs";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { untrustedBlock } from "../untrusted";
+import { appRefOf } from "../workspace-apps/conversation/ref";
 import { getAsset, readPictureFile } from "./assets";
 import {
   cleanSelection,
@@ -29,7 +30,7 @@ const { messages } = schema;
  * An agent's tools in a picture's, a video's, a PDF's or a page's conversation (ADR 0208): `look_at_comment` (the
  * pictures the app took of the place a comment points at; on a page, the element's markup), `comment_on_file` (the
  * agent's own comment with a pin, posted as its answer) and `resolve_comment`. Listed only in such a conversation, for
- * a run there.
+ * a run there. In an App conversation (ADR 0412 §12) `resolve_comment` alone.
  */
 
 export const LOOK_AT_COMMENT = "look_at_comment";
@@ -353,11 +354,18 @@ function commentTool(deps: CommentToolDeps, file: ConversationFile): ToolDefinit
   };
 }
 
-function resolveTool(deps: CommentToolDeps, file: ConversationFile): ToolDefinition {
+/** What `resolve_comment` finds its comment in. */
+type Resolvable = Pick<PinnedComment, "n" | "id">;
+
+/** `on`: what the comments are on. `find`: the one that is named, or how many there are. */
+function resolveTool(
+  deps: Pick<CommentToolDeps, "pubsub">,
+  on: "file" | "app",
+  find: (ctx: ToolContext, which: unknown) => Promise<Resolvable | number>,
+): ToolDefinition {
   return {
     name: RESOLVE_COMMENT,
-    description:
-      "Mark a comment on this file resolved when what it asked is done (its pin leaves the file; the comment stays in the conversation), or open it again with `resolved` false. `comment` is its number or the id its line gives.",
+    description: `Mark a comment on this ${on} resolved when what it asked is done (its pin leaves the ${on}; the comment stays in the conversation), or open it again with \`resolved\` false. \`comment\` is its number or the id its line gives.`,
     scope: "",
     inputSchema: {
       type: "object",
@@ -379,9 +387,8 @@ function resolveTool(deps: CommentToolDeps, file: ConversationFile): ToolDefinit
     }),
     async execute(input, ctx) {
       try {
-        const list = await pinnedComments(ctx, file);
-        const c = findComment(list, input.comment);
-        if (!c) return { content: `No such comment here (1 to ${list.length}).`, isError: true };
+        const c = await find(ctx, input.comment);
+        if (typeof c === "number") return { content: `No such comment here (1 to ${c}).`, isError: true };
         const resolved = input.resolved !== false;
         await resolveComment(
           { db: ctx.db, pubsub: deps.pubsub },
@@ -396,6 +403,36 @@ function resolveTool(deps: CommentToolDeps, file: ConversationFile): ToolDefinit
       }
     },
   };
+}
+
+const findOn = (file: ConversationFile) => async (ctx: ToolContext, which: unknown) => {
+  const list = await pinnedComments(ctx, file);
+  return findComment(list, which) ?? list.length;
+};
+
+/** In an App conversation (ADR 0412 §12): by the number its message carries, the newest of that number, or by its id. */
+async function findOnApp(ctx: ToolContext, which: unknown): Promise<Resolvable | number> {
+  const rows = await ctx.db
+    .select({ id: messages.id, meta: messages.meta })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.orgId, ctx.orgId),
+        eq(messages.channelId, ctx.channelId),
+        isNull(messages.deletedAt),
+        sql`${messages.meta} ? 'appRef'`,
+      ),
+    )
+    .orderBy(desc(messages.createdAt), desc(messages.id));
+  const list = rows.flatMap(({ id, meta }) => {
+    const n = appRefOf(meta)?.mark?.number;
+    return n ? [{ n, id }] : [];
+  });
+  const named = String(which ?? "")
+    .trim()
+    .replace(/^#/, "")
+    .toLowerCase();
+  return list.find(({ n, id }) => String(n) === named || id === named) ?? Math.max(0, ...list.map(({ n }) => n));
 }
 
 /**
@@ -415,13 +452,14 @@ export function createCommentToolSource(deps: CommentToolDeps): ToolSource {
       if (!ctx.runId) return [];
       // Listed on every run: only a file's own conversation (the per-process cache says) reads further.
       const channel = await getChannelCached(ctx.db, ctx.orgId, ctx.channelId).catch(() => null);
-      if (String(channel?.kind ?? "") !== "file") return [];
+      if (channel?.kind === "app") return [resolveTool(deps, "app", findOnApp)];
+      if (channel?.kind !== "file") return [];
       const row = await fileOfConversation(ctx.db, ctx.orgId, ctx.channelId);
       if (!row || row.deletedAt) return [];
       const kind = await mediaKindOf(ctx.db, row);
       if (!kind) return [];
       const file: ConversationFile = { id: row.id, title: row.title, kind, currentVersion: row.currentVersion };
-      return [lookTool(deps, file), commentTool(deps, file), resolveTool(deps, file)];
+      return [lookTool(deps, file), commentTool(deps, file), resolveTool(deps, "file", findOn(file))];
     },
   };
 }

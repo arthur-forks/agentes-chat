@@ -98,6 +98,12 @@ html:not([data-pointer]) .mf-pin:focus-visible {
   background: rgb(255 255 255 / 0.08);
 }
 
+/* The element under the pointer while marking: what a click comments on. */
+.mf-area--hover {
+  border-style: dashed;
+  background: rgb(255 255 255 / 0.06);
+}
+
 /* A pin's words on hover (the viewer). */
 .mf-peek {
   position: absolute;

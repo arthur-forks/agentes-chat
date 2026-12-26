@@ -45,7 +45,7 @@ const Thread = z
     id: z.uuid().openapi({ description: "The root message id (what replies carry as `threadId`)." }),
     channelId: z.uuid(),
     channelName: z.string(),
-    channelKind: z.enum(["channel", "dm", "task", "file", "code"]),
+    channelKind: z.enum(["channel", "dm", "task", "file", "code", "app"]),
     title: z.string().nullable().openapi({ description: "Null: show `rootText`." }),
     rootText: z.string(),
     rootDeleted: z.literal(true).optional().openapi({

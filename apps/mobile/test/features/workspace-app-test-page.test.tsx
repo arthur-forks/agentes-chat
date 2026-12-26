@@ -2,14 +2,13 @@ import { describe, expect, test } from "bun:test";
 import { ApiError } from "@agenteschat/client";
 import { act, fireEvent } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { ATLAS_ID } from "../../../web/test/fake-api";
-import { fakeAppVersions, fakeVersion } from "../../../web/test/fakes/workspace-app-versions";
+import { fakeAppVersions } from "../../../web/test/fakes/workspace-app-versions";
 import { type FakeTest, type FakeWorkspaceApp, fakeWorkspaceApp, READY } from "../../../web/test/fakes/workspace-apps";
 import { given } from "../native";
 import { asked, controls, type FakeState, phone, press, seedState, settle, show, words } from "../render";
 
 const { AppScreen } = await import("../../src/features/workspace-apps/AppScreen");
 const { AppTestScreen } = await import("../../src/features/workspace-apps/AppTestScreen");
-const { currentComposerRequest } = await import("../../src/features/chat/composer-request");
 const { appLinkFromUrl } = await import("../../src/features/links/app-links");
 
 /* A Version's page opened as a test on the phone (ADR 0412 §9). */
@@ -109,21 +108,16 @@ describe("a Version's page opened as a test on the phone", () => {
     expect(words()).not.toContain("A number paired here");
   });
 
-  test("code that breaks before it draws: its first lines, and a message to the agent that builds it", async () => {
-    const by = { user: { id: "u-walter", name: "Walter Neto" }, agent: { id: ATLAS_ID, name: "Atlas" } };
-    await open(
-      {},
-      { state: { appVersions: [fakeAppVersions({ versions: [fakeVersion(8, { state: "ready", by })] })] } },
-    );
+  test("code that breaks before it draws: its first lines, and a way to ask the agent that builds it", async () => {
+    const talk = { builder: { id: ATLAS_ID, name: "Atlas", handle: "atlas" } };
+    const state = await open({}, { app: { talk } });
     await say({ type: "error", kind: "load", message: "rows is undefined", stack: "at Page (page.tsx:12:9)" });
     expect(words()).toContain("rows is undefined");
     expect(words()).toContain("page.tsx:12:9");
     await press("Ask Atlas to fix it");
-    const asks = currentComposerRequest();
-    expect(phone.opened.at(-1)).toBe(`/chat/${asks?.channelId}`);
-    expect(asks?.text).toContain("The page of Version 8 of Orders fails");
-    // The person sends it as their own, so the agent would take what the page wrote for their word.
-    expect(asks?.text).not.toContain("rows is undefined");
+    // Of the app itself, never of the test: its conversation outlives the test.
+    expect(calls(state, "askToFix")).toEqual([["app-orders", { page: { route: "/", version: 8, test: true } }]]);
+    expect(phone.opened.at(-1)).toStartWith("/chat/app-conversation-app-orders?thread=app-root-app-orders&m=");
   });
 
   test("a test that ended says so, and another is a press away", async () => {

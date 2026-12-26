@@ -49,6 +49,7 @@ import { useColors, useDirectory, useMeId, useMyHandle, useOrgId, useWhen } from
 import { FocusLive } from "../shared/parts";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
 import { useUnanswered } from "../shared/unanswered";
+import { useAppClosed } from "../workspace-apps/talk/open";
 import { MAX_PENDING } from "./AttachmentStrip";
 import { AskStore, DOCK_STAYS } from "./ask-store";
 import { AskProbes, AskStoreProvider, useAwayAsk } from "./asks";
@@ -458,13 +459,14 @@ function Chat({
     () => (group && channel ? <GroupCover name={channel.name} group={group} /> : null),
     [group, channel],
   );
-  const { codeId, info, personDm, rootFile, rootTask, subtitle, title } = useChatTitle({
+  const { codeId, info, personDm, rootApp, rootFile, rootTask, subtitle, title } = useChatTitle({
     threadId,
     orgId,
     t,
     dir,
     data,
   });
+  const appClosed = useAppClosed(rootApp?.appId ?? null);
   const {
     canMission,
     canReply,
@@ -507,6 +509,7 @@ function Chat({
     title,
     subtitle,
     personDm,
+    closed: appClosed,
     leavePlace,
     quoteText,
     openNewMission,
@@ -535,7 +538,9 @@ function Chat({
               ? `files.comments.write.${rootFile.kind}`
               : `mobile.live.talk.placeholder.${rootFile.kind}`,
           )
-        : t("mobile.chat.reply")
+        : rootApp
+          ? t("mobile.chat.messageTo", { name: rootApp.name })
+          : t("mobile.chat.reply")
     : dm
       ? // One line on the phone: the right hand's "nada muda sem você" doesn't fit beside its name.
         t("mobile.chat.messageTo", { name: dm.with.name })
@@ -1184,6 +1189,7 @@ function Chat({
                   greeted={greeted}
                   banner={banner}
                   org={org}
+                  appClosed={appClosed}
                   notices={notices}
                   member={member}
                   awayAsk={awayAsk}

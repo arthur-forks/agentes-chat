@@ -550,7 +550,7 @@ const ManagedTask = z
         from: z
           .object({
             channelId: z.uuid(),
-            channelKind: z.enum(["channel", "dm", "task", "file", "code"]),
+            channelKind: z.enum(["channel", "dm", "task", "file", "code", "app"]),
             channelName: z.string().nullable(),
             threadId: z.uuid().nullable(),
             messageId: z.uuid().nullable(),

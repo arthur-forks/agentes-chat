@@ -21,6 +21,6 @@ export function messageRefLabel(t: TFunction, card: MessageCard | null | undefin
   if (!card) return t("messageRefs.noAccess");
   const words = { author: card.author, name: card.name };
   if (card.kind === "dm") return t("messageRefs.dmLabel", words);
-  if (card.kind === "file" || card.kind === "task") return t("messageRefs.conversationLabel", words);
+  if (card.kind !== "channel") return t("messageRefs.conversationLabel", words);
   return card.threadId ? t("messageRefs.threadLabel", words) : t("messageRefs.label", words);
 }

@@ -1,6 +1,6 @@
 {
-  "id": "4a4ca7ff-5afa-432c-9c91-4123c1fe208f",
-  "prevId": "d71292db-0056-42c4-9906-67f31d579f17",
+  "id": "c0a3283d-565b-4c8b-919b-4a33ec46adaa",
+  "prevId": "8e48045a-06e6-44d2-b915-66108e4796ee",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -36783,6 +36783,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "app_ref": {
+          "name": "app_ref",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
         "open_thread": {
           "name": "open_thread",
           "type": "boolean",
@@ -54654,6 +54660,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "conversation_channel_id": {
+          "name": "conversation_channel_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "conversation_root_id": {
+          "name": "conversation_root_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -54725,6 +54743,21 @@
           ],
           "isUnique": true,
           "where": "\"workspace_apps\".\"test_of\" is not null and \"workspace_apps\".\"deleted_at\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "workspace_apps_conversation": {
+          "name": "workspace_apps_conversation",
+          "columns": [
+            {
+              "expression": "conversation_channel_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -54821,6 +54854,19 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
+        },
+        "workspace_apps_conversation_channel_id_channels_id_fk": {
+          "name": "workspace_apps_conversation_channel_id_channels_id_fk",
+          "tableFrom": "workspace_apps",
+          "tableTo": "channels",
+          "columnsFrom": [
+            "conversation_channel_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -54858,7 +54904,8 @@
         "forum",
         "task",
         "file",
-        "code"
+        "code",
+        "app"
       ]
     },
     "public.channel_visibility": {

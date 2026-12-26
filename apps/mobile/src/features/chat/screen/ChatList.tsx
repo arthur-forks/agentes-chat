@@ -60,6 +60,7 @@ import { RightHandIntro } from "../../right-hand/Intro";
 import { type Directory, useColors, type useWhen } from "../../shared/hooks";
 import { agentLook } from "../../shared/logic";
 import { RetryLine } from "../../shared/TeamSkyEmpty";
+import { AppTalkTop } from "../../workspace-apps/talk/rows";
 import type { AskStore } from "../ask-store";
 import { useAskWatch } from "../asks";
 import { usePullPastEnd } from "../ChatPeek";
@@ -1174,6 +1175,8 @@ export function ChatList({
           return dayLine(item.text);
         case "origin":
           return <FileOrigin artifactId={item.artifactId} kind={item.fileKind} />;
+        case "appOrigin":
+          return <AppTalkTop appId={item.appId} />;
         case "codeOrigin":
           return <CodeOrigin sessionId={item.sessionId} />;
         case "codingRequest":

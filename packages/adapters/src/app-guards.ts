@@ -421,6 +421,16 @@ export const APP_PAGE_MESSAGES_A_SECOND = 200;
 /** Moves of a page in 10 seconds that get a step of their own in the browser's history; the rest take the last one's place. */
 export const APP_PAGE_MOVES = 20;
 export const APP_PAGE_MOVES_MS = 10 * SECOND;
+/**
+ * An element somebody marks on a page (ADR 0412 §12): its place in the page's tree and the words it showed, in characters,
+ * and how many places of the comments a page is asked to follow at once. The newest ones: the rest stay in the list.
+ */
+export const APP_MARK_PATH_CHARS = 300;
+export const APP_MARK_WORDS_CHARS = 200;
+export const APP_MARKS_FOLLOWED = 100;
+/** What "Ask the builder to fix it" sends of a page that failed: its newest errors, and of each this many characters. */
+export const APP_FIX_ERRORS = 3;
+export const APP_FIX_ERROR_CHARS = 2000;
 /** Errors one opening of a page reports, and one person's pages of one app in a minute. Chosen, not yet measured. */
 export const APP_PAGE_REPORTS = 10;
 export const APP_PAGE_REPORTS_A_MINUTE = 30;

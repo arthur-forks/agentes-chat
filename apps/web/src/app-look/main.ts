@@ -163,6 +163,8 @@ async function draw() {
         open: nothing,
         file: nothing,
         sound: nothing,
+        rects: nothing,
+        marked: nothing,
       },
       pick: async () => null,
       record: async () => null,

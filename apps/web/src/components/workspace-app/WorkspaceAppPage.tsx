@@ -26,6 +26,8 @@ import { softBreaks } from "@/lib/soft-breaks";
 import { useRealtimeConnection } from "@/realtime/context";
 import { AppFrame } from "./AppFrame";
 import { AppActs } from "./AppState";
+import { BrokenPage } from "./conversation/AskBuilder";
+import { useAppBeside } from "./conversation/useAppBeside";
 import { ConnectOrLend, LendingCard, LendingDialog } from "./Lending";
 import { RequestDialog } from "./ReachRequest";
 import { ShareApp } from "./ShareApp";
@@ -68,6 +70,20 @@ export function WorkspaceAppPage({ app }: { app: string }) {
   useEffect(() => {
     if (handle && handle !== app) history.replace(appPath(org.id, handle, route), history.location.state);
   }, [handle, app, org.id, route, history]);
+
+  // Whoever may have it changed talks with the agent that builds it, but of an app agentes.chat holds.
+  const talks = opened?.viewer.level === "edit" && opened.without !== "held";
+  const beside = useAppBeside({
+    app: opened?.app ?? null,
+    reads: talks,
+    begins: opened?.without !== "archived",
+    page:
+      opened?.page && !card.shows
+        ? { version: opened.page.version, test: false, marks: opened.page.kit.marks === true }
+        : null,
+    route,
+    go,
+  });
 
   if (!opened) {
     if (!error)
@@ -115,37 +131,40 @@ export function WorkspaceAppPage({ app }: { app: string }) {
                 {t("workspaceApps.draft")}
               </Chip>
             )}
-            {(reads || opened.holds) && !archived && (
-              <span className="app-page__acts ac-acts">
-                {opened.holds && (
-                  <Button size="sm" asChild>
-                    <Link to="/org/$orgId/settings/lent/$app" params={{ orgId: org.id, app: opened.app.handle }}>
-                      {t("workspaceApps.lending.open")}
-                    </Link>
-                  </Button>
-                )}
-                {reads && (
-                  <Button size="sm" asChild>
-                    {manages ? (
-                      <ManageLink app={opened.app.handle} />
-                    ) : (
-                      <Link to="/org/$orgId/app-versions/$app" params={{ orgId: org.id, app: opened.app.handle }}>
-                        {t("workspaceApps.versions.title")}
-                      </Link>
-                    )}
-                  </Button>
-                )}
-                {manages && !closed && !opened.app.draft && (
-                  <Button size="sm" onClick={() => setSharing(true)}>
-                    {t("workspaceApps.share.open")}
-                  </Button>
-                )}
-              </span>
-            )}
           </div>
+          {(beside.buttons || ((reads || opened.holds) && !archived)) && (
+            <span className="app-page__acts ac-acts">
+              {opened.holds && !archived && (
+                <Button size="sm" asChild>
+                  <Link to="/org/$orgId/settings/lent/$app" params={{ orgId: org.id, app: opened.app.handle }}>
+                    {t("workspaceApps.lending.open")}
+                  </Link>
+                </Button>
+              )}
+              {reads && !archived && (
+                <Button size="sm" asChild>
+                  {manages ? (
+                    <ManageLink app={opened.app.handle} />
+                  ) : (
+                    <Link to="/org/$orgId/app-versions/$app" params={{ orgId: org.id, app: opened.app.handle }}>
+                      {t("workspaceApps.versions.title")}
+                    </Link>
+                  )}
+                </Button>
+              )}
+              {manages && !closed && !archived && !opened.app.draft && (
+                <Button size="sm" onClick={() => setSharing(true)}>
+                  {t("workspaceApps.share.open")}
+                </Button>
+              )}
+              {beside.buttons}
+            </span>
+          )}
         </>
       }
+      talk={beside.docked}
     >
+      {beside.panel}
       {paused && (
         <div className="app-page__strip ac-actline" role="status">
           <span className="ac-iconline">
@@ -234,6 +253,20 @@ export function WorkspaceAppPage({ app }: { app: string }) {
           onOpen={(kind, id) => void appOpenPath(api, org.id, kind, id).then((path) => path && history.push(path))}
           onConnect={setConnecting}
           onReview={(only) => setReviewing({ only })}
+          marks={beside.marks}
+          broken={
+            talks
+              ? (why, retry) => (
+                  <BrokenPage
+                    app={{ id, name: called }}
+                    page={{ route, version: page.version, test: false }}
+                    why={why}
+                    onRetry={retry}
+                    onAsked={beside.show}
+                  />
+                )
+              : undefined
+          }
         />
       ) : (
         why && (
@@ -354,9 +387,10 @@ function Asks({
   );
 }
 
-export function Shell({ head, children }: { head?: ReactNode; children: ReactNode }) {
+/** `talk`: its conversation is docked beside it, and the page keeps clear of it. */
+export function Shell({ head, talk, children }: { head?: ReactNode; talk?: boolean; children: ReactNode }) {
   return (
-    <div className="app-page">
+    <div className="app-page" data-talk={talk || undefined}>
       <header className="app-page__head">
         <NavToggle />
         {head}

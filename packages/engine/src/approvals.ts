@@ -74,7 +74,7 @@ import { maySql, type RolePermission } from "./permissions";
 import { keysOfCall, RUN_CODE_TOOL, routineOwnsActions } from "./routine-keys";
 import { ACTIVE_RUN_STATUSES } from "./run-inbox";
 import { accountInUse, pauseRefusal } from "./standing";
-import { fileConversationReaderSql, taskReaderSql } from "./task-access";
+import { conversationReaderSql } from "./task-access";
 import { shownInput } from "./tool-detail";
 import { AHEAD_GRACE_MS, type Approval, isSensitive, readsSqlOnly, routineCall, unaskedAtNever } from "./tools/gateway";
 import { canonicalJson } from "./tools/json-schema";
@@ -2355,10 +2355,9 @@ const seenBy = (db: Database, orgId: string, actorId: string) =>
         .from(channelMembers)
         .where(and(eq(channelMembers.orgId, orgId), eq(channelMembers.userId, actorId))),
     ),
-    // A task's conversation (ADR 0145): people are never its members; whoever sees the task sees its cards. A live
-    // file's (ADR 0199): whoever reads the file.
-    taskReaderSql(sql`${approvals.channelId}`, sql`${actorId}::text`),
-    fileConversationReaderSql(sql`${approvals.channelId}`, sql`${actorId}::text`),
+    // A task's conversation (ADR 0145), a live file's (ADR 0199) and an app's (ADR 0412): people are never its members;
+    // whoever reads what it stands for sees its cards.
+    conversationReaderSql(sql`${approvals.channelId}`, sql`${actorId}::text`),
   );
 
 /** One in someone's own connection (`approvers.personal`): only they and who is in its conversation list it. */

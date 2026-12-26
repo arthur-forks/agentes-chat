@@ -58,12 +58,12 @@ test("a page draws with the core and its pieces, one React and one page around t
 });
 
 test("nothing in a script can end the tag it is written in", () => {
-  for (const { script } of [kit.core, ...PIECES.map((name) => kit.pieces[name])])
+  for (const { script } of [kit.core, kit.marks, ...PIECES.map((name) => kit.pieces[name])])
     expect(script).not.toMatch(/<\/script|<!--/i);
 });
 
 test("no stylesheet asks for anything outside itself", () => {
-  for (const { styles } of [kit.core, ...PIECES.map((name) => kit.pieces[name])])
+  for (const { styles } of [kit.core, kit.marks, ...PIECES.map((name) => kit.pieces[name])])
     expect(styles.match(/url\((?!["']?(?:data:|#))[^)]*\)|@import/g)).toBeNull();
 });
 

@@ -283,6 +283,9 @@ export function appVersionHref(
 /** A Version's page opened as a test (ADR 0412 §9). `route`: where in the app, as it was written. */
 export const appTestHref = (app: string, version: number, route?: string | null): AppHref =>
   `/app-tests/${encodeURIComponent(app)}/${version}${route && route !== "/" ? `?route=${encodeURIComponent(route)}` : ""}`;
+/** An app with its own conversation over it (ADR 0412 §12), at a message or as it stands. */
+export const appTalkHref = (app: string, message?: string | null): AppHref =>
+  `/apps/${encodeURIComponent(app)}?talk=${message && isSafeId(message) ? message : "open"}`;
 /** What the tests of one Version did, or one of an app's Test runs (ADR 0412 §10). */
 export const appTestRunsHref = (app: string, version: number): AppHref =>
   `/app-test-runs/${encodeURIComponent(app)}?version=${version}`;
@@ -591,6 +594,8 @@ export function notificationHref(
     return `/mission/${s.missionId}`;
   // A message in a live file's conversation (ADR 0199): the file, which opens its conversation at that message.
   if (isSafeId(s.artifactId)) return fileHref(s.artifactId, isSafeId(s.messageId) ? s.messageId : null);
+  // One in an app's own conversation (ADR 0412 §12): the app, with it at that message.
+  if (s.workspaceAppId && s.appHandle && isSafeId(s.messageId)) return appTalkHref(s.appHandle, s.messageId);
   // A reply in a task's conversation (ADR 0145): the task, which opens its conversation at that message.
   if (s.issueNumber != null && Number.isSafeInteger(s.issueNumber))
     return isSafeId(s.messageId) ? `/issues/${s.issueNumber}?m=${s.messageId}` : `/issues/${s.issueNumber}`;

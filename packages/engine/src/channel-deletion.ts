@@ -136,19 +136,7 @@ export async function endChannelWork(deps: AgentDeletionDeps, actorId: string, o
   caches.channels.delete(`${orgId}:${channelId}`);
   caches.channelMembers.delete(`${orgId}:${channelId}`);
   await deleteChannelRoutines(deps, actorId, orgId, channelId);
-  const live = await db
-    .select()
-    .from(agentRuns)
-    .where(
-      and(
-        eq(agentRuns.orgId, orgId),
-        eq(agentRuns.channelId, channelId),
-        inArray(agentRuns.status, [...ACTIVE_RUN_STATUSES]),
-      ),
-    );
-  for (const run of live) {
-    await stopRun(deps, orgId, run, "channel", { type: "system", reason: "channel_deleted" }).catch(() => null);
-  }
+  await stopChannelRuns(deps, orgId, channelId);
   const open = await db
     .select()
     .from(missions)
@@ -167,6 +155,22 @@ export async function endChannelWork(deps: AgentDeletionDeps, actorId: string, o
   await publishChannelsChanged(deps.pubsub, orgId);
   // Its files leave the Drive with it.
   await publishListChanged(deps.pubsub, orgId, "artifacts");
+}
+
+/** Stops every run that is going on in the channel. */
+export async function stopChannelRuns(deps: Parameters<typeof stopRun>[0], orgId: string, channelId: string) {
+  const live = await deps.db
+    .select()
+    .from(agentRuns)
+    .where(
+      and(
+        eq(agentRuns.orgId, orgId),
+        eq(agentRuns.channelId, channelId),
+        inArray(agentRuns.status, [...ACTIVE_RUN_STATUSES]),
+      ),
+    );
+  for (const run of live)
+    await stopRun(deps, orgId, run, "channel", { type: "system", reason: "channel_deleted" }).catch(() => null);
 }
 
 /** Job: a deleted channel's contents go, in one transaction; a no-op for a channel that isn't deleted. */

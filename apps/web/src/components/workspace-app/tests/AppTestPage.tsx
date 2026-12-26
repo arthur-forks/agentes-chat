@@ -1,26 +1,25 @@
-import { ApiError, useApi, useWorkspaceAppVersion, type WorkspaceAppPage } from "@agenteschat/client";
+import { ApiError, useApi, type WorkspaceAppPage } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { appPath } from "@agenteschat/client/lib/workspace-app-address";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { useWorkspaceAppTest } from "@agenteschat/client/lib/workspace-app-host";
 import { appOpenPath, appWithoutPage } from "@agenteschat/client/lib/workspace-app-page";
 import { appTestPath, pairingStrip, useTestPlay } from "@agenteschat/client/lib/workspace-app-test";
-import { AppMark, Button, Chip, EmptyState, Icon } from "@agenteschat/ui";
+import { AppMark, Button, Chip, Icon } from "@agenteschat/ui";
 import { Link, useRouter } from "@tanstack/react-router";
-import { type CSSProperties, useCallback, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AppLink } from "@/chat/AppLink";
-import { AskAgentButton } from "@/components/AskAgentButton";
 import { ErrorState, LoadingPage } from "@/components/Loading";
 import { COMPACT_QUERY, DESKTOP_QUERY, useMediaQuery } from "@/components/NavDrawer";
 import { useOrg } from "@/components/org-context";
 import { useAppRoute } from "@/hooks/useAppRoute";
-import { useDirectory } from "@/hooks/useDirectory";
 import { useNow } from "@/hooks/useNow";
 import { usePageTitle } from "@/lib/page-title";
 import { useRealtimeConnection } from "@/realtime/context";
 import { AppFrame } from "../AppFrame";
-import { AppText } from "../activity/ActivityParts";
+import { BrokenPage } from "../conversation/AskBuilder";
+import { useAppBeside } from "../conversation/useAppBeside";
 import { ConnectOrLend, LendingDialog } from "../Lending";
 import { Shell, State } from "../WorkspaceAppPage";
 import { Switches, SwitchesDialog } from "./Switches";
@@ -56,6 +55,18 @@ export function AppTestPage({ app, version }: { app: string; version: number }) 
   const its = opened?.test;
   // What a page asks of the app's accounts is about the app itself: a test has none of its own.
   const itself = opened && { id: its?.of ?? opened.app.id, name: opened.app.name };
+  const beside = useAppBeside({
+    app: itself ?? null,
+    // Whoever opens a Version as a test may have the app changed: the server says so again.
+    reads: opened?.viewer.level === "edit",
+    page: page && opened ? { version, test: true, marks: opened.page?.kit.marks === true } : null,
+    route,
+    go,
+  });
+  // Beside the page there is room for one of them: the conversation takes the switches' place until they are asked for.
+  useEffect(() => {
+    if (beside.docked) setSwitching(false);
+  }, [beside.docked]);
   const done = () => {
     setConnecting(null);
     setReviewing(null);
@@ -87,22 +98,25 @@ export function AppTestPage({ app, version }: { app: string; version: number }) 
           <div className="app-page__title">
             {opened && <h1 className="app-page__name">{opened.app.name}</h1>}
             <Chip tone="neutral">{over ? t("workspaceApps.test.over.ended") : title}</Chip>
-            <span className="app-page__acts ac-acts">
-              <Button size="sm" asChild>
-                <Link to="/org/$orgId/app-versions/$app/$version" params={{ orgId: org.id, app, version }}>
-                  {t("workspaceApps.versions.see")}
-                </Link>
-              </Button>
-              {page && (
-                <Button size="sm" icon="settings" aria-expanded={switches} onClick={() => setSwitching(!switches)}>
-                  {t("workspaceApps.test.shown")}
-                </Button>
-              )}
-            </span>
           </div>
+          <span className="app-page__acts ac-acts">
+            <Button size="sm" asChild>
+              <Link to="/org/$orgId/app-versions/$app/$version" params={{ orgId: org.id, app, version }}>
+                {t("workspaceApps.versions.see")}
+              </Link>
+            </Button>
+            {page && (
+              <Button size="sm" icon="settings" aria-expanded={switches} onClick={() => setSwitching(!switches)}>
+                {t("workspaceApps.test.shown")}
+              </Button>
+            )}
+            {beside.buttons}
+          </span>
         </>
       }
+      talk={beside.docked}
     >
+      {beside.panel}
       <div className="app-page__strip ac-actline" role="status">
         <span className="ac-iconline">
           <Icon name={over ? "stop" : "info"} size={16} />
@@ -150,9 +164,18 @@ export function AppTestPage({ app, version }: { app: string; version: number }) 
               onReview={(only) => setReviewing({ only })}
               playing={playing}
               shown={play}
-              broken={(why, retry) => (
-                <Broken app={app} name={opened.app.name} version={version} why={why} onRetry={retry} />
-              )}
+              marks={beside.marks}
+              broken={(why, retry) =>
+                itself && (
+                  <BrokenPage
+                    app={itself}
+                    page={{ route, version, test: true }}
+                    why={why}
+                    onRetry={retry}
+                    onAsked={beside.show}
+                  />
+                )
+              }
             />
           </div>
           {switches && desktop && (
@@ -242,54 +265,6 @@ function Pairing({
           {label}
         </Button>
       )}
-    </div>
-  );
-}
-
-/** The page's code broke before it drew anything: how it broke, for whoever builds the app, and the way to ask them. */
-function Broken({
-  app,
-  name,
-  version,
-  why,
-  onRetry,
-}: {
-  app: string;
-  name: string;
-  version: number;
-  why: string | null;
-  onRetry: () => void;
-}) {
-  const { t } = useTranslation();
-  const { org } = useOrg();
-  const { data } = useWorkspaceAppVersion(org.id, app, version, {});
-  const { agents } = useDirectory(org.id);
-  const builder = agents.find(({ id }) => id === data?.version.by.agent?.id);
-  return (
-    <div className="app-page__state">
-      <div className="app-test__broke">
-        <EmptyState
-          size="panel"
-          icon="alert"
-          title={t("workspaceApps.states.failed.title", { name })}
-          actions={
-            <>
-              {builder && (
-                <AskAgentButton
-                  agent={builder}
-                  variant="primary"
-                  label={t("workspaceApps.test.askBuilder", { name: builder.name })}
-                  draft={t("workspaceApps.test.askDraft", { version, app: name })}
-                />
-              )}
-              <Button onClick={onRetry}>{t("common.retry")}</Button>
-            </>
-          }
-        >
-          {!why && t("workspaceApps.states.failed.line")}
-        </EmptyState>
-        {why && <AppText text={why} label={t("workspaceApps.states.failed.title", { name })} />}
-      </div>
     </div>
   );
 }

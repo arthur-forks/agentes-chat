@@ -3,7 +3,7 @@ import { and, type Database, type Executor, eq, inArray, isNull, or, type SQL, s
 import { recordAudit } from "./audit";
 import { notifyRoutinePaused } from "./notification-producers";
 import { channelMaySql } from "./permissions";
-import { fileConversationReaderSql, taskReaderSql } from "./task-access";
+import { readsWhatItStandsForSql } from "./task-access";
 
 const { routines, routineRuns, outbox, channels, channelMembers, organizationMembers } = schema;
 
@@ -87,7 +87,7 @@ export const routineJobAlive = (routineRunId: typeof routineRuns.id | SQL) => {
 /**
  * Whether this person can still post in that conversation: a member of the organization and of it who may post there
  * (ADR 0134). A task's conversation has no people as members: whoever reads the task may post there (ADR 0145); a
- * live file's, whoever reads the file (ADR 0199).
+ * live file's, whoever reads the file (ADR 0199); an app's, whoever may have it changed (ADR 0412).
  */
 export async function personCanPost(db: Executor, orgId: string, userId: string, channelId: string): Promise<boolean> {
   const [row] = await db
@@ -95,8 +95,7 @@ export async function personCanPost(db: Executor, orgId: string, userId: string,
       may: channelMaySql(orgId, channelId, userId, "post"),
       member: channelMembers.id,
       archivedAt: channels.archivedAt,
-      taskReader: sql<boolean>`${channels.kind} = 'task' and ${taskReaderSql(sql`${channels.id}`, sql`${userId}::text`)}`,
-      fileReader: sql<boolean>`${channels.kind} = 'file' and ${fileConversationReaderSql(sql`${channels.id}`, sql`${userId}::text`)}`,
+      reader: readsWhatItStandsForSql(sql`${userId}::text`),
     })
     .from(organizationMembers)
     .innerJoin(channels, and(eq(channels.id, channelId), eq(channels.orgId, orgId)))
@@ -109,11 +108,7 @@ export async function personCanPost(db: Executor, orgId: string, userId: string,
       ),
     )
     .where(and(eq(organizationMembers.orgId, orgId), eq(organizationMembers.userId, userId)));
-  const reader =
-    row?.taskReader === true ||
-    String(row?.taskReader) === "t" ||
-    row?.fileReader === true ||
-    String(row?.fileReader) === "t";
+  const reader = row?.reader === true || String(row?.reader) === "t";
   return Boolean(row && !row.archivedAt && (row.member || reader) && row.may);
 }
 

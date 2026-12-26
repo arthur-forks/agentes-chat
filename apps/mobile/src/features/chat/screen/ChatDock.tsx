@@ -64,6 +64,7 @@ type AnimatedViewStyle = ComponentProps<typeof Animated.View>["style"];
  */
 export function ChatDock({
   lift,
+  appClosed,
   peekAgentId,
   showList,
   placed,
@@ -214,6 +215,8 @@ export function ChatDock({
     | "onRecording"
   > & {
     lift: number;
+    /** It is of an app that is archived (`useAppClosed`). */
+    appClosed: boolean;
     showList: boolean;
     /** The list is where it opens (at its end, or at what is new): before that there is no way back to offer. */
     placed: boolean;
@@ -285,6 +288,11 @@ export function ChatDock({
     // Being deleted, it reads as ever and takes no message, nor anyone joining (ADR 0088 §7).
     <Text variant="footnote" tone="muted" style={styles.readOnly}>
       {t("deleting.composer")}
+    </Text>
+  ) : appClosed ? (
+    // An archived app's own conversation (ADR 0412 §12): what was said there is to read.
+    <Text variant="footnote" tone="muted" style={styles.readOnly}>
+      {t("errors.workspaceApps.archived")}
     </Text>
   ) : member && dmAgent && !canTalk(dmAgent) ? (
     <AgentLocked agent={dmAgent} />

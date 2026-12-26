@@ -155,6 +155,8 @@ import { waitingOnPerson, waitingOnPersonBlock } from "./waiting";
 import { workBrief } from "./works";
 import type { AssignmentMark } from "./workspace-apps/assignments/behind";
 import { APP_WORK_PLACE, ASSIGNED_RULES } from "./workspace-apps/assignments/prompt";
+import { appConversationBrief } from "./workspace-apps/conversation/brief";
+import { appFixLine, appRefLine } from "./workspace-apps/conversation/ref";
 import { workspaceAppOf } from "./workspace-apps/posts/author";
 import { workspaceMode } from "./workspace-mode";
 
@@ -1720,6 +1722,11 @@ export async function buildRunContext(
     root && channel.kind === "file"
       ? await fileConversationBrief(db, run.orgId, root.meta, agent.id).catch(() => null)
       : null;
+  // An App conversation (ADR 0412 §12): the app in focus, as it is now.
+  const appBrief =
+    root && channel.kind === "app"
+      ? await appConversationBrief(db, run.orgId, channel.id, agent.id).catch(() => null)
+      : null;
   // A code session's conversation (ADR 0215): the repository, branch and worktree it works in, read from the session
   // now. Its first turn is told to install the project when the worktree is new: an agent's message from where the
   // session was opened (its range, ADR 0029) is no turn of its own. A conversation after the first knows its number
@@ -2012,6 +2019,7 @@ export async function buildRunContext(
     ...(briefing ? await briefing.then((text) => (text ? [{ conversation: true, text }] : [])) : []),
     ...(issueBrief ? [{ conversation: true, text: issueBrief }] : []),
     ...(fileBrief ? [{ conversation: true, text: fileBrief }] : []),
+    ...(appBrief ? [{ conversation: true, text: appBrief }] : []),
     ...(codeBrief ? [{ conversation: true, text: codeBrief }] : []),
     // Follows the session's phones as people add or take them out: a resumed session reads it again when it changed.
     ...(phonesBrief ? [{ conversation: true, refresh: true, text: phonesBrief }] : []),
@@ -2120,7 +2128,7 @@ export async function buildRunContext(
                   names,
                   org,
                 )}${appSurfaceTurnLine(await appSurfaceTurn)}`
-              : `# Where you are\n${channel.kind === "file" ? "A live file's own conversation (# This conversation says which)" : `Channel #${channel.name}${channel.topic ? ` (topic: ${channel.topic})` : ""}`}, replying ${flat ? "in the channel" : "in a thread"}. Members: ${memberList}.${
+              : `# Where you are\n${channel.kind === "file" ? "A live file's own conversation (# This conversation says which)" : channel.kind === "app" ? "A Workspace app's own conversation (# This conversation says which)" : `Channel #${channel.name}${channel.topic ? ` (topic: ${channel.topic})` : ""}`}, replying ${flat ? "in the channel" : "in a thread"}. Members: ${memberList}.${
                   otherAgents
                     ? `\nOther agents here and what they can do: ${otherAgents}. Never answer for another agent or guess its permissions: say what this list shows, or ask it yourself (ask_agent) when you need its answer, or hand it work (tell_agent): what comes of either reaches you here by itself. News another agent only needs to know goes with \`heads_up: true\`, to the one it concerns, never to every agent. Never relay to another agent what the person asked that agent directly: it got the message and answers it itself. Only a message that reached you while you worked ("[New message from …, while you were working]") and plainly asks another agent here without @mentioning it is the exception: only you got it, so hand it to that agent (tell_agent) and say so in a few words, never that it already has it. Ask another agent with ask_agent and hand it work with tell_agent, not with an @mention here: a mention is credit or a reference, and wakes it only when it plainly asks it to act${options.followUp ? " (to wait for something use follow_up, not a mention)" : ""}. Never restate or confirm another agent's answer to the person: add only what is new, linking its message, and tell an agent whose answer is wrong privately (tell_agent), not here. Never name your tools to people.`
                     : ""
@@ -3204,14 +3212,14 @@ function fileList(meta: Message["meta"] | undefined): string {
  * Files attached to someone else's message (a person's or another agent's): titles and ids, so the agent can open or
  * send them with its file tools instead of searching the Drive for a file by name. Then a voice message's recording by
  * its clip id, which the file tools resolve on demand (ADR 0100), and what the message points at in a live file
- * (`meta.liveRef`, ADR 0199), and the coding sessions it mentions (ADR 0320).
+ * (`meta.liveRef`, ADR 0199) or on an app's page (`meta.appRef`, ADR 0412 §12), and the coding sessions it mentions (ADR 0320).
  */
 export function attachedLine(m: Pick<Message, "meta">): string {
   const list = fileList(m.meta);
   const files = list
     ? `\n(attached files: ${list}; open each with read_artifact before you answer about it; if one is unreadable to you, give the reason and way out the tool gave)`
     : "";
-  return `${files}${recordingLine(m.meta)}${liveRefLine(m.meta)}${codingRefsLine(m.meta)}`;
+  return `${files}${recordingLine(m.meta)}${liveRefLine(m.meta)}${appRefLine(m.meta)}${appFixLine(m.meta)}${codingRefsLine(m.meta)}`;
 }
 
 /** A voice message's recording, for when the voice itself is needed (`voiceRecording`); its words are the body. */

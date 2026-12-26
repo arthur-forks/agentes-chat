@@ -1,5 +1,6 @@
 import type { Message } from "@agenteschat/client";
 import { VOICE_COUNTDOWN_MS, VOICE_MAX_MS, VOICE_SPEEDS, voiceParts } from "@agenteschat/client/lib/voice";
+import { appRefSent } from "@agenteschat/client/lib/workspace-app-conversation";
 import { contrastOf, mixHex } from "@agenteschat/ui/agent/engine";
 import type { VoiceSend } from "./outbox";
 
@@ -147,7 +148,7 @@ export function spokenWords(message: Pick<Message, "body" | "meta" | "local">): 
 
 export const hasWords = (message: Pick<Message, "body" | "meta" | "local">) => spokenWords(message) !== null;
 
-/** The upload's form fields besides the recording; an older server ignores `text`, `attachments` and `liveRef`. */
+/** The upload's form fields besides the recording; an older server ignores `text`, `attachments`, `liveRef` and `appRef`. */
 export function voiceFields(item: VoiceSend): [string, string][] {
   const fields: [string, string][] = [
     ["durationMs", String(item.durationMs)],
@@ -163,6 +164,7 @@ export function voiceFields(item: VoiceSend): [string, string][] {
     const { artifactId, selection } = item.liveRef;
     fields.push(["liveRef", JSON.stringify(selection ? { artifactId, selection } : { artifactId })]);
   }
+  if (item.appRef) fields.push(["appRef", JSON.stringify(appRefSent(item.appRef))]);
   return fields;
 }
 
@@ -187,6 +189,7 @@ export const localVoiceMessage = (item: VoiceSend): Message => ({
     },
     ...(item.artifacts?.length ? { artifacts: item.artifacts } : {}),
     ...(item.liveRef ? { liveRef: item.liveRef } : {}),
+    ...(item.appRef ? { appRef: item.appRef } : {}),
     // Why it didn't go yet, under "Não foi enviada" once it failed: a sender is never left guessing.
     ...(item.lastError ? { sendError: item.lastError } : {}),
     // The server has it (it answered 202): it posts the message once the words are made out, which can take a moment;

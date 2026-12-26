@@ -56,6 +56,8 @@ export const voiceClips = pgTable(
      * arrived and posted as the message's `meta.liveRef`, as a typed message's.
      */
     liveRef: jsonb().$type<{ artifactId: string; selection?: unknown }>(),
+    /** In an App conversation (ADR 0412 §12): the place of the app's page it is about, posted as `meta.appRef`. */
+    appRef: jsonb().$type<Record<string, unknown>>(),
     /** Sent from the thread panel ("Responder"): the message opens its thread by reply, as a typed one does. */
     openThread: boolean().notNull().default(false),
     /** Where the take came from when not an app (an outside chat surface, ADR 0187): the message's `meta.via`. */
