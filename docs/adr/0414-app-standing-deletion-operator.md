@@ -43,8 +43,8 @@
   comes to lend names its entries so. It names no private channel its reader doesn't know of, and no file they can't
   read. A pause for the day's computing is one entry of the workspace's, not each app's, and an entry from before the
   column is in no app's list. §13 is `packages/engine/src/workspace-apps/product-events.ts`: each event is queued with the change it tells of, and
-  `app_used` as a page is given, or once the card that stands before it is answered (ADR 0409 §8), with nobody waiting for it. Each entry and event of what isn't
-  written yet comes with it: who took control of a Visit (ADR 0411). A deleted app's entries stay, for `app_id` is no foreign key, and so does what product
+  `app_used` as a page is given, or once the card that stands before it is answered (ADR 0409 §8), with nobody waiting for it. Who took control of a page that a
+  Visit handed to people is an entry too (ADR 0411 §10). A deleted app's entries stay, for `app_id` is no foreign key, and so does what product
   analytics is still to hear of it. Its posts stay with the name it had
   last (§6: table `workspace_app_posts`), and so do their files. A Sign-in
   client saved, replaced and removed is an entry with its host and its client ID, the operator reads how many a workspace has

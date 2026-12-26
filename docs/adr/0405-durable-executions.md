@@ -37,7 +37,7 @@
   (`usage/`), who reads what was read in their name (§10) ADR 0409's (`views/reads.ts`), and the builder's reads ADR 0412's
   (`activity/tool.ts`, `tests/look.ts`). Not written yet: of §9 the notice on an app and on its executions that a suspension cut
   work of theirs (the Step's own page says which try was cut off and that it doesn't count, where that try had written or
-  logged something); of §11 a screen that lists a test's executions.
+  logged something). A test's executions are read from its Test run (ADR 0412 §10, `tests/ran.ts`).
 
 ## Context
 

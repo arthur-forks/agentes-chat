@@ -319,7 +319,8 @@ The App kit's file parts and the manage page's files (ADR 0415).
 ### 14. The long tail
 
 Every other label, audit line and notification line is written when its screen is built, from the words the accepted
-prototypes drew and under §4 to §7. What is still to be worded, by the ADR that owns the screen:
+prototypes drew and under §4 to §7. What was still to be worded as this was decided, by the ADR that owns the screen. What each
+came to say as it was built is in the language files:
 
 - **The sidebar and an app's page** (ADR 0401): the strip over a Draft's page, and what the screens say
   where apps are off, with the reason where the server's database is why (ADR 0404).
