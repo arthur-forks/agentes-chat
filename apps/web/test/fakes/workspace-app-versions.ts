@@ -2,6 +2,7 @@
 import {
   type ApiClient,
   ApiError,
+  type WorkspaceAppRebuild,
   type WorkspaceAppVersion,
   type WorkspaceAppVersionFile,
   type WorkspaceAppVersionLine,
@@ -17,6 +18,8 @@ export interface FakeVersion extends WorkspaceAppVersionLine, Partial<Rest> {
 }
 export interface FakeAppVersions extends Head {
   versions: FakeVersion[];
+  /** The live one built again for a newer App kit. */
+  rebuild?: WorkspaceAppRebuild;
   /** Goes live just before somebody's click arrives. */
   overtakenBy?: number;
   /** What a click comes to; unset: it goes live. */
@@ -88,8 +91,16 @@ export function createFakeAppVersions(
   const headOf = ({ app, manages, alone, standing, live }: FakeAppVersions): Head => ({
     ...{ app, manages, alone, standing, live },
   });
-  const lineOf = ({ number, message, state, by, createdAt, liveAt }: FakeVersion): WorkspaceAppVersionLine => ({
-    ...{ number, message, state, by, createdAt, liveAt },
+  const lineOf = ({
+    number,
+    message,
+    state,
+    by,
+    createdAt,
+    liveAt,
+    rebuiltOf,
+  }: FakeVersion): WorkspaceAppVersionLine => ({
+    ...{ number, message, state, by, createdAt, liveAt, rebuiltOf },
   });
   const versionOf = (app: string, number: number) => {
     const found = of(app).versions.find((one) => one.number === number);
@@ -109,6 +120,7 @@ export function createFakeAppVersions(
     const shown = older.slice(0, 30);
     return {
       ...headOf(app),
+      rebuild: app.rebuild ?? null,
       versions: shown.map(lineOf),
       next: older.length > shown.length ? (shown.at(-1)?.number ?? null) : null,
     };
@@ -175,3 +187,28 @@ export function createFakeAppVersions(
     },
   };
 }
+
+const BUILT_AGAIN = "2026-12-24T03:00:00.000Z";
+/** The live Version built again from its own source: number 9, ready, and until when the live one works. */
+export const fakeRebuilt = (): Partial<FakeAppVersions> => ({
+  versions: [
+    fakeVersion(9, {
+      ...{ state: "ready", message: "Sort the orders by date", createdAt: BUILT_AGAIN, rebuiltOf: 7 },
+      by: { user: null, agent: null },
+    }),
+    ...fakeAppVersions().versions,
+  ],
+  rebuild: { version: 7, made: 9, problems: [], until: "2027-12-20T12:00:00.000Z" },
+});
+/** One that couldn't be built again, and what in its source stopped it. */
+export const fakeNotRebuilt = (): Partial<FakeAppVersions> => ({
+  rebuild: {
+    version: 7,
+    made: null,
+    problems: [
+      "page.tsx, line 12: Property 'tone' does not exist on type 'ButtonProps'.",
+      "page.tsx, line 40: Module '@agenteschat/app-kit' has no exported member 'Sheet'.",
+    ],
+    until: "2027-12-20T12:00:00.000Z",
+  },
+});

@@ -56302,6 +56302,9 @@
   "chat.body.app_fix_page_any": {
     "value": "The app's page failed. Find out why and fix it."
   },
+  "chat.body.app_fix_rebuild": {
+    "value": "The rebuild of Version {{version}} failed. Find out why and fix it."
+  },
   "chat.body.app_fix_halted": {
     "value": "An execution of {{function}} halted. Find out why and fix it."
   },
@@ -69566,6 +69569,18 @@
   },
   "workspaceApps.deleting.notLoggedOut": {
     "value": "It could not log out of {{services}}. It is deleted all the same."
+  },
+  "workspaceApps.update.ready": {
+    "value": "{{name}} has an update ready to go live"
+  },
+  "workspaceApps.update.failed": {
+    "value": "{{name}} needs a fix before it can be updated"
+  },
+  "workspaceApps.update.until": {
+    "value": "The live Version works until {{date}}."
+  },
+  "workspaceApps.update.by": {
+    "value": "Rebuilt by agentes.chat"
   },
   "workspaceApps.pausedNotice.killed": {
     "value": "{{name}} was paused because its code kept being ended"

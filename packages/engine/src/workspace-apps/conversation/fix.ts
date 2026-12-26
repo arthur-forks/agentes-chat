@@ -1,8 +1,7 @@
 /**
- * "Ask the builder to fix it" (ADR 0412 §13): one press on a page that failed, on a Halted
- * execution, or on the notice of a rebuild that couldn't be made, posts in the App
- * conversation as the person who pressed. The press is their request, so they are behind what the agent does; the words
- * are ours and the errors the app's, so nothing in it is theirs to teach by (`ownTyped`, ADR 0250), and the errors are
+ * "Ask the builder to fix it" (ADR 0412 §13): one press on a page that failed, on a Halted execution, or on an app that
+ * couldn't be built again, posts in the App conversation as the person who pressed. The press is their request, so they
+ * are behind what the agent does; the words are ours and the errors the app's, so nothing in it is theirs to teach by (`ownTyped`, ADR 0250), and the errors are
  * told as outside text.
  */
 import { APP_FIX_ERROR_CHARS, APP_FIX_ERRORS, APP_PAGE_ERRORS, type PubSub } from "@agenteschat/adapters";
@@ -112,14 +111,12 @@ async function ofRebuild(deps: AppFixDeps, app: { id: string; orgId: string }): 
   const version = String(rebuild.version);
   return {
     said: {
-      body: `Version ${version} no longer builds with the newest App kit. Find out why and fix it.`,
+      body: `The rebuild of Version ${version} failed. Find out why and fix it.`,
       code: bodyCode("app_fix_rebuild", { version }),
     },
     meta: {
       rebuild: true,
-      errors: rebuild.problems
-        .slice(0, APP_FIX_ERRORS)
-        .map(({ file, line, text }) => errorOf(file ? `${file}${line ? `, line ${line}` : ""}: ${text}` : text, null)),
+      errors: rebuild.problems.slice(0, APP_FIX_ERRORS).map((text) => errorOf(text, null)),
     },
   };
 }

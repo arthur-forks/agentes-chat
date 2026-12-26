@@ -39,6 +39,7 @@ import { appArchived, askForWaiting, requestOf } from "./requests";
 import { type AppScheduleStart, schedulesToStart } from "./schedules/state";
 import { type AppLevel, appLevelSql, appNamed, isDraftSql, managesApp } from "./seen";
 import { type AppState, appHeld, assertAppCanWork, isRowHeld, stateColumns, stateOf } from "./standing";
+import { type AppRebuild, appRebuild } from "./upgrades/outcome";
 import {
   type AppVersion,
   type AppVersionDeps,
@@ -367,6 +368,8 @@ function headOf(
 }
 
 export interface AppVersions extends AppVersionsHead {
+  /** What came of building the live one again for a newer App kit or protocol number. Null: there is no need. */
+  rebuild: AppRebuild | null;
   /** The newest first. */
   versions: AppVersionLine[];
   /** Ask for the ones before this number for more of them. */
@@ -391,6 +394,7 @@ export async function appVersions(db: Database, asking: Asking, before?: number)
   const shown = rows.slice(0, APP_VERSIONS_SHOWN).map(versionOf);
   return {
     ...headOf(found, live),
+    rebuild: await appRebuild(db, found.app),
     versions: await linesOf(db, shown, live, await approvedReach(db, found.app.id)),
     next: rows.length > shown.length ? (shown.at(-1)?.number ?? null) : null,
   };

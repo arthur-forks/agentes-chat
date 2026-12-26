@@ -103,6 +103,8 @@ const KNOWN = {
   "workspace_app.tool_decides_nothing": "errors.workspaceApps.toolChanged",
   // An app's Versions, and making one live (ADR 0403).
   "workspace_app.live_changed": "errors.workspaceApps.liveChanged",
+  // The rebuild a person asked to have mended is of a Version that isn't live any more.
+  "workspace_app.no_failed_rebuild": "errors.workspaceApps.liveChanged",
   "workspace_app.needs_approval": "errors.workspaceApps.needsApproval",
   "workspace_app.not_rebuilt": "errors.workspaceApps.notRebuilt",
   "workspace_app.files_lost": "errors.workspaceApps.filesLost",

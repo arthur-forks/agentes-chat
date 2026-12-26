@@ -222,6 +222,13 @@ describe("push text", () => {
     expect(renderPush("pt-BR", { ...ofApp, kind: "workspace_app_paused", reason: "webhook" }).title).toBe(
       "O webhook payments de Orders foi pausado",
     );
+    const update = { kind: "workspace_app_update", waiting: true, actorName: null, label: "Orders" };
+    expect(renderPush("en", { ...update, status: "ready" }).title).toBe("Orders has an update ready to go live");
+    // What broke is the app's own source: it is read in the app, never on a locked screen.
+    expect(renderPush("en", { ...update, status: "failed", text: "page.tsx, line 12: no such prop" })).toEqual({
+      title: "Orders needs a fix before it can be updated",
+      body: "Tap to see what you can do.",
+    });
     // Of an account, what its code never took, and several that dropped at once.
     const ofAccount = { waiting: true, actorName: null, label: "Orders" };
     expect(renderPush("en", { ...ofAccount, kind: "workspace_app_halted", account: "phone", halted: 1 }).title).toBe(

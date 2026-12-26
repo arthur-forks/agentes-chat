@@ -56,6 +56,18 @@ app last, and what names nobody there is for you.
 - An element is found again by its place in the page. Keep the order of what you don't change, so that the other comments stay
   where they were put.
 
+## When agentes.chat is updated
+
+A Version is built for one App kit and one way of talking to the server, and an update may bring newer ones. The older ones go
+on working for 12 months, so nothing breaks that day.
+
+- agentes.chat builds the live Version again by itself, from the same source. What comes out is a new Version that is ready,
+  "Rebuilt by agentes.chat". It goes live once a person makes it live, a Draft's too. You change nothing.
+- Where the source has to change first, the owner is told what broke, and "Ask to fix it" brings it to you. The errors are of
+  the live Version's source against today's types, so read those types before you write. Submit the repair as any change: the live
+  Version goes on as it is until then.
+- After the 12 months an app nobody updated is paused, or its page doesn't open any more, until a newer Version is live.
+
 ## Going back
 
 `publish_app` with an older number makes that Version live again, by the same table.

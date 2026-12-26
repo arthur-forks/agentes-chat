@@ -6,6 +6,7 @@
 import { APP_KILLS_IN_A_ROW, APP_LISTENER_ENDINGS_IN_A_ROW } from "@agenteschat/adapters/app-guards";
 import type { TFunction } from "i18next";
 import type { AppNotification, WorkspaceAppCount, WorkspaceAppEntry } from "../api/types";
+import { dateFormat } from "./format";
 import { appLimitTitle } from "./workspace-app-usage";
 
 export const isAppNotice = (n: Pick<AppNotification, "kind">): boolean => n.kind === "workspace_app_notice";
@@ -20,7 +21,8 @@ export const appOfNotice = (n: Pick<AppNotification, "kind" | "source">): { id: 
     n.kind === "workspace_app_hand_off" ||
     isHaltedNotice(n) ||
     n.kind === "workspace_app_noisy" ||
-    n.kind === "workspace_app_limit") &&
+    n.kind === "workspace_app_limit" ||
+    n.kind === "workspace_app_update") &&
   n.source.workspaceAppId
     ? { id: n.source.workspaceAppId, name: n.source.label ?? "" }
     : null;
@@ -143,13 +145,42 @@ function haltedTitle(t: TFunction, n: Pick<AppNotification, "kind" | "latest" | 
   return t("workspaceApps.halted.because", { ...said, why: t(`workspaceApps.halted.why.${why}`, { step }) });
 }
 
-/** What a notice of an app's own, of one that told too much, met a limit or has Halted work says at its head. Null for any other. */
+/** Until when the live Version of an app works, in words. Null: nobody knows yet, or that day is over. */
+export const worksUntil = (t: TFunction, locale: string, until: string | null | undefined, now = new Date()) =>
+  until && new Date(until) > now
+    ? t("workspaceApps.update.until", { date: dateFormat(locale, { dateStyle: "long" }).format(new Date(until)) })
+    : null;
+
+/** An app built again for a newer App kit, or that couldn't be (ADR 0403 §10). Null for any other notice. */
+function updateTitle(
+  t: TFunction,
+  { kind, latest, source }: Pick<AppNotification, "kind" | "latest" | "source">,
+  locale: string,
+) {
+  if (kind !== "workspace_app_update") return null;
+  const said = t(`workspaceApps.update.${latest.statusTo === "ready" ? "ready" : "failed"}`, {
+    name: source.label ?? "",
+  });
+  const until = worksUntil(t, locale, latest.until);
+  return until ? t("common.joinSentences", { a: `${said}.`, b: until }) : said;
+}
+
+/**
+ * What a notice of an app's own, of one that told too much, met a limit, was built again or has Halted work says at its
+ * head. Null for any other.
+ */
 export const appToldTitle = (
   t: TFunction,
   n: Pick<AppNotification, "kind" | "latest" | "source" | "count">,
   meId: string | null | undefined,
+  locale: string,
 ): string | null =>
-  appNoticeTitle(t, n) ?? haltedTitle(t, n) ?? noisyAppTitle(t, n, meId) ?? appLimitTitle(t, n) ?? accountsTitle(t, n);
+  updateTitle(t, n, locale) ??
+  appNoticeTitle(t, n) ??
+  haltedTitle(t, n) ??
+  noisyAppTitle(t, n, meId) ??
+  appLimitTitle(t, n) ??
+  accountsTitle(t, n);
 
 /** Under the title: which app, and how many more of its own the row stands for. */
 export function appNoticeFrom(t: TFunction, n: Pick<AppNotification, "group" | "latest" | "source">): string {

@@ -212,6 +212,13 @@ const Notification = z
       limit: z.number().int().optional().openapi({
         description: "`workspace_app_noisy`: how many a day the app went past, for the person `names` names.",
       }),
+      version: z.number().int().optional().openapi({
+        description:
+          "`workspace_app_update` with `statusTo` `ready`: the Version built again, to make live. With `failed`, `text` is the first of what broke.",
+      }),
+      until: z.string().optional().openapi({
+        description: "`workspace_app_update`: when the app's live Version stops working.",
+      }),
       halted: z.number().int().optional().openapi({
         description:
           "`workspace_app_halted`: how many executions of `function` are Halted for `reason`, on the Step `step` where it is about one.",

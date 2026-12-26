@@ -65,8 +65,10 @@
   `components/workspace-app/conversation/*`, phone `features/workspace-apps/talk/*`. Tests:
   `packages/engine/test/workspace-app-conversation.test.ts`, `packages/app-kit-runtime/test/marks.test.ts`,
   `apps/{server,web,mobile}/test/**/workspace-app-conversation.test.ts*`, and in a real Chrome `bun run check:app-page`.
-  Not built yet: the other tools of §2; of the report (§3), the approval card's words and the retired names; the rebuild for a
-  new App kit (§13), whose notice asks through the same `fix.ts`; and all of the rest.
+  A rebuild that failed (§13, ADR 0403 §10) asks through the same `fix.ts`, from the notice in the inbox on the web and over the app's
+  Versions on both. Its message says that it came from the rebuild, which stands for the tag. There is one major of the App kit, so no topic
+  of one is written yet (`bun run check:app-kit` asks for it as the second comes).
+  Not built yet: of the report (§3), the approval card's words and the retired names.
 
 ## Context
 

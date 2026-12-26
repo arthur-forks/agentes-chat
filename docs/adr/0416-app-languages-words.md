@@ -42,7 +42,8 @@
   Building guide on Skills. The kit's own words are `appKit`, handed to the page in the
   viewer's language with the app's in its document (`packages/client/src/lib/workspace-app-page.ts`). The rule for
   builders is in the Building guide (`packages/app/skills/SKILL.md`, "What people read"). The app's language is
-  checked as it is built (`packages/adapters/src/app-sandbox/build/declaration.ts`). None of the rest is written yet.
+  checked as it is built (`packages/adapters/src/app-sandbox/build/declaration.ts`). An app built again for a newer App kit, or that
+  couldn't be, is `workspaceApps.update` and `chat.body.app_fix_rebuild` (ADR 0403 §10). What isn't written is in §14.
   Where the decision already names a place: the product's strings in `packages/i18n/src/en.ts`, `pt-BR.ts` and
   `locales/*.json`, which `packages/i18n/test/locales.test.ts` holds to English, and the marks its copy may not use in
   `packages/i18n/test/plain-marks.test.ts`. The app's language is a field of the Declaration (ADR 0403).
@@ -328,9 +329,7 @@ prototypes drew and under §4 to §7. What is still to be worded, by the ADR tha
 - **What a person lends** (ADR 0411): the three statements of a computer's "Apps" switch.
 - **Building and testing** (ADR 0412): the build report's words for the three tiers, and the test's line that says
   outside calls in a Test run are real.
-- **Versions and App packages** (ADR 0403, ADR 0410): the notices of a failed rebuild and of a protocol number about
-  to be dropped, the panel that says an app needs an update, the Building guide's row on the Skills screen, and a
-  Version refused for text that looks like a secret.
+- **Versions** (ADR 0403): one refused for text that looks like a secret.
 - **Accounts and Sign-in clients** (ADR 0408): the Sign-in client's form, list and confirmation.
 - **Activity** (ADR 0406, 0408): a socket's closings and who closed it, and the pause of an app's message deliveries.
 - **Limits and usage** (ADR 0413): the labels of what is counted of a Visit.

@@ -24420,6 +24420,7 @@
       "post_deleted": "Ta wiadomość została usunięta.",
       "app_fix_page": "Strona Wersji {{version}} przestała działać. Znajdź przyczynę i napraw to.",
       "app_fix_page_any": "Strona aplikacji przestała działać. Znajdź przyczynę i napraw to.",
+      "app_fix_rebuild": "Nie udało się zbudować od nowa Wersji {{version}}. Znajdź przyczynę i napraw to.",
       "app_fix_halted": "Wykonanie {{function}} zostało wstrzymane. Znajdź przyczynę i napraw to.",
       "autonomy_digest_one": "{{count}} alert wyglądał na znany lub nieszkodliwy, więc się nim nie zająłem:",
       "autonomy_digest_few": "{{count}} alerty wyglądały na znane lub nieszkodliwe, więc się nimi nie zająłem:",
@@ -30288,6 +30289,12 @@
       "backups": "Kopie zapasowe serwera mogą przechowywać kopię jeszcze przez kilka dni.",
       "done": "Usunięto {{name}}.",
       "notLoggedOut": "Nie udało się wylogować z {{services}}. Aplikacja i tak zostaje usunięta."
+    },
+    "update": {
+      "ready": "Aplikacja {{name}} ma aktualizację gotową do aktywacji",
+      "failed": "Aplikacja {{name}} wymaga poprawki, zanim będzie można ją zaktualizować",
+      "until": "Aktywna Wersja działa do {{date}}.",
+      "by": "Zbudowana od nowa przez agentes.chat"
     },
     "pausedNotice": {
       "killed": "Wstrzymano aplikację {{name}}, bo jej kod był ciągle przerywany",

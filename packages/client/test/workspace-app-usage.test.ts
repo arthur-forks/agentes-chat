@@ -117,14 +117,15 @@ describe("the notices", () => {
 
   test("an owner's names the app and the limit, wears its mark and opens its Usage", () => {
     const n = notice("workspace_app_limit", { reason: "store_full.app" }, { workspaceAppId: "a1", label: "Orders" });
-    expect(appToldTitle(t, n, "me")).toBe("Orders reached a limit: how much data it may keep");
+    expect(appToldTitle(t, n, "me", "en")).toBe("Orders reached a limit: how much data it may keep");
     expect(appOfNotice(n)).toEqual({ id: "a1", name: "Orders" });
     expect(isAppStateNotice(n.kind)).toBe(true);
     expect(appStateTarget("a1", n.latest, n.kind)).toMatchObject({ params: { app: "a1" }, search: { tab: "usage" } });
   });
 
   test("the workspace's names the apps that used most, or none where they are gone, and opens their list", () => {
-    const said = (names: string[]) => appToldTitle(t, notice("workspace_app_computing", { percent: 80, names }), "me");
+    const said = (names: string[]) =>
+      appToldTitle(t, notice("workspace_app_computing", { percent: 80, names }), "me", "en");
     expect(said(["Orders", "Stock"])).toBe(
       "The workspace's apps used 80% of today's computing limit. Most of it: Orders and Stock.",
     );

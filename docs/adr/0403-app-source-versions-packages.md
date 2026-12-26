@@ -29,12 +29,25 @@
   `apps/mobile/src/features/workspace-apps/AppVersions.tsx` and `AppVersion.tsx`. Tests:
   `packages/engine/test/workspace-app-go-live.test.ts`, and two people at once on a real PostgreSQL in
   `packages/engine/test/app-database/`.
-- Built: §1 to §9, §13 and §14, but for what follows. Not built yet: what `ctx` reaches but for `ctx.sql` (ADR
-  0404), `ctx.durable` (ADR 0405), `ctx.listeners` (ADR 0407), `ctx.accounts` (ADR 0408) and the places it reads and the agents it gives work with `ctx.needs` and `ctx.workspace`
-  (ADR 0409 §6, §12), which each ADR that owns a part of it adds with a protocol of its own (a call to one is refused by name);
-  of a Version's page (§13), "Choose" beside a Need; the build's report of deprecated names (§7); the
-  caller's language on `ctx` (§2); taking an app's stored files along when a workspace changes its
-  storage, where they stay readable at the old one (§5); the check that the package's types only grow (§10).
+- Built: §1 to §11, §13 and §14, but for what follows. Not built yet: a Need of the kind `directory` (ADR 0409 §6), which is refused by
+  name; of a Version's page (§13), "Choose" beside a Need, which is chosen on the app's request; the build's report of
+  deprecated names (§7), of which there is none today; the caller's language on `ctx` (§2); taking a Version's source files along when a workspace
+  changes its storage, where they stay readable at the old one (§5); and of §10, building against the Authoring package's major before.
+- Code of §10: what this release has is `APP_PROTOCOLS` and `APP_KITS` in `packages/adapters/src/app-guards.ts`, and the rest is
+  `packages/engine/src/workspace-apps/upgrades/`. `served.ts` says until when an older one is kept: 12 months from the day a
+  server of this database first had the next (table `server_tasks`), and only while the release has it at all. `rebuild.ts` builds the
+  live Version again from its own source (table `workspace_app_rebuilds`, job `workspace_app.rebuild`), one app at a time on the
+  background lane and behind every person's build. It says where its source came from (`workspace_app_versions.rebuilt_of`), counts as made
+  when that one was: a Version somebody submitted since is still the newer of the two. What stopped it for a reason that passes is tried again:
+  no memory or npm out of reach ten minutes later, a build that ran out of time or memory, or a server that ended in between, a day later, three builds at most. An app that is Archived, held or deleted is left alone, and is built again once it is back. `outcome.ts` is what it came to and
+  `tell.ts` the one notice of it (`workspace_app_update`), told again 3 months and 1 month before the end. After it an app of an older number is Paused (`outdated` in `standing.ts`), and one of an older kit has no page (ADR 0410 §9).
+  On the web and the phone it stands over the app's Versions. What an older number was promised is held in CI: an app
+  built for each number, as the build left it, is in `packages/engine/test/programs/` and runs whole
+  (`packages/engine/test/workspace-app-protocols.test.ts`), and what the Authoring package promises is `packages/app/promised.txt`
+  (`bun run check:app-kit`). Tests: `packages/engine/test/workspace-app-upgrades.test.ts`.
+- To be confirmed, of §10: the 12 months count from each server's own upgrade, so whoever upgrades late has as long as
+  anybody. Executions that are in flight on an older Version of a number no longer kept go on where they can and pause nothing, since only the
+  live Version does.
 - The App package (§11) is `packages/engine/src/workspace-apps/app-packages/`: `format.ts` writes and reads the file
   (over `packages/engine/src/zip.ts`), `export.ts` takes a Version out, `import.ts` looks at one (built, with nothing kept) and
   keeps it (built again, since the server holds nothing of the person's between the two). Its one added file is

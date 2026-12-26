@@ -88,6 +88,8 @@ export const strings: Partial<PushStrings> = {
   appsComputingTitle: "워크스페이스의 앱들이 오늘의 처리 한도에 도달했어요",
   appsComputingBody: "내일까지 일시중지돼요.",
   appPassedTitle: (app) => `이제 ${app} 앱은 회원님이 관리해요`,
+  appUpdateTitle: (app, ready) =>
+    ready ? `${app} 앱의 업데이트가 준비됐어요` : `${app} 앱은 업데이트하기 전에 고쳐야 해요`,
   appHaltedTitle: (app, n) => `${app}의 중단된 실행 ${n}건이 결정을 기다리고 있어요`,
   appHaltedCallsTitle: (app, webhook, n) => `${app}의 ${webhook}에서 중단된 호출 ${n}건이 결정을 기다리고 있어요`,
   appHaltedChangesTitle: (app, account, n) => `${app} 앱이 계정 ${account}의 변경 ${n}건을 처리하지 못했어요`,

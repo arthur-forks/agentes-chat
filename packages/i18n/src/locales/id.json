@@ -22275,6 +22275,7 @@
       "post_deleted": "Pesan ini dihapus.",
       "app_fix_page": "Halaman Versi {{version}} gagal. Cari tahu sebabnya dan perbaiki.",
       "app_fix_page_any": "Halaman aplikasi gagal. Cari tahu sebabnya dan perbaiki.",
+      "app_fix_rebuild": "Versi {{version}} gagal dibangun ulang. Cari tahu sebabnya dan perbaiki.",
       "app_fix_halted": "Satu eksekusi {{function}} terhenti. Cari tahu sebabnya dan perbaiki.",
       "autonomy_digest_other": "{{count}} peringatan tampak sudah dikenal atau tidak berbahaya, jadi tidak saya kerjakan:",
       "team_week": "Bagaimana minggu tim berjalan, {{from}} sampai {{to}}",
@@ -27858,6 +27859,12 @@
       "backups": "Cadangan server mungkin masih menyimpan salinannya selama beberapa hari.",
       "done": "{{name}} telah dihapus.",
       "notLoggedOut": "Aplikasi ini tidak bisa keluar dari {{services}}. Aplikasi tetap dihapus."
+    },
+    "update": {
+      "ready": "{{name}} punya pembaruan yang siap diaktifkan",
+      "failed": "{{name}} perlu diperbaiki sebelum bisa diperbarui",
+      "until": "Versi yang aktif berfungsi sampai {{date}}.",
+      "by": "Dibangun ulang oleh agentes.chat"
     },
     "pausedNotice": {
       "killed": "{{name}} dijeda karena kodenya terus dihentikan",

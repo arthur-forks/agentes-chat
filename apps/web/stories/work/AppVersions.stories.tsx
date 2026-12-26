@@ -5,10 +5,12 @@ import {
   type FakeAppVersions,
   type FakeVersion,
   fakeAppVersions,
+  fakeNotRebuilt,
+  fakeRebuilt,
   fakeVersion,
 } from "../../test/fakes/workspace-app-versions";
-import { fakeAppAccess, fakeReachRequest } from "../../test/fakes/workspace-apps";
-import { ORG_ID, screen } from "../app";
+import { fakeAppAccess, fakeReachRequest, fakeWorkspaceApp } from "../../test/fakes/workspace-apps";
+import { ATLAS_ID, ORG_ID, screen } from "../app";
 
 const meta = {
   title: "Web/Work/App Versions",
@@ -81,6 +83,41 @@ export const ListedLoading: StoryObj = screen(`/org/${ORG_ID}/app-versions/order
   reads: 1,
 });
 export const NoneYet: StoryObj = at("", { live: null, versions: [] }, shows(".ac-empty"));
+
+/** agentes.chat built the live one again for a newer App kit: the one it made is there to make live. */
+export const BuiltAgain: StoryObj = at("", fakeRebuilt(), shows(".app-ver__rebuilt"));
+/** What it couldn't build, with what in the source has to change, and the way to ask for it. */
+const LONG = { ...fakeAppVersions().app, name: "Orders and invoices of the shops of the whole south region" };
+const { rebuild: failed } = fakeNotRebuilt();
+export const NotBuiltAgain: StoryObj = at(
+  "",
+  {
+    app: LONG,
+    ...(failed && {
+      rebuild: {
+        ...failed,
+        problems: [
+          ...failed.problems,
+          ...Array.from(
+            { length: 12 },
+            (_, i) =>
+              `lib/reports/quarterly-totals-of-every-shop-${i}.tsx, line ${i + 1}: Type '{ columns: Column<Order>[]; dense: true; }' is not assignable to type 'TableProps<Order>'.`,
+          ),
+        ],
+      },
+    }),
+  },
+  shows(".app-ver__rebuilt .ac-btn"),
+  {
+    openedApps: [
+      fakeWorkspaceApp({
+        app: LONG,
+        manages: true,
+        talk: { builder: { id: ATLAS_ID, name: "Atlas", handle: "atlas" } },
+      }),
+    ],
+  },
+);
 
 /** What it changes, what agents are told, its packages and its source. */
 const [ready] = fakeAppVersions().versions;

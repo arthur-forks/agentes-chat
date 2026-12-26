@@ -18,7 +18,7 @@ import { useNow } from "@/hooks/useNow";
 import { usePageTitle } from "@/lib/page-title";
 import { useRealtimeConnection } from "@/realtime/context";
 import { AppFrame } from "../AppFrame";
-import { BrokenPage } from "../conversation/AskBuilder";
+import { BrokenPage } from "../conversation/BrokenPage";
 import { useAppBeside } from "../conversation/useAppBeside";
 import { ConnectOrLend, LendingDialog } from "../Lending";
 import { Shell, State } from "../WorkspaceAppPage";

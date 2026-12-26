@@ -22897,6 +22897,7 @@
       "post_deleted": "Bu mesaj silindi.",
       "app_fix_page": "Sürüm {{version}} sayfası hata verdi. Nedenini bul ve düzelt.",
       "app_fix_page_any": "Uygulamanın sayfası hata verdi. Nedenini bul ve düzelt.",
+      "app_fix_rebuild": "Sürüm {{version}} yeniden derlenemedi. Nedenini bul ve düzelt.",
       "app_fix_halted": "Bir yürütme durdu: {{function}}. Nedenini bul ve düzelt.",
       "autonomy_digest_one": "{{count}} uyarı bilinen veya zararsız görünüyordu, bu yüzden üzerinde çalışmadım:",
       "autonomy_digest_other": "{{count}} uyarı bilinen veya zararsız görünüyordu, bu yüzden üzerinde çalışmadım:",
@@ -28518,6 +28519,12 @@
       "backups": "Sunucunun yedekleri birkaç gün boyunca bir kopya saklayabilir.",
       "done": "{{name}} silindi.",
       "notLoggedOut": "{{services}} oturumu kapatılamadı. Uygulama yine de siliniyor."
+    },
+    "update": {
+      "ready": "{{name}} için yayına hazır bir güncelleme var",
+      "failed": "{{name}} güncellenmeden önce düzeltilmeli",
+      "until": "Yayındaki Sürüm şu tarihe kadar çalışır: {{date}}.",
+      "by": "agentes.chat tarafından yeniden derlendi"
     },
     "pausedNotice": {
       "killed": "{{name}}, kodu sürekli sonlandırıldığı için duraklatıldı",

@@ -1,21 +1,26 @@
 import {
   useSetGoesLiveAlone,
   useWorkspaceAppVersions,
+  type WorkspaceAppRebuild,
   type WorkspaceAppVersionLine,
   type WorkspaceAppVersions,
 } from "@agenteschat/client";
+import { worksUntil } from "@agenteschat/client/lib/app-notices";
 import { errorText, isGone } from "@agenteschat/client/lib/errors";
 import { relativeTime } from "@agenteschat/client/lib/format";
 import { versionBy, versionState } from "@agenteschat/client/lib/workspace-app-versions";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { Button, EmptyState, GroupedFooter, GroupedList, GroupedRow, SkeletonList, useToast } from "@/ui";
+import { Button, EmptyState, GroupedFooter, GroupedList, GroupedRow, Notice, SkeletonList, Text, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
+import { weights } from "@/ui/type-scale";
 import { appVersionHref } from "../links/logic";
 import { Gap, SettingsPage } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
+import { AppText } from "./ActivityParts";
+import { AskBuilder } from "./talk/open";
 
 /** An app's Versions, the newest first, and whether new ones go live by themselves, as on the web. */
 export function AppVersionsScreen({ app }: { app: string }) {
@@ -27,6 +32,7 @@ export function AppVersionsScreen({ app }: { app: string }) {
     <SettingsPage title={t("workspaceApps.versions.title")} subtitle={head?.app.name} onRefresh={list.refetch}>
       {head ? (
         <>
+          {head.rebuild ? <Rebuilt app={head.app} rebuild={head.rebuild} /> : null}
           {head.manages && !head.app.draft ? <Alone app={app} alone={head.alone} /> : null}
           <Gap />
           {versions.length > 0 ? (
@@ -62,6 +68,42 @@ export function AppVersionsScreen({ app }: { app: string }) {
         <SkeletonList rows={5} />
       )}
     </SettingsPage>
+  );
+}
+
+/**
+ * The live Version built again by agentes.chat for a newer App kit or protocol number (ADR 0403 §10): the one it made,
+ * which a person makes live, or what in the source has to change first and the way to ask for it.
+ */
+function Rebuilt({ app, rebuild }: { app: WorkspaceAppVersions["app"]; rebuild: WorkspaceAppRebuild }) {
+  const { t, i18n } = useTranslation();
+  const { made, problems, until } = rebuild;
+  const works = worksUntil(t, i18n.language, until);
+  return (
+    <View style={styles.rebuilt}>
+      <Notice
+        icon={made === null ? "info" : "bolt"}
+        action={
+          made === null
+            ? undefined
+            : {
+                label: t("workspaceApps.versions.see"),
+                onPress: () => router.push(appVersionHref(app.handle, made)),
+              }
+        }
+      >
+        <Text variant="small" style={styles.said}>
+          {t(`workspaceApps.update.${made === null ? "failed" : "ready"}`, { name: app.name })}
+        </Text>
+        {works ? (
+          <Text variant="small" tone="ink2">
+            {works}
+          </Text>
+        ) : null}
+      </Notice>
+      {problems.length > 0 ? <AppText text={problems.join("\n")} /> : null}
+      {made === null ? <AskBuilder app={app.id} ask={{ rebuild: true }} /> : null}
+    </View>
   );
 }
 
@@ -105,4 +147,8 @@ function Alone({ app, alone }: { app: string; alone: boolean }) {
   );
 }
 
-const styles = StyleSheet.create({ more: { marginTop: SPACE[3] } });
+const styles = StyleSheet.create({
+  more: { marginTop: SPACE[3] },
+  rebuilt: { gap: SPACE[3] },
+  said: { fontWeight: weights.semibold },
+});

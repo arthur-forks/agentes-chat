@@ -89,6 +89,10 @@ export const strings: Partial<PushStrings> = {
   appsComputingTitle: "Die Apps des Workspace haben das heutige Rechenlimit erreicht",
   appsComputingBody: "Sie sind bis morgen pausiert.",
   appPassedTitle: (app) => `Du kümmerst dich jetzt um ${app}`,
+  appUpdateTitle: (app, ready) =>
+    ready
+      ? `${app} hat ein Update, das live gehen kann`
+      : `${app} braucht eine Korrektur, bevor ein Update möglich ist`,
   appHaltedTitle: (app, n) =>
     n === 1
       ? `${n} angehaltene Ausführung von ${app} wartet auf dich`

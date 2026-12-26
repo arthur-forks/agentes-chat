@@ -152,8 +152,10 @@ describe("what a person is told", () => {
   });
 
   test("several that dropped are said together", () => {
-    expect(appToldTitle(t, notice({ latest: { accounts: 3 } }), null)).toBe("3 accounts of Inbox need reconnecting");
-    expect(appToldTitle(t, notice({ latest: { accounts: 1 } }), null)).toBeNull();
+    expect(appToldTitle(t, notice({ latest: { accounts: 3 } }), null, "en")).toBe(
+      "3 accounts of Inbox need reconnecting",
+    );
+    expect(appToldTitle(t, notice({ latest: { accounts: 1 } }), null, "en")).toBeNull();
   });
 
   test("that the app's code couldn't take a change opens where it is decided, and so does its row there", () => {
@@ -161,7 +163,7 @@ describe("what a person is told", () => {
       ...{ kind: "workspace_app_halted", latest: { account: "phone", halted: 2 } },
       source: { workspaceAppId: "a-1", label: "Inbox" },
     });
-    expect(appToldTitle(t, halted, null)).toBe("Inbox couldn't handle 2 changes to the account phone");
+    expect(appToldTitle(t, halted, null, "en")).toBe("Inbox couldn't handle 2 changes to the account phone");
     expect(openTarget(halted)).toMatchObject({ params: { app: "a-1" }, search: { tab: "activity" } });
     const row = needRow(
       t,

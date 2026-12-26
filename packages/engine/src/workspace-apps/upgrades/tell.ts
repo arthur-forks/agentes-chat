@@ -54,7 +54,7 @@ export async function tellOfRebuild(deps: NotificationDeps, app: AppRef): Promis
     latest: {
       title: row.name,
       statusTo: made === null ? "failed" : "ready",
-      ...(made === null ? { text: problems[0]?.text.slice(0, SAID) } : { version: made }),
+      ...(made === null ? { text: problems[0]?.slice(0, SAID) } : { version: made }),
       ...(until && { until: until.toISOString() }),
     },
   });

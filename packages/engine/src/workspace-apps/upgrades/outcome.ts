@@ -26,11 +26,14 @@ export interface AppRebuild {
   version: number;
   /** The Version made from the same source, for its owner to make live. Null: none could be. */
   made: number | null;
-  /** What in the source has to change first. Empty where one was made. */
-  problems: AppBuildProblem[];
+  /** What in the source has to change first, each in the build's words with its place. Empty where one was made. */
+  problems: string[];
   /** Until when the live Version works as it does. Null: nobody knows yet. */
   until: Date | null;
 }
+
+const placed = ({ file, line, text }: AppBuildProblem) =>
+  file ? `${file}${line ? `, line ${line}` : ""}: ${text}` : text;
 
 /** Null: the live Version is of the newest, or hasn't been built again yet. Of an Archived app there is none. */
 export async function appRebuild(db: Executor, app: AppRef): Promise<AppRebuild | null> {
@@ -59,5 +62,5 @@ export async function appRebuild(db: Executor, app: AppRef): Promise<AppRebuild 
         isBehindSql(),
       ),
     );
-  return found ? { ...found, problems: (found.problems ?? []) as AppBuildProblem[] } : null;
+  return found ? { ...found, problems: ((found.problems ?? []) as AppBuildProblem[]).map(placed) } : null;
 }

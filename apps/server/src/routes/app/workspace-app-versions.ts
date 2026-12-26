@@ -1,6 +1,7 @@
 import {
   type AppVersionDeps,
   type AppVersionLine,
+  type AppVersions,
   appVersionFile,
   appVersionPage,
   appVersions,
@@ -38,11 +39,27 @@ const Line = z
     by: z.object({ user: Named.nullable(), agent: Named.nullable() }),
     createdAt: z.string(),
     liveAt: z.string().nullable().openapi({ description: "When it last went live" }),
+    rebuiltOf: z.number().int().nullable().openapi({
+      description:
+        "The platform built it by itself, from the source of this Version and for a newer App kit or protocol.",
+    }),
   })
   .openapi("WorkspaceAppVersionLine");
 const Versions = z
   .object({
     ...head,
+    rebuild: z
+      .object({
+        version: z.number().int().openapi({ description: "The live Version, built for what there is a newer one of" }),
+        made: z.number().int().nullable().openapi({
+          description: "The Version made of the same source, to make live. `null`: it couldn't be built.",
+        }),
+        problems: z
+          .array(z.string())
+          .openapi({ description: "What in the source has to change, in the build's words" }),
+        until: z.string().nullable().openapi({ description: "When the live Version stops working" }),
+      })
+      .nullable(),
     versions: z.array(Line),
     next: z.number().int().nullable().openapi({ description: "More of them come with `before` this number." }),
   })
@@ -182,6 +199,9 @@ const Version = z
   .object({
     ...head,
     version: Line,
+    older: z.object({ against: z.boolean(), live: z.boolean() }).openapi({
+      description: "Whether the one it is compared with, or the live one, comes after it: making it live goes back.",
+    }),
     against: z.number().int().nullable().openapi({
       description: "The number of the Version it is compared with. `null`: there is none.",
     }),
@@ -326,6 +346,12 @@ const lineJson = ({ createdAt, liveAt, ...line }: AppVersionLine): z.infer<typeo
   liveAt: liveAt?.toISOString() ?? null,
 });
 
+const versionsJson = ({ versions, rebuild, ...more }: AppVersions): z.infer<typeof Versions> => ({
+  ...more,
+  rebuild: rebuild && { ...rebuild, until: rebuild.until?.toISOString() ?? null },
+  versions: versions.map(lineJson),
+});
+
 /** What builds Versions and reads them, where this server runs apps. */
 export function withAppBuilds(deps: AppDeps): AppVersionDeps {
   const { appSandbox, appDatabases, artifacts } = deps.extras ?? {};
@@ -366,8 +392,7 @@ export function workspaceAppVersionsRoutes(deps: AppDeps, waitMs = WAIT_MS) {
     }),
     async (c) => {
       const asking = { ...c.req.valid("param"), userId: c.get("user").id };
-      const { versions, ...more } = await appVersions(deps.db, asking, c.req.valid("query").before);
-      return c.json({ ...more, versions: versions.map(lineJson) }, 200);
+      return c.json(versionsJson(await appVersions(deps.db, asking, c.req.valid("query").before)), 200);
     },
   );
 
@@ -486,8 +511,7 @@ export function workspaceAppVersionsRoutes(deps: AppDeps, waitMs = WAIT_MS) {
     async (c) => {
       const asking = { ...c.req.valid("param"), userId: c.get("user").id };
       await setGoesLiveAlone({ db: deps.db, pubsub: deps.adapters.pubsub }, asking, c.req.valid("json").alone);
-      const { versions, ...more } = await appVersions(deps.db, asking);
-      return c.json({ ...more, versions: versions.map(lineJson) }, 200);
+      return c.json(versionsJson(await appVersions(deps.db, asking)), 200);
     },
   );
 

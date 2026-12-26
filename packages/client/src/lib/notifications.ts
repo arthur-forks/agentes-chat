@@ -497,7 +497,8 @@ const APP_PAUSED: Partial<
 /**
  * What whoever looks after an app is told of it: agentes.chat paused it, it is theirs now (ADR 0401 §7, §9), an account of
  * its needs reconnecting (ADR 0408 §7), it told somebody more than a day takes (ADR 0409 §11), executions of it or calls
- * to it are Halted (ADR 0405 §6, ADR 0406 §5), or a limit is met or near (ADR 0413 §6).
+ * to it are Halted (ADR 0405 §6, ADR 0406 §5), a limit is met or near (ADR 0413 §6),
+ * or it was built again for a newer App kit (ADR 0403 §10).
  */
 export const isAppStateNotice = (kind: NotificationKind | string): boolean =>
   [
@@ -509,6 +510,7 @@ export const isAppStateNotice = (kind: NotificationKind | string): boolean =>
     "workspace_app_halted_over",
     "workspace_app_limit",
     "workspace_app_computing",
+    "workspace_app_update",
   ].includes(kind);
 
 /** A team, an app to connect, a skill to install: a `change_request` answered on its card, in the conversation. */
@@ -556,6 +558,8 @@ export type OpenTarget =
   | { to: "/org/$orgId/settings/lent/$app"; params: { app: string } }
   /** A page of a Workspace app, at the route as it was written: a router would write its query in another way. */
   | { to: "/org/$orgId/apps/$app/$"; params: { app: string }; route: string }
+  /** An app's Versions, where one is made live. */
+  | { to: "/org/$orgId/app-versions/$app"; params: { app: string } }
   /** The app with its own conversation beside it, at a message (ADR 0412 §12). */
   | { to: "/org/$orgId/app-conversation/$app"; params: { app: string }; search?: { m: string } }
   | { to: "/org/$orgId/home"; search?: { widget: string } }
@@ -935,6 +939,9 @@ export function waitingCardOf(n: Pick<AppNotification, "kind" | "count" | "lates
   // An account of an app's to connect again, on the app's page: which one it is.
   if (n.kind === "workspace_app_account")
     return { kind: "question", title: l.title ?? "", expiresAt: null, action: "open" };
+  // An app built again, or what broke in it: decided on its Versions.
+  if (n.kind === "workspace_app_update")
+    return { kind: "question", title: l.text ?? "", expiresAt: null, action: "open" };
   // An app's own (ADR 0409 §11): its page is where it is dealt with. The headline says the app's words.
   if (isAppNotice(n)) return { kind: "question", title: l.text ?? "", expiresAt: null, action: "open" };
   // A person at their limit asks for more (ADR 0141): raised or refused on the card itself.
@@ -964,6 +971,7 @@ export function appStateTarget(
   // Where its code is told again, and what it failed on is said.
   if (about.messages || about.takenBack || about.account)
     return { to: "/org/$orgId/app-manage/$app", params: { app }, search: { tab: "activity" } };
+  if (kind === "workspace_app_update") return { to: "/org/$orgId/app-versions/$app", params: { app } };
   if (kind === "workspace_app_limit")
     return { to: "/org/$orgId/app-manage/$app", params: { app }, search: { tab: "usage" } };
   if (kind !== "workspace_app_halted" && kind !== "workspace_app_halted_over")

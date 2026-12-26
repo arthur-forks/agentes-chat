@@ -22296,6 +22296,7 @@
       "post_deleted": "此消息已删除。",
       "app_fix_page": "版本 {{version}} 的页面失败了。请找出原因并修复。",
       "app_fix_page_any": "应用的页面失败了。请找出原因并修复。",
+      "app_fix_rebuild": "版本 {{version}} 重新构建失败。请找出原因并修复。",
       "app_fix_halted": "{{function}} 的一次执行已停止。请找出原因并修复。",
       "autonomy_digest_other": "{{count}} 条警报看起来是已知的或无害的，所以我没有处理：",
       "team_week": "团队这一周，{{from}} 至 {{to}}",
@@ -27939,6 +27940,12 @@
       "backups": "服务器的备份可能会保留一份副本几天。",
       "done": "{{name}} 已删除。",
       "notLoggedOut": "无法退出 {{services}}。应用仍会被删除。"
+    },
+    "update": {
+      "ready": "{{name}} 有更新可以上线",
+      "failed": "{{name}} 需要先修复才能更新",
+      "until": "已上线的版本可用至 {{date}}。",
+      "by": "由 agentes.chat 重新构建"
     },
     "pausedNotice": {
       "killed": "{{name}} 的代码多次被终止，因此已暂停",

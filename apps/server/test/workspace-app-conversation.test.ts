@@ -2,8 +2,13 @@
 import { afterAll, expect, test } from "bun:test";
 import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
 import { schema } from "@agenteschat/db";
+import { setReleased } from "@agenteschat/engine";
 import { browser, createTestServer, joinByInvitation, listen, ORIGIN, seedOrg, signUp } from "./harness";
 
+const BUILT = {
+  ...{ declaration: { name: "Shop" }, pieces: [], appPackage: "1" },
+  ...{ compatibilityDate: "2026-12-01", compatibilityFlags: [] },
+};
 const sandbox = createFakeAppSandbox();
 afterAll(() => sandbox.close());
 
@@ -75,3 +80,49 @@ test("whoever may have the app changed writes in its conversation, and loses its
     await t.close();
   }
 }, 60_000);
+
+test("a rebuild that failed is told over the app's Versions, and a press there asks its builder with what broke", async () => {
+  const t = await createTestServer({ appSandbox: sandbox, env: { ALLOW_SIGNUP: "true" } });
+  try {
+    const owner = browser(t);
+    await signUp(owner, "owner@example.com");
+    const { orgId, agentId } = await seedOrg(owner);
+    const [user] = await t.db.select().from(schema.users);
+    await t.db.insert(schema.agentScopes).values({ orgId, agentId, scope: "apps:build" });
+    const [app] = await t.db
+      .insert(schema.workspaceApps)
+      .values({ orgId, handle: "shop", name: "Shop", ownerUserId: user?.id, builderAgentId: agentId })
+      .returning();
+    const appId = app?.id ?? "";
+    const [live] = await t.db
+      .insert(schema.workspaceAppVersions)
+      .values({ ...{ orgId, appId, number: 1, message: "First", protocol: 1, kitMajor: 1 }, ...BUILT })
+      .returning();
+    await t.db.update(schema.workspaceApps).set({ liveVersionId: live?.id });
+    const at = `/api/app/organizations/${orgId}/workspace-apps/shop`;
+    // biome-ignore lint/suspicious/noExplicitAny: what each answers is what the test says of it
+    const ask = async (path: string, json?: object): Promise<any> => {
+      const res = await owner(`${at}/${path}`, json && { method: "POST", json });
+      return { status: res.status, ...((await res.json()) as object) };
+    };
+    expect(await ask("versions")).toMatchObject({ status: 200, rebuild: null });
+    expect(await ask("conversation/fix", { rebuild: true })).toMatchObject({
+      ...{ status: 409, error: { code: "workspace_app.no_failed_rebuild" } },
+    });
+
+    setReleased({ kit: [1, 2] });
+    await t.db.insert(schema.workspaceAppRebuilds).values({
+      ...{ appId, orgId, versionId: live?.id ?? "", protocol: 1, kitMajor: 2 },
+      problems: [{ kind: "types", file: "page.tsx", line: 12, text: "no such prop" }],
+    });
+    expect(await ask("versions")).toMatchObject({
+      rebuild: { version: 1, made: null, problems: ["page.tsx, line 12: no such prop"] },
+    });
+    const posted = await ask("conversation/fix", { rebuild: true });
+    expect(posted).toMatchObject({ status: 200, author: { type: "person", id: user?.id } });
+    expect(JSON.stringify(posted.meta)).toContain("page.tsx, line 12: no such prop");
+  } finally {
+    setReleased();
+    await t.close();
+  }
+});

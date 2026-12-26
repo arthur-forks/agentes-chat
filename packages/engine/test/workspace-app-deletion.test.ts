@@ -67,6 +67,7 @@ const TABLES: Record<string, typeof GOES | { stays: string; names?: "nothing" }>
   workspace_app_view_reach: GOES,
   workspace_app_view_reads: GOES,
   workspace_app_views: GOES,
+  workspace_app_rebuilds: GOES,
   workspace_app_requests: GOES,
   workspace_app_revisions: GOES,
   workspace_app_schedule_firings: GOES,
