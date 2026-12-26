@@ -17,6 +17,7 @@ import {
 } from "../src/index";
 import { APP_CHANGED_JOB } from "../src/workspace-apps/database/changes";
 import { executionsSandbox, MINUTE } from "./executions-app";
+import { addMember } from "./fixtures";
 import { guideOf, SHOP, type StandIn, standInComputer, visiting, visitsApp } from "./visits-app";
 
 setDefaultTimeout(60_000);
@@ -311,6 +312,28 @@ describe("whoever looks after the app", () => {
     await turn(true);
     await minute();
     expect(await told()).toEqual([]);
+  });
+
+  test("is told apart where several do: a count that changes brings nobody's back, and the day comes for all", async () => {
+    const ids = await waiting();
+    await app.f.db.update(schema.workspaceApps).set({ ownerUserId: null });
+    await minute(HOUR + MINUTE);
+    expect(await told()).toHaveLength(1);
+    await addMember(app.f.db, app.f.org.id, "admin");
+    const less = async () => {
+      const which = { id: ids.pop() as string };
+      await decideExecutions(app.executions.deps, app.asking, { act: "cancel", which });
+      await minute(HOUR);
+    };
+    await less();
+    expect(await told()).toHaveLength(2);
+    await app.f.db.update(notifications).set({ readAt: app.now() });
+    await less();
+    const read = { readAt: expect.any(Date), latest: { halted: 1 } };
+    expect(await told()).toMatchObject([read, read]);
+    await minute(23 * HOUR);
+    const again = { readAt: null, latest: { reminder: true } };
+    expect(await told()).toMatchObject([again, again]);
   });
 
   test("reads it on the app, and on the Step, until the computer is back", async () => {

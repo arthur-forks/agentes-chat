@@ -146,14 +146,17 @@ async function awayGroups(db: Executor, now: Date, app?: AppRef): Promise<Halted
       remindedNow: async () => {},
     };
     const its = and(eq(notifications.orgId, orgId), eq(notifications.groupKey, `${groupsOf(id)}:${group.key}`));
+    const { updatedAt } = notifications;
     const [told] = await db
-      .select({ at: notifications.updatedAt })
+      .select({
+        first: sql<Date | null>`min(${updatedAt})`.mapWith(updatedAt),
+        last: sql<Date | null>`max(${updatedAt})`.mapWith(updatedAt),
+      })
       .from(notifications)
-      .where(and(its, gte(notifications.updatedAt, new Date(off))))
-      .orderBy(desc(notifications.updatedAt))
-      .limit(1);
+      .where(and(its, gte(updatedAt, new Date(off))));
     const from = new Date(Math.max(off, since.getTime()) + APP_AWAY_TOLD_MS);
-    if (told) groups.push({ ...group, newest: told.at, unreminded: told.at, isUntold: false });
+    // Several may have been told, each at a time of their own: to none of them is it newer than what they were told.
+    if (told?.first) groups.push({ ...group, newest: told.first, unreminded: told.last, isUntold: false });
     else if (from <= now) groups.push({ ...group, newest: from, unreminded: null, isUntold: true });
   }
   return groups;
