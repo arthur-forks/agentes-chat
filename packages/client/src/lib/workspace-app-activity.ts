@@ -434,6 +434,7 @@ const STEP_TONES = {
   running: "neutral",
   queued: "neutral",
   again: "warning",
+  browser: "neutral",
   sleeping: "neutral",
   waiting: "neutral",
   done: "success",
@@ -465,6 +466,12 @@ function stepStateText(t: TFunction, locale: string, { state, dueAt }: Workspace
   if (state === "waiting" && when) return t("workspaceApps.activity.step.state.waitingUntil", { when });
   return t(`workspaceApps.activity.step.state.${state}`);
 }
+
+/** On top of where an app is looked after, while work of it waits for a computer that is off (ADR 0411 §12). */
+export const awayText = (t: TFunction, { computer }: { computer: string }) => ({
+  title: `${t("workspaceApps.activity.step.state.browser")}.`,
+  line: t("brain.offline", { computer }),
+});
 
 /** A row of its Steps: what it is, how it stands, and how long it took and how often it was tried where that says anything. */
 export function stepRow(t: TFunction, locale: string, step: WorkspaceAppStepLine, now = new Date()) {

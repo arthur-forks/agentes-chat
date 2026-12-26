@@ -34,7 +34,7 @@
   `packages/adapters/src/secret-box.ts`. Tests beside those above: `system-visits.test.ts`, `agent-users.test.ts`.
   What was chosen as it was written: the commands go straight to Chrome and not through `agent-browser`, whose command
   line takes a value as an argument. An agent that finds no browser free closes a Visit's, a kept one first. A switch that
-  is off answers `no_browser` with the `reason` `switched_off`, beside `offline`, `old_runner`, `computer_paused` and
+  is off answers `no_browser` with the `reason` `switched_off`, beside `old_runner`, `computer_paused` and
   `profile_in_use`, of a profile that another Visit has open. `open()` without a `profile` is a fresh one. The computer is
   told a digest of the app's key and never the key. No key an app presses changes a field that has a typed value in it,
   the one it went into or another where the page put it again, since the page could then say the value less a piece, which
@@ -110,7 +110,24 @@
   What a Visit's Chrome asks by itself: nothing, of anybody but the app's sites. It sent Google a description of each form
   and asked it for its AI search and for dictionaries; `visit-chrome.ts` turns those off. In Chrome 156 two have no switch,
   who is signed in to Google and one look for updates of its components, and go where plain HTTP does, nowhere.
-  Not written yet: waiting for a computer that is off or asleep, which fails today with `no_browser` (§12).
+  Waiting for a computer that is off or asleep (§12): `packages/engine/src/workspace-apps/executions/away.ts` (which
+  apps wait for one, their work called back, the workspace's own computer woken), over `ComputerAway` of
+  `visits/computer.ts`, which ends a try in `executions/run.ts` and sets its Step aside, and `awayGroups` of
+  `executions/halted.ts`, the notice. Read as `browser` of an app's own executions, as the state `browser` of a Step
+  and as `away` of an app's activity (ADR 0405 §11). Web `components/workspace-app/manage/AppManagePage.tsx` and
+  `activity/ExecutionSteps.tsx`, phone `Away` in `features/workspace-apps/ActivityParts.tsx`; the guide's "When the
+  computer is off". Tests `packages/engine/test/workspace-app-visit-waiting.test.ts`.
+  What was chosen as it was written. The code is told nothing of it: its process is let go as it asks for something
+  there, and the Step is done from its top once the computer is back, as after any failure, with no try counted. So a
+  Step that had begun to act there acts again, and has to look first, as the guide says of every one. A connection
+  that drops while a command runs is no wait but a try that failed (`unreachable`), since that command may have been
+  done. A Step set aside is out of the app's line and holds none of its ten places. Four of an app's are called back
+  at a time, in the order their executions were started. An app has one computer, so its notice is one, and the hour
+  counts from when its first piece began to wait or from when the computer was last seen, whichever is later. That
+  notice is of the kind that Halted work has and is in the red count, though none of it is Halted: it is the owner who
+  can turn the computer on. It goes also once the app is Paused, or nothing waits any more. The manage page says it
+  only of a computer that is off, and a Step also while it waits for a free browser. A test of a Version waits as its
+  app does, which its builder reads, and nobody is told.
 
 ## Context
 

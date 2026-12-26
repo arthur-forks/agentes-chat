@@ -2,11 +2,12 @@
  * Who is told of what is Halted, and what becomes of it where nobody decides (ADR 0405 §6, ADR 0406 §5): executions, and the
  * calls kept for a webhook. So are a schedule's failed firings
  * (§2), the changes of its accounts it never took (ADR 0408 §7), the messages an app's code was never told of (§6) and the
- * places it never took were taken back, with nothing to decide. What Halted on one thing is one notice in the inbox of whoever looks after the app, however many
- * it is. It says how many are left, and goes with the last of them.
+ * places it never took were taken back, with nothing to decide, and the work that has waited an hour for a computer that is
+ * off (ADR 0411 §12). What Halted on one thing is one notice in the inbox of whoever looks after the app, however many it is.
+ * It says how many are left, and goes with the last of them.
  */
-import { APP_HALTED_MS, APP_HALTED_REMIND_MS } from "@agenteschat/adapters";
-import { and, desc, type Executor, eq, isNull, like, lte, type SQL, schema, sql } from "@agenteschat/db";
+import { APP_AWAY_TOLD_MS, APP_HALTED_MS, APP_HALTED_REMIND_MS } from "@agenteschat/adapters";
+import { and, desc, type Executor, eq, gte, isNull, like, lte, type SQL, schema, sql } from "@agenteschat/db";
 import { adminsOf } from "../../notification-producers";
 import {
   type NotificationDeps,
@@ -28,6 +29,7 @@ import { isAppSql } from "../seen";
 import { actsSql } from "../standing";
 import { putAwaySince } from "../telling";
 import { haltedCallGroups } from "../webhooks/halted";
+import { awayApps } from "./away";
 import { cancelThese } from "./cancel";
 import { type AppExecutionDeps, type Execution, executions, holdApp, lockStarts, workspaceApps } from "./state";
 
@@ -98,6 +100,8 @@ export interface HaltedGroup {
   says: NotificationLatest;
   count: number;
   newest: Date;
+  /** Nobody was told of it yet. Left out: whether that is so goes by how long ago `newest` is. */
+  isUntold?: boolean;
   /** Since when the first of those waits that nobody was reminded of. */
   unreminded: Date | null;
   /** False: nobody has to decide on it. Else it waits for them. */
@@ -114,7 +118,7 @@ const isToRemind = ({ acts, unreminded }: HaltedGroup, now: Date) =>
   acts && unreminded !== null && unreminded.getTime() + APP_HALTED_REMIND_MS <= now.getTime();
 
 /** What is Halted or failed of one app, or of all of them, by what it did on. */
-const haltedGroups = async (db: Executor, app?: AppRef): Promise<HaltedGroup[]> => [
+const haltedGroups = async (db: Executor, now: Date, app?: AppRef): Promise<HaltedGroup[]> => [
   ...(await haltedExecutions(db, app)),
   ...(await haltedCallGroups(db, app)),
   ...(await haltedChangeGroups(db, app)),
@@ -122,7 +126,41 @@ const haltedGroups = async (db: Executor, app?: AppRef): Promise<HaltedGroup[]> 
   ...(await haltedKeys(db, app)),
   ...(await failingMessages(db, app)),
   ...(await lostPlaceGroups(db, app)),
+  ...(await awayGroups(db, now, app)),
 ];
+
+/**
+ * Work that waits for a computer that is off: one for each app, from an hour after the first of it began to wait for the
+ * computer as it is off now. Told of once, it stays for as long as anything waits, and comes again each day.
+ */
+async function awayGroups(db: Executor, now: Date, app?: AppRef): Promise<HaltedGroup[]> {
+  const groups: HaltedGroup[] = [];
+  for (const { id, orgId, isTest, computer, count, since } of await awayApps(db, app)) {
+    if (isTest) continue;
+    const off = computer.seenAt?.getTime() ?? 0;
+    const group = {
+      ...{ appId: id, orgId, count, acts: true },
+      // As a schedule's: no Durable function has a name with a space in it.
+      ...{ key: "its computer", says: { computer: computer.name } },
+      // The day of the next one is counted from when this one was told, which its row in the inboxes keeps.
+      remindedNow: async () => {},
+    };
+    const its = and(eq(notifications.orgId, orgId), eq(notifications.groupKey, `${groupsOf(id)}:${group.key}`));
+    const { updatedAt } = notifications;
+    const [told] = await db
+      .select({
+        first: sql<Date | null>`min(${updatedAt})`.mapWith(updatedAt),
+        last: sql<Date | null>`max(${updatedAt})`.mapWith(updatedAt),
+      })
+      .from(notifications)
+      .where(and(its, gte(updatedAt, new Date(off))));
+    const from = new Date(Math.max(off, since.getTime()) + APP_AWAY_TOLD_MS);
+    // Several may have been told, each at a time of their own: to none of them is it newer than what they were told.
+    if (told?.first) groups.push({ ...group, newest: told.first, unreminded: told.last, isUntold: false });
+    else if (from <= now) groups.push({ ...group, newest: from, unreminded: null, isUntold: true });
+  }
+  return groups;
+}
 
 /** Of an Archived app nothing waits for anybody. */
 async function haltedExecutions(db: Executor, app?: AppRef): Promise<HaltedGroup[]> {
@@ -192,7 +230,7 @@ export async function tellOfHaltedNow(
     .select({ name: workspaceApps.name, ownerUserId: workspaceApps.ownerUserId })
     .from(workspaceApps)
     .where(and(eq(workspaceApps.id, app.id), eq(workspaceApps.orgId, app.orgId)));
-  const groups = found ? await haltedGroups(db, app) : [];
+  const groups = found ? await haltedGroups(db, deps.now?.() ?? new Date(), app) : [];
   const owner = found?.ownerUserId;
   const people =
     owner && (await getMembership(db, owner, app.orgId)) ? [owner] : await adminsOf(deps, app.orgId, "manage_apps");
@@ -286,7 +324,7 @@ async function tellOfGroup(
 
 /** Every minute: has told what is to be told again, or never was. */
 export async function sweepHalted(deps: AppExecutionDeps, now: Date): Promise<void> {
-  const groups = await haltedGroups(deps.db);
+  const groups = await haltedGroups(deps.db, now);
   const open = await deps.db
     .selectDistinct({
       groupKey: notifications.groupKey,
@@ -301,7 +339,9 @@ export async function sweepHalted(deps: AppExecutionDeps, now: Date): Promise<vo
   for (const group of groups) {
     const row = told.get(keyOf(group));
     told.delete(keyOf(group));
-    const untold = row ? row.halted !== group.count : group.newest.getTime() + TOLD_BY_MS > now.getTime();
+    const untold = row
+      ? row.halted !== group.count
+      : (group.isUntold ?? group.newest.getTime() + TOLD_BY_MS > now.getTime());
     if (isToRemind(group, now) || untold) stale.set(group.appId, { id: group.appId, orgId: group.orgId });
   }
   for (const { appId, orgId } of told.values()) stale.set(appId, { id: appId, orgId });

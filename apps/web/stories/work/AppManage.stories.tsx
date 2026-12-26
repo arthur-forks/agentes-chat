@@ -447,6 +447,13 @@ export const StoppingWhatItMakes = at({ access: makes, play: asks('[role="tabpan
 export const Paused = at({ access: six, app: { listed: { standing: fakePause(["person"]) } } });
 export const NeedsAnUpdate = at({ access: six, app: { listed: { standing: fakePause(["outdated", "person"]) } } });
 export const Archived = at({ access: six, app: { listed: { standing: ARCHIVED } } });
+/** Work of it waits for the computer its browsers open on. */
+const awayFrom = (computer: string) => ({ appActivity: { away: { computer, count: 12, since: approvedAt } } });
+export const WaitsForAComputer = at({ access: six, more: awayFrom("Studio") });
+export const WaitsForAComputerLong = at({
+  access: six,
+  more: awayFrom("The computer of the accounting department of the whole south region, beside the window"),
+});
 /** Archiving asks first. */
 export const Archiving = at({
   access: six,

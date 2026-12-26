@@ -56,6 +56,19 @@ describe("the Activity screen", () => {
     expect(phone.opened).toEqual(["/app-manage/orders/activity"]);
   });
 
+  test("work that waits for a computer that is off is said on top of the app, of its activity and on the Step", async () => {
+    const step = fakeStep("portal", { state: "browser", tries: 0, endedAt: null, calls: [], result: null });
+    const executions = [fakeExecution("1", { state: "running", steps: [step] })];
+    const away = { computer: "Studio", count: 12, since: "2026-12-23T10:00:00.000Z" };
+    const said = "Waiting for its browser. Studio is offline right now.";
+    await show(<AppManageScreen app="orders" />, { state: stateOf({ executions, away }) });
+    expect(words()).toContain(said);
+    await show(<AppManageTabScreen app="orders" tab="activity" />, { state: stateOf({ executions, away }) });
+    expect(words()).toContain(said);
+    await show(<AppExecutionScreen app="orders" id="1" />, { state: stateOf({ executions, away }) });
+    expect(words()).toContain("Waiting for its browser");
+  });
+
   test("what needs a person comes first, each with a screen of its own", async () => {
     const executions = [failing("1"), failing("2"), failing("3", { function: "refund" })];
     await show(<AppManageTabScreen app="orders" tab="activity" />, { state: stateOf({ executions }, paused) });

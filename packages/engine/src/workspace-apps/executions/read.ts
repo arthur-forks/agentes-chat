@@ -3,6 +3,7 @@ import { APP_EXECUTIONS_LISTED, APP_HISTORY_BYTES } from "@agenteschat/adapters"
 import { and, desc, type Executor, eq, isNull, lt, rowsOf, type SQL, sql } from "@agenteschat/db";
 import { assignments, isOpenSql } from "../assignments/state";
 import type { AppRef } from "../database";
+import { waitOfSql } from "./away";
 import { type Execution, type ExecutionStep, executions, type OpRef, opOf, steps } from "./state";
 
 /**
@@ -18,7 +19,7 @@ const agent = sql<{ need: string; state: "waiting" | "working" } | null>`(
   from ${steps} s join ${assignments} a on a.id = s.waits_for_assignment
   where s.execution_id = workspace_app_executions.id and s.state = 'open' and ${isOpenSql(sql`a.state`)}
   order by s.created_at limit 1)`;
-const LISTED = {
+const listed = () => ({
   id: executions.id,
   key: executions.key,
   title: executions.title,
@@ -26,9 +27,10 @@ const LISTED = {
   state: executions.state,
   step,
   agent,
+  browser: waitOfSql(sql`workspace_app_executions.id`),
   startedAt: executions.createdAt,
   endedAt: executions.endedAt,
-};
+});
 const ofFunction = (app: AppRef, name: string, ...more: (SQL | undefined)[]) =>
   and(eq(executions.appId, app.id), eq(executions.orgId, app.orgId), eq(executions.name, name), ...more);
 
@@ -40,7 +42,7 @@ export async function listExecutions(
 ) {
   const most = Math.min(limit ?? APP_EXECUTIONS_LISTED, APP_EXECUTIONS_LISTED);
   const rows = await db
-    .select(LISTED)
+    .select(listed())
     .from(executions)
     .where(ofFunction(app, name, state && eq(executions.state, state), cursor ? lt(executions.id, cursor) : undefined))
     .orderBy(desc(executions.id))
@@ -56,12 +58,12 @@ export async function readExecution(
   { name, id }: { name: string; id: string },
 ): Promise<string> {
   const [row] = await db
-    .select({ ...LISTED, result: executions.result })
+    .select({ ...listed(), result: executions.result })
     .from(executions)
     .where(ofFunction(app, name, eq(executions.id, id)));
   if (!row) return "null";
-  const { result, ...listed } = row;
-  return `${JSON.stringify(listed).slice(0, -1)},"result":${result ?? "null"}}`;
+  const { result, ...its } = row;
+  return `${JSON.stringify(its).slice(0, -1)},"result":${result ?? "null"}}`;
 }
 
 /** What of it ended after `after` and up to `until`, in that order, a page of `APP_HISTORY_BYTES` at a time, as JSON. */

@@ -3,6 +3,7 @@ import {
   type ApiClient,
   ApiError,
   type AuditRow,
+  type WorkspaceAppActivity,
   type WorkspaceAppExecution,
   type WorkspaceAppExecutionLine,
   type WorkspaceAppExecutionState,
@@ -34,6 +35,8 @@ export interface FakeAppActivity {
   messages?: Omit<Extract<WorkspaceAppNeed, { kind: "messages" }>, "kind"> | undefined;
   /** What became of one of its accounts and its code never took. */
   changes?: Omit<Extract<WorkspaceAppNeed, { kind: "account" }>, "kind"> | undefined;
+  /** So many of its executions wait for a computer that is off. */
+  away?: WorkspaceAppActivity["away"];
   /** The Test runs of the apps' Versions, the newest first. */
   testRuns?: WorkspaceAppTestRun[];
   /** What keeps running of tests, each read as a run. */
@@ -343,6 +346,7 @@ export function createFakeExecutions(
           cancelled: count("cancelled"),
         },
         needs: { rows: needs.slice(0, 50), count: needs.length },
+        away: activity().away ?? null,
         newest: all.slice(0, 5).map(lineOf),
         listeners: runs.map(listenerLine),
         schedules: timed.map(scheduleLine),

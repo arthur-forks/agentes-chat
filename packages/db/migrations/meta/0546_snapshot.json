@@ -1,6 +1,6 @@
 {
-  "id": "c0a3283d-565b-4c8b-919b-4a33ec46adaa",
-  "prevId": "8e48045a-06e6-44d2-b915-66108e4796ee",
+  "id": "4d2998d6-9a99-4d18-ad60-1b5d97572340",
+  "prevId": "74209462-4b1c-4541-adca-3463cf3beac4",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -43018,6 +43018,19 @@
           "primaryKey": false,
           "notNull": true,
           "default": 0
+        },
+        "waits_for_computer": {
+          "name": "waits_for_computer",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "waited_since": {
+          "name": "waited_since",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -43044,7 +43057,7 @@
             }
           ],
           "isUnique": false,
-          "where": "\"workspace_app_execution_work\".\"queued_at\" is null",
+          "where": "\"workspace_app_execution_work\".\"queued_at\" is null and not \"workspace_app_execution_work\".\"waits_for_computer\"",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -43066,7 +43079,45 @@
             }
           ],
           "isUnique": false,
-          "where": "\"workspace_app_execution_work\".\"queued_at\" is null",
+          "where": "\"workspace_app_execution_work\".\"queued_at\" is null and not \"workspace_app_execution_work\".\"waits_for_computer\"",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "workspace_app_execution_work_away": {
+          "name": "workspace_app_execution_work_away",
+          "columns": [
+            {
+              "expression": "app_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "execution_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"workspace_app_execution_work\".\"waits_for_computer\"",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "workspace_app_execution_work_back": {
+          "name": "workspace_app_execution_work_back",
+          "columns": [
+            {
+              "expression": "app_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"workspace_app_execution_work\".\"waited_since\" is not null and not \"workspace_app_execution_work\".\"waits_for_computer\"",
           "concurrently": false,
           "method": "btree",
           "with": {}

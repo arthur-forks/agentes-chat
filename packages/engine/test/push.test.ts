@@ -239,6 +239,9 @@ describe("push text", () => {
     );
     const lost = { ...answers, messages: false, takenBack: true, kind: "workspace_app_halted", halted: 1 };
     expect(renderPush("en", lost).title).toBe("Orders may still keep copies of a place taken back from it");
+    // Work that waits for a computer: nothing of it is halted.
+    const away = { ...ofApp, webhook: null, kind: "workspace_app_halted", halted: 12, computer: "Studio" };
+    expect(renderPush("en", away).title).toBe("Orders is waiting for Studio, which is offline");
     const risky = renderPush("pt-BR", {
       kind: "approval",
       waiting: true,

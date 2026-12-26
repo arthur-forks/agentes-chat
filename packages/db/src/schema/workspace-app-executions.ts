@@ -401,6 +401,10 @@ export const workspaceAppExecutionWork = pgTable(
     /** How often it was begun, and how many of those count against its retries. */
     begun: integer().notNull().default(0),
     failures: integer().notNull().default(0),
+    /** Its computer is away, or others go before it now that it is back: it is in no line until it is called (ADR 0411 §12). */
+    waitsForComputer: boolean().notNull().default(false),
+    /** Since when it waits for that computer, also once it was called, until a try of it comes to something. */
+    waitedSince: timestamp({ withTimezone: true }),
   },
   (t) => [
     foreignKey({
@@ -423,8 +427,16 @@ export const workspaceAppExecutionWork = pgTable(
       columns: [t.stepId],
       foreignColumns: [workspaceAppExecutionSteps.id],
     }).onDelete("cascade"),
-    index("workspace_app_execution_work_line").on(t.appId, t.executionId, t.dueAt).where(sql`${t.queuedAt} is null`),
-    index("workspace_app_execution_work_due").on(t.appId, t.dueAt).where(sql`${t.queuedAt} is null`),
+    index("workspace_app_execution_work_line")
+      .on(t.appId, t.executionId, t.dueAt)
+      .where(sql`${t.queuedAt} is null and not ${t.waitsForComputer}`),
+    index("workspace_app_execution_work_due")
+      .on(t.appId, t.dueAt)
+      .where(sql`${t.queuedAt} is null and not ${t.waitsForComputer}`),
+    index("workspace_app_execution_work_away").on(t.appId, t.executionId).where(sql`${t.waitsForComputer}`),
+    index("workspace_app_execution_work_back")
+      .on(t.appId)
+      .where(sql`${t.waitedSince} is not null and not ${t.waitsForComputer}`),
     index("workspace_app_execution_work_queued").on(t.appId, t.queuedAt).where(sql`${t.queuedAt} is not null`),
     index("workspace_app_execution_work_solo").on(t.appId).where(sql`${t.solo}`),
     index("workspace_app_execution_work_execution").on(t.executionId),

@@ -124,7 +124,8 @@ was recorded. So the body has to go the same way every time, and everything it d
 ## Showing it
 
 - A `query` reads `ctx.durable.review.list({ state, limit, cursor })` and `.get(id)`, whose `result` is what the body
-  returned. A page that watches the query is told when an execution changes.
+  returned. `browser` says that its Step waits for one (`visits.md`). A page that watches the query is told when an
+  execution changes.
 - The states are `running`, `sleeping`, `waiting`, `halted`, `done` and `cancelled`. `ExecutionChip` of the App kit draws
   them. Say in the app's own words what they mean for the person.
 - `ctx.execution.describe({ title, link })` in a Step changes how the execution is called and where it leads.

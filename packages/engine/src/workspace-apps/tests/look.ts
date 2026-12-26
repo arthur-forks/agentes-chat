@@ -6,6 +6,7 @@ import { APP_TEST_RECORDS_SHOWN } from "@agenteschat/adapters";
 import { and, asc, type Database, desc, eq, inArray, isNull, ne, schema, sql } from "@agenteschat/db";
 import { UUID } from "../../authority";
 import type { AppRef } from "../database/records";
+import { type BrowserWait, stepWaitSql } from "../executions/away";
 import { executions, steps } from "../executions/state";
 import { type AppBuiltLine, linesBuiltAs } from "../in-source";
 import { type AppListenerLine, listenersOfApp } from "../listeners/read";
@@ -38,7 +39,7 @@ type Step = typeof steps.$inferSelect;
 export interface TestExecution
   extends Pick<Execution, "id" | "name" | "key" | "title" | "state" | "halt" | "startsAt"> {
   /** What its body waits for now. */
-  open: Pick<Step, "kind" | "name" | "dueAt">[];
+  open: (Pick<Step, "kind" | "name" | "dueAt"> & { browser: BrowserWait | null })[];
 }
 export interface TestListener extends AppListenerLine {
   lines: AppBuiltLine[];
@@ -89,7 +90,10 @@ async function executionsOf(db: Database, test: AppRef): Promise<TestExecution[]
     found.map((one) => one.id),
   );
   const open = await db
-    .select({ of: steps.executionId, kind: steps.kind, name: steps.name, dueAt: steps.dueAt })
+    .select({
+      ...{ of: steps.executionId, kind: steps.kind, name: steps.name, dueAt: steps.dueAt },
+      browser: stepWaitSql(sql`${steps.id}`),
+    })
     .from(steps)
     .where(and(those, eq(steps.state, "open")))
     .orderBy(asc(steps.id));
@@ -144,7 +148,7 @@ export async function testExecution(db: Database, test: AppRef, id: string): Pro
   if (!found) return null;
   const { kind, name, nth, state, dueAt, result, error } = steps;
   const its = await db
-    .select({ kind, name, nth, state, dueAt, result, error })
+    .select({ kind, name, nth, state, dueAt, result, error, browser: stepWaitSql(sql`${steps.id}`) })
     .from(steps)
     .where(eq(steps.executionId, id))
     .orderBy(desc(steps.id))

@@ -69681,6 +69681,9 @@
   "workspaceApps.halted.takenBack": {
     "value": "{{app}} may still keep copies of a place taken back from it, because its code failed"
   },
+  "workspaceApps.halted.computer": {
+    "value": "{{app}} is waiting for {{computer}}, which is offline"
+  },
   "workspaceApps.halted.listener": {
     "value": {
       "one": "{{listener}} of {{app}} is halted: it ended {{times}} times in a row",
@@ -71843,6 +71846,9 @@
   },
   "workspaceApps.activity.step.state.again": {
     "value": "Next try {{when}}"
+  },
+  "workspaceApps.activity.step.state.browser": {
+    "value": "Waiting for its browser"
   },
   "workspaceApps.activity.step.state.sleeping": {
     "value": "Sleeping"

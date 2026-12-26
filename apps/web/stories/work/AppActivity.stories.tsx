@@ -449,6 +449,26 @@ export const Running = at(
   },
   { play: onStep },
 );
+/** Its next Step waits for the computer its browsers open on, which is off, and says so on top of the app too. */
+export const WaitsForItsBrowser = at(
+  `${APP}/executions/1`,
+  {
+    away: { computer: LONG_NAME, count: 12_840, since: ago(30) },
+    executions: [
+      fakeExecution("1", {
+        state: "running",
+        title: LONG_TITLE,
+        steps: [
+          step("list the clients", 30),
+          step(`read the statement of ${LONG_NAME} at the portal of the region`, 29.9, {
+            ...{ state: "browser", tries: 0, endedAt: null, calls: [] },
+          }),
+        ],
+      }),
+    ],
+  },
+  { play: onStep, app: { app: LONG_APP } },
+);
 const command = (n: number, verb: string, target: string | null, ms = 380, error: string | null = null) => ({
   ...{ at: ago(0.1 - n / 10_000), ms, verb, target, error },
 });

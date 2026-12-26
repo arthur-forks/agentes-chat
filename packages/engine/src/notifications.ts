@@ -666,6 +666,8 @@ export interface NotificationLatest {
   accountKey?: string;
   /** Places were taken back from the app, and its code failed as it was told. */
   takenBack?: boolean;
+  /** They wait for this computer of its browsers, which is off (ADR 0411 §12). */
+  computer?: string;
   /** Of which of its Listeners `halted` keys are. Left out: of them all, whose process kept being ended for `reason`. */
   listener?: string;
   /** A reminder of what was left unread (`remindUnread`): how many things still wait on the person, this one included. */

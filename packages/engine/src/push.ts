@@ -978,6 +978,7 @@ async function deliverRow(
     accounts: latest.accounts ?? null,
     takenBack: latest.takenBack === true,
     listener: latest.listener ?? null,
+    computer: latest.computer ?? null,
     computerIn: computer ? (locale) => machineNameIn(computer, computer.orgName, locale, personal) : null,
   };
 

@@ -1,11 +1,13 @@
 import {
   useDecideExecutions,
   useJoinAppAudience,
+  type WorkspaceAppActivity,
   type WorkspaceAppExecutionLine,
   type WorkspaceAppExecutionState,
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import {
+  awayText,
   decidedText,
   type ExecutionAct,
   executionRow,
@@ -57,6 +59,18 @@ export function Outsider({ app }: { app: string }) {
       }}
     >
       <Text variant="footnote">{t("workspaceApps.activity.outside")}</Text>
+    </Notice>
+  );
+}
+
+/** Work of the app waits for a computer that is off: it goes on by itself, so nothing is asked of whoever reads it. */
+export function Away({ away }: { away: WorkspaceAppActivity["away"] }) {
+  const { t } = useTranslation();
+  if (!away) return null;
+  const { title, line } = awayText(t, away);
+  return (
+    <Notice icon="laptop" style={styles.notice}>
+      <Text variant="footnote">{`${title} ${line}`}</Text>
     </Notice>
   );
 }

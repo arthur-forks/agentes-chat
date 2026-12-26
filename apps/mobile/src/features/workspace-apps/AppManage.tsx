@@ -16,6 +16,7 @@ import { appManageHref, appRequestHref } from "../links/logic";
 import { Gap, SettingsPage } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
+import { Away } from "./ActivityParts";
 import { AppActivity } from "./AppActivity";
 import { AppData } from "./AppData";
 import { AppReach } from "./AppReach";
@@ -28,10 +29,12 @@ import { AppUsage } from "./AppUsage";
  * of the web's tabs, a screen of its own here. `app`: its handle or its id.
  */
 export function AppManageScreen({ app }: { app: string }) {
+  const { data: activity } = useWorkspaceAppActivity(useOrgId(), app);
   return (
     <Looked app={app} title={(made) => made?.name ?? ""}>
       {(made) => (
         <>
+          <Away away={activity?.away} />
           <Running app={made} />
           <Asks app={made} />
           <Gap />

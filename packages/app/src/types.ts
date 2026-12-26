@@ -493,6 +493,8 @@ export interface ListedExecution {
   step: string | null;
   /** The work of an agent it waits for: `waiting` while others of the app's are before it, or the agent can't begin yet. */
   agent: { need: string; state: "waiting" | "working" } | null;
+  /** The browser it waits for, and since when: `offline` while the computer is off or asleep, `busy` until one is free there. */
+  browser: { state: "offline" | "busy"; since: string } | null;
   startedAt: string;
   endedAt: string | null;
 }

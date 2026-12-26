@@ -31,6 +31,7 @@ import { seenTasks } from "../../task-manager";
 import { type AssignmentState, type AssignmentWhy, assignments } from "../assignments/state";
 import type { TableChanges } from "../database";
 import { executionAccounts } from "../executions/accounts";
+import { type BrowserWait, stepWaitSql } from "../executions/away";
 import { onlyCancels, versionsToGoOnWith } from "../executions/decide";
 import type { AppHaltedWhy } from "../executions/halted";
 import { type ExecutionStep, executions, steps, work } from "../executions/state";
@@ -294,9 +295,19 @@ function withinRoom(all: AppBuiltLine[][]): AppLogShown[] {
 
 /**
  * Where a Step, a sleep or a wait stands, in the words people read. `queued`: it is to run, and waits for its turn. `again`:
- * it failed and is to be tried once more, from `dueAt` on. `left`: the execution ended without it.
+ * it failed and is to be tried once more, from `dueAt` on. `browser`: it waits for a computer that is off, or for a free browser there.
+ * `left`: the execution ended without it.
  */
-export type AppStepState = "running" | "queued" | "again" | "sleeping" | "waiting" | "done" | "failed" | "left";
+export type AppStepState =
+  | "running"
+  | "queued"
+  | "again"
+  | "browser"
+  | "sleeping"
+  | "waiting"
+  | "done"
+  | "failed"
+  | "left";
 export interface AppStepLine {
   id: string;
   kind: ExecutionStep["kind"];
@@ -317,7 +328,7 @@ export interface AppStepLine {
   startedAt: Date;
   endedAt: Date | null;
 }
-const STEP_LINE = {
+const stepColumns = () => ({
   ...{ id: steps.id, kind: steps.kind, name: steps.name, nth: steps.nth, state: steps.state, aside: steps.aside },
   ...{
     // A page that waits for a person has a time of its own.
@@ -333,7 +344,8 @@ const STEP_LINE = {
   runs: sql<boolean>`${work.claim} is not null`,
   failures: work.failures,
   nextAt: work.dueAt,
-};
+  browser: stepWaitSql(sql`${steps.id}`),
+});
 type StepRow = Pick<
   ExecutionStep,
   "id" | "kind" | "name" | "nth" | "state" | "aside" | "dueAt" | "waitsFor" | "createdAt" | "endedAt"
@@ -344,21 +356,30 @@ type StepRow = Pick<
   runs: boolean | null;
   failures: number | null;
   nextAt: Date | null;
+  browser: BrowserWait | null;
 };
 function stepLine(row: StepRow, name: string | undefined, now: Date): AppStepLine {
   const { id, kind, nth, aside, tries, createdAt, endedAt } = row;
   const isWork = kind === "do" || kind === "cleanup";
   const again =
-    isWork && row.state === "open" && !row.runs && !!row.failures && row.nextAt !== null && row.nextAt > now;
+    isWork &&
+    row.state === "open" &&
+    !row.runs &&
+    !row.browser &&
+    !!row.failures &&
+    row.nextAt !== null &&
+    row.nextAt > now;
   const open: AppStepState = !isWork
     ? kind === "sleep"
       ? "sleeping"
       : "waiting"
-    : row.runs
-      ? "running"
-      : again
-        ? "again"
-        : "queued";
+    : row.browser
+      ? "browser"
+      : row.runs
+        ? "running"
+        : again
+          ? "again"
+          : "queued";
   return {
     ...{ id, kind, nth, aside, tries, endedAt },
     name: row.waitsFor || row.awaits || row.handOff ? null : (name ?? null),
@@ -385,7 +406,7 @@ export async function appExecutionSteps(
   const { db } = deps;
   const { app, ex, version } = await found(db, asking, which);
   const rows = await db
-    .select(STEP_LINE)
+    .select(stepColumns())
     .from(steps)
     .leftJoin(work, eq(work.id, steps.id))
     .where(
@@ -468,7 +489,7 @@ export async function appExecutionStep(
   const [row] = UUID.test(stepId)
     ? await db
         .select({
-          ...STEP_LINE,
+          ...stepColumns(),
           ...{ error: steps.error, options: steps.options, all: steps.tries, result: startOf(steps.result) },
         })
         .from(steps)

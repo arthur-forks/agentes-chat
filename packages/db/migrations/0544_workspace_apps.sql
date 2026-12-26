@@ -170,7 +170,9 @@ CREATE TABLE "workspace_app_execution_work" (
 	"claimed_at" timestamp with time zone,
 	"solo" boolean DEFAULT false NOT NULL,
 	"begun" integer DEFAULT 0 NOT NULL,
-	"failures" integer DEFAULT 0 NOT NULL
+	"failures" integer DEFAULT 0 NOT NULL,
+	"waits_for_computer" boolean DEFAULT false NOT NULL,
+	"waited_since" timestamp with time zone
 );
 --> statement-breakpoint
 CREATE TABLE "workspace_app_executions" (
@@ -1410,8 +1412,10 @@ CREATE INDEX "workspace_app_execution_steps_waits_for" ON "workspace_app_executi
 CREATE INDEX "workspace_app_execution_steps_waits_for_assignment" ON "workspace_app_execution_steps" USING btree ("waits_for_assignment") WHERE "workspace_app_execution_steps"."state" = 'open' and "workspace_app_execution_steps"."waits_for_assignment" is not null;--> statement-breakpoint
 CREATE INDEX "workspace_app_execution_steps_waits_for_hand_off" ON "workspace_app_execution_steps" USING btree ("waits_for_hand_off") WHERE "workspace_app_execution_steps"."state" = 'open' and "workspace_app_execution_steps"."waits_for_hand_off" is not null;--> statement-breakpoint
 CREATE INDEX "workspace_app_execution_steps_org" ON "workspace_app_execution_steps" USING btree ("org_id");--> statement-breakpoint
-CREATE INDEX "workspace_app_execution_work_line" ON "workspace_app_execution_work" USING btree ("app_id","execution_id","due_at") WHERE "workspace_app_execution_work"."queued_at" is null;--> statement-breakpoint
-CREATE INDEX "workspace_app_execution_work_due" ON "workspace_app_execution_work" USING btree ("app_id","due_at") WHERE "workspace_app_execution_work"."queued_at" is null;--> statement-breakpoint
+CREATE INDEX "workspace_app_execution_work_line" ON "workspace_app_execution_work" USING btree ("app_id","execution_id","due_at") WHERE "workspace_app_execution_work"."queued_at" is null and not "workspace_app_execution_work"."waits_for_computer";--> statement-breakpoint
+CREATE INDEX "workspace_app_execution_work_due" ON "workspace_app_execution_work" USING btree ("app_id","due_at") WHERE "workspace_app_execution_work"."queued_at" is null and not "workspace_app_execution_work"."waits_for_computer";--> statement-breakpoint
+CREATE INDEX "workspace_app_execution_work_away" ON "workspace_app_execution_work" USING btree ("app_id","execution_id") WHERE "workspace_app_execution_work"."waits_for_computer";--> statement-breakpoint
+CREATE INDEX "workspace_app_execution_work_back" ON "workspace_app_execution_work" USING btree ("app_id") WHERE "workspace_app_execution_work"."waited_since" is not null and not "workspace_app_execution_work"."waits_for_computer";--> statement-breakpoint
 CREATE INDEX "workspace_app_execution_work_queued" ON "workspace_app_execution_work" USING btree ("app_id","queued_at") WHERE "workspace_app_execution_work"."queued_at" is not null;--> statement-breakpoint
 CREATE INDEX "workspace_app_execution_work_solo" ON "workspace_app_execution_work" USING btree ("app_id") WHERE "workspace_app_execution_work"."solo";--> statement-breakpoint
 CREATE INDEX "workspace_app_execution_work_execution" ON "workspace_app_execution_work" USING btree ("execution_id");--> statement-breakpoint

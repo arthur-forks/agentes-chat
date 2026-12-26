@@ -64,7 +64,7 @@ import { approvedBrowsers, type BrowserNeed, sitesOf } from "./approved";
 import { switchedOffSql, whyNoApps } from "./bind";
 import { type AgentPages, createAgentPages } from "./by-agent";
 import { packedFor, shownTo, showsCertificate } from "./certificates";
-import { type NoBrowserWhy, whyNothing } from "./computer";
+import { ComputerAway, type NoBrowserWhy, whyNothing } from "./computer";
 import { lendFile, mostFor, takeFile, type VisitMake } from "./files";
 import { createProfileRemovals, oweRemoval, profileDigest } from "./profiles";
 import {
@@ -180,7 +180,8 @@ export interface LentPage {
   leave(tx: Transaction, now: Date): Promise<void>;
 }
 
-const noBrowser = (reason?: NoBrowserWhy) => refusal("no_browser", { ...(reason ? { reason } : {}), retryable: true });
+const noBrowser = (reason?: NoBrowserWhy) =>
+  reason === "offline" ? new ComputerAway() : refusal("no_browser", { ...(reason ? { reason } : {}), retryable: true });
 const expired = (row?: Pick<VisitRow, "ending">) => {
   const ending = row?.ending;
   const says = ending && ending !== "closed" && ending !== "step_ended";
