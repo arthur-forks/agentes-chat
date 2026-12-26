@@ -97,9 +97,10 @@ export const BUDGET = {
    * what each of its runs did, ADR 0412 §9 and §10, beside an account for each of a company's clients, hundreds of them
    * from one file, and why a row of it or the whole file was refused, ADR 0408 §7; 440: an app taken out as a file and
    * brought in from one, what it declares and why a file was refused, ADR 0403 §11; 442: a public link of a file that was
-   * ended and why, ADR 0302, beside what an agent may see of the app it builds, ADR 0412 §11.
+   * ended and why, ADR 0302, beside what an agent may see of the app it builds, ADR 0412 §11;
+   * 443: how wide a conversation gets on a large screen.
    */
-  locale: 442,
+  locale: 443,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);
