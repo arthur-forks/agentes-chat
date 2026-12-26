@@ -1180,6 +1180,8 @@ export interface WorkspaceAppActivity {
   /** One past 10,000 stands for all there are. */
   counts: Record<WorkspaceAppExecutionState, number>;
   needs: { rows: WorkspaceAppNeed[]; count: number };
+  /** So many executions wait for the computer of its browsers, which is off. Absent from a server of before it could. */
+  away?: { computer: string; count: number; since: string } | null;
   newest: WorkspaceAppExecutionLine[];
   webhooks: { webhook: string; approvedAt: string | null; pausedAt: string | null; lastCallAt: string | null }[];
   /** Absent from a server of before it could. */
@@ -1386,7 +1388,7 @@ export interface WorkspaceAppTestRun extends WorkspaceAppTestRunLine {
   /** What the executions it started did in a browser. Absent from a server of before it could. */
   visits?: WorkspaceAppStepTry["visits"];
 }
-/** A Step, a sleep or a wait. `again`: it failed and is tried once more. `left`: the execution ended without it. */
+/** A Step, a sleep or a wait. `again`: it failed and is tried once more. `browser`: it waits for one. `left`: the execution ended without it. */
 export interface WorkspaceAppStepLine {
   id: string;
   kind: "do" | "sleep" | "wait" | "cleanup";
@@ -1398,7 +1400,7 @@ export interface WorkspaceAppStepLine {
   forPerson?: boolean;
   /** How many of its name came before it. */
   nth: number;
-  state: "running" | "queued" | "again" | "sleeping" | "waiting" | "done" | "failed" | "left";
+  state: "running" | "queued" | "again" | "browser" | "sleeping" | "waiting" | "done" | "failed" | "left";
   /** A retry took back what brought the execution to it. */
   aside: boolean;
   tries: number;
@@ -11552,6 +11554,8 @@ export interface NotificationLatest {
   takenBack?: boolean;
   /** Of an app: of which of its Listeners `halted` are. Absent with `reason` `memory` or `computing`: all of them. */
   listener?: string;
+  /** Of an app: `halted` executions wait for this computer of its browsers, which is off. */
+  computer?: string;
   /** `workspace_app_noisy`: how many a day the app went past. */
   limit?: number;
   /** A reminder of what was left unread: how many things still wait on the person, this one included. */

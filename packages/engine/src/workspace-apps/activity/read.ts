@@ -9,6 +9,7 @@ import { escapeLike } from "../../notifications";
 import { can, requireActiveMembership } from "../../organizations";
 import { areAppsOn } from "../../tools/scopes";
 import type { AppRef } from "../database";
+import { awayApps } from "../executions/away";
 import { onlyCancels, versionsToGoOnWith } from "../executions/decide";
 import { type AppHaltedOn, type AppHaltedWhy, haltedOn } from "../executions/halted";
 import { type Execution, executions, liveVersion, workspaceApps } from "../executions/state";
@@ -98,6 +99,8 @@ export interface AppActivity {
   counts: Record<AppExecutionState, number>;
   /** `count`: all there are, where `rows` leaves some out. */
   needs: { rows: AppNeed[]; count: number };
+  /** Executions wait for the computer of its browsers, which is off (ADR 0411 §12): how many, and since when. */
+  away: { computer: string; count: number; since: Date } | null;
   newest: AppExecutionLine[];
   webhooks: AppWebhookLine[];
   schedules: AppScheduleLine[];
@@ -111,7 +114,7 @@ const FIRST = 5;
 export async function appActivity({ db }: AppActivityDeps, asking: Asking): Promise<AppActivity> {
   const { app, readsAll } = await activityReader(db, asking);
   const its = eq(executions.appId, app.id);
-  const [counts, needs, newest, hooks, schedules, listeners] = await Promise.all([
+  const [counts, needs, [away], newest, hooks, schedules, listeners] = await Promise.all([
     Promise.all(
       APP_EXECUTION_STATES.map(async (state) => {
         const some = db
@@ -124,6 +127,7 @@ export async function appActivity({ db }: AppActivityDeps, asking: Asking): Prom
       }),
     ),
     appNeeds(db, app, readsAll),
+    awayApps(db, app),
     lines(db).where(its).orderBy(desc(executions.id)).limit(FIRST),
     db
       .select({
@@ -148,6 +152,7 @@ export async function appActivity({ db }: AppActivityDeps, asking: Asking): Prom
     readsAll,
     counts: Object.fromEntries(counts) as AppActivity["counts"],
     needs,
+    away: away ? { computer: away.computer.name, count: away.count, since: away.since } : null,
     newest: newest.map((row) => lineOf(row, readsAll)),
     webhooks: hooks,
     schedules,

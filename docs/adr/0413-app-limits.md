@@ -29,7 +29,8 @@
   two Workspace limits stand beside the others (`packages/engine/src/limits.ts`, `apps/server/src/operator/limits.ts`),
   and people read them in Settings › Apps and on an app's Usage tab (`packages/client/src/lib/workspace-app-usage.ts`).
   Visits and browser minutes are counted by `packages/engine/src/workspace-apps/visits/`, which with the runner
-  (`apps/server/runner/visits.ts`) holds what a Visit may take (`APP_VISIT*`). Those of Test runs
+  (`apps/server/runner/visits.ts`) holds what a Visit may take (`APP_VISIT*`). Those of work that waits for a computer that is
+  off (`APP_AWAY*`) are held by `executions/away.ts` and `halted.ts` beside them. Those of Test runs
   (`APP_TEST*`) are held by `packages/engine/src/workspace-apps/tests/`, a Test database's size by the database's service. Those of
   outside calls (`APP_HOSTS`, `APP_REQUEST*`, `APP_REACH_LOOK_MS`,
   `APP_OUTSIDE_CALL*`) are held by `packages/engine/src/workspace-apps/outbound.ts`, the last of them also by
@@ -605,6 +606,8 @@ message's own (`MAX_MESSAGE_LENGTH`).
 | The key of a profile | 200 characters |
 | An app's process with no browser open on a computer in system mode, before it ends | 10 minutes |
 | Visits waiting for an offline computer before the owner is told | 1 hour, then again each day |
+| Steps of an app called back at once as its computer is there again | 4 |
+| A Step that found it off all the same, before it is called again | 10 s |
 | A navigation | 30 s, then `navigation_stalled` |
 | A download to begin | 30 s, up to 5 minutes with its `timeout`, then `element_not_found` |
 | A file, for the site to send it, and again between the computer and the server | 5 minutes, then `navigation_stalled` or `unreachable` |

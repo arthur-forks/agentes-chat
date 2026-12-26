@@ -100,6 +100,7 @@ export const strings: Partial<PushStrings> = {
   appMessagesPausedTitle: (app) => `${app} 不再收到消息`,
   appMessagesSkippedTitle: (app, n) => `${app} 跳过了 ${n} 条消息`,
   appPlaceLostTitle: (app) => `${app} 可能仍保留着已收回位置的副本`,
+  appWaitsForComputerTitle: (app, computer) => `${app} 正在等待 ${computer}，它已离线`,
   appAccountTitle: (account, app) => `${app} 的账号 ${account} 需要重新连接`,
   appHandOffTitle: (app) => `${app} 的浏览器需要有人操作`,
   appAccountsTitle: (app, n) => `${app} 有 ${n} 个账号需要重新连接`,

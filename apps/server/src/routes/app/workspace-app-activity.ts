@@ -177,6 +177,10 @@ const Activity = z
         count: z.number().int().openapi({ description: "All there are, where `rows` leaves some out" }),
       })
       .openapi({ description: "What waits for a person to decide, the one that has waited longest first" }),
+    away: z
+      .object({ computer: z.string(), count: z.number().int(), since: z.date() })
+      .nullable()
+      .openapi({ description: "So many executions wait for the computer of its browsers, which is off" }),
     newest: z.array(z.object(Line)),
     webhooks: z.array(
       z.object({
@@ -346,8 +350,9 @@ const StepLine = {
     .nullable()
     .openapi({ description: "`null`: a wait for another execution to end, an agent's answer, or a person" }),
   nth: z.number().int().openapi({ description: "How many of its name came before it" }),
-  state: z.enum(["running", "queued", "again", "sleeping", "waiting", "done", "failed", "left"]).openapi({
-    description: "`again`: it failed and is tried again from `dueAt` on. `left`: the execution ended without it.",
+  state: z.enum(["running", "queued", "again", "browser", "sleeping", "waiting", "done", "failed", "left"]).openapi({
+    description:
+      "`again`: it failed and is tried again from `dueAt` on. `browser`: it waits for a computer that is off, or for a free browser there. `left`: the execution ended without it.",
   }),
   forAgent: z.boolean().openapi({ description: "It waits for an agent's answer" }),
   forPerson: z.boolean().openapi({ description: "It waits for a person to come to a page of its browser" }),

@@ -45,6 +45,7 @@ const SIGNS = {
   running: { name: "play", tone: "muted" },
   queued: { name: "waiting", tone: "muted" },
   again: { name: "alert", tone: "warn" },
+  browser: { name: "computer", tone: "muted" },
   sleeping: { name: "clock", tone: "muted" },
   waiting: { name: "waiting", tone: "muted" },
   done: { name: "check", tone: "ok" },

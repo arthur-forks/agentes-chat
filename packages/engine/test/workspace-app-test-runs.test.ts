@@ -161,6 +161,26 @@ describe("what it drives", () => {
     expect(await t.l.states([mended, given])).toEqual(["done", "cancelled"]);
   });
 
+  test("one whose computer is off waits for it, which the builder reads and nobody is told", async () => {
+    const turn = (on: boolean) => {
+      t.computer.offline = !on;
+      return t.f.db.update(schema.machines).set({ online: on, ...(on ? { lastSeenAt: new Date() } : {}) });
+    };
+    await t.next();
+    await turn(false);
+    const id = await started("steps", OPENS_A_SITE);
+    await t.l.settle();
+    expect((await t.test()).content).toContain(`${id}: running, do "one" waits for the computer of its browsers`);
+    t.l.later(90 * MINUTE);
+    await t.l.executions.sweep();
+    await t.l.work();
+    expect(await t.f.db.$count(schema.notifications, eq(schema.notifications.kind, "workspace_app_halted"))).toBe(0);
+    await turn(true);
+    t.computer.does = ({ verb }) => (verb === "screenshot" ? t.computer.makes("a.png", "png") : { value: null });
+    await t.l.settle();
+    expect(await t.l.states([id])).toEqual(["done"]);
+  });
+
   test("a browser opens on the app's computer, with a profile of the test's own that goes with it", async () => {
     const { db } = t.f;
     const { computer } = t;

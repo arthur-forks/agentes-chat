@@ -93,6 +93,8 @@ export interface PushTextInput {
   takenBack?: boolean;
   /** The same of its Listeners: which kept ending. None with `reason` `memory` or `computing`: all of them are Halted. */
   listener?: string | null;
+  /** Its executions wait for this computer, which is off. */
+  computer?: string | null;
   /** `routine_waiting_plan`: the plan's reset came and went, so the push doesn't promise it. */
   overdue?: boolean;
   /** `routine_stalled`: the computer's name in a device's language (`machineNameIn`), over the one in `text`. */
@@ -261,6 +263,7 @@ function renderOne(locale: PushLocale, input: PushTextInput): { title: string; b
     case "workspace_app_passed":
       return out(s.appPassedTitle(what), s.appPausedBody);
     case "workspace_app_halted":
+      if (input.computer) return out(s.appWaitsForComputerTitle(what, input.computer), s.appPausedBody);
       if (input.takenBack) return out(s.appPlaceLostTitle(what), s.appPausedBody);
       if (input.messages) return out(s.appMessagesSkippedTitle(what, input.halted ?? 1), s.appPausedBody);
       if (input.account) return out(s.appHaltedChangesTitle(what, input.account, input.halted ?? 1), s.appPausedBody);

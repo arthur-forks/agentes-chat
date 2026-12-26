@@ -289,6 +289,18 @@ describe("an execution's page", () => {
     expect(screen().queryByRole("button", { name: "Cancelar execução" })).toBeNull();
   });
 
+  test("work that waits for a computer that is off is said on top of the app's pages, and on the Step", async () => {
+    const step = fakeStep("portal", { state: "browser", tries: 0, endedAt: null, calls: [], result: null });
+    const executions = [fakeExecution("1", { state: "running", steps: [step] })];
+    const away = { computer: "Studio", count: 12, since: "2026-12-23T10:00:00.000Z" };
+    await open(APP, { executions, away });
+    expect(words()).toContain("Esperando o navegador.");
+    expect(words()).toContain("Studio está offline agora.");
+    cleanup();
+    await open(page("1"), { executions, away });
+    expect(screen().getByRole("link", { name: /^portal/ }).textContent).toContain("Esperando o navegador");
+  });
+
   test("a Step has an address, and says what it answered, logged, changed and called", async () => {
     const steps = [
       fakeStep("reserve", {

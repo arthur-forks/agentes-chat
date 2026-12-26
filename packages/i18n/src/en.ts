@@ -31454,6 +31454,8 @@ export const en = {
       messages_other: "{{app}} skipped {{count}} messages in a row, because its code failed on them",
       /** A person took a channel or a folder back from the app, and its code failed as it was told to delete its copies. */
       takenBack: "{{app}} may still keep copies of a place taken back from it, because its code failed",
+      /** Work of the app waits for the computer its browsers open on, and goes on by itself once that is back. */
+      computer: "{{app}} is waiting for {{computer}}, which is offline",
       /** Code of the app that kept ending by itself (`listener`: its name), then all of it at once at a limit. */
       listener_one: "{{listener}} of {{app}} is halted: it ended {{times}} times in a row",
       listener_other: "{{count}} Listeners of {{app}} are halted: {{listener}} ended {{times}} times in a row",
@@ -32537,6 +32539,7 @@ export const en = {
           running: "Running",
           queued: "Waits its turn",
           again: "Next try {{when}}",
+          browser: "Waiting for its browser",
           sleeping: "Sleeping",
           sleepingUntil: "Sleeping until {{when}}",
           waiting: "Waiting",

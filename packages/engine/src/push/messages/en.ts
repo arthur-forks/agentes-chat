@@ -99,6 +99,8 @@ export interface PushStrings {
   appMessagesSkippedTitle: (app: string, count: number) => string;
   /** Its code failed as it was told that a place was taken back from it (ADR 0409 §13). */
   appPlaceLostTitle: (app: string) => string;
+  /** Work of it waits for the computer of its browsers (ADR 0411 §12). */
+  appWaitsForComputerTitle: (app: string, computer: string) => string;
   appAccountTitle: (account: string, app: string) => string;
   /** A page of an app's browser waits for a person (ADR 0411). */
   appHandOffTitle: (app: string) => string;
@@ -308,6 +310,7 @@ export const en: PushStrings = {
   appMessagesPausedTitle: (app) => `${app} no longer hears messages`,
   appMessagesSkippedTitle: (app, n) => (n === 1 ? `${app} skipped a message` : `${app} skipped ${n} messages in a row`),
   appPlaceLostTitle: (app) => `${app} may still keep copies of a place taken back from it`,
+  appWaitsForComputerTitle: (app, computer) => `${app} is waiting for ${computer}, which is offline`,
   appAccountTitle: (account, app) => `The account ${account} of ${app} needs reconnecting`,
   appHandOffTitle: (app) => `${app} needs a person in its browser`,
   appAccountsTitle: (app, n) => `${n} accounts of ${app} need reconnecting`,

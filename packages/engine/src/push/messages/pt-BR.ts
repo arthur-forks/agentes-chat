@@ -106,6 +106,7 @@ export const ptBR: PushStrings = {
   appMessagesPausedTitle: (app) => `${app} não ouve mais mensagens`,
   appMessagesSkippedTitle: (app, n) => (n === 1 ? `${app} pulou uma mensagem` : `${app} pulou ${n} mensagens seguidas`),
   appPlaceLostTitle: (app) => `${app} ainda pode ter cópias de um lugar que foi tirado dele`,
+  appWaitsForComputerTitle: (app, computer) => `${app} está esperando ${computer}, que está offline`,
   appAccountTitle: (account, app) => `A conta ${account} de ${app} precisa reconectar`,
   appHandOffTitle: (app) => `${app} precisa de uma pessoa no navegador`,
   appAccountsTitle: (app, n) => `${n} contas de ${app} precisam reconectar`,

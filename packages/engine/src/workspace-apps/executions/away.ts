@@ -39,6 +39,10 @@ export const browserWaitSql = () => sql<BrowserWait | null>`(case when ${waitsSq
   case when w.waits_for_computer and (select ${isAwaySql()} from workspace_apps where workspace_apps.id = w.app_id)
   then 'offline' else 'busy' end end)`;
 
+/** The same of a Step, by its id. */
+export const stepWaitSql = (step: SQL) => sql<BrowserWait | null>`(
+  select ${browserWaitSql()} from workspace_app_execution_work w where w.id = ${step})`;
+
 /** What one execution waits for, as its app's code reads it: the piece that waits the longest. */
 export const waitOfSql = (execution: SQL) => sql<{ state: BrowserWait; since: string } | null>`(
   select json_build_object('state', ${browserWaitSql()}, 'since', to_char(

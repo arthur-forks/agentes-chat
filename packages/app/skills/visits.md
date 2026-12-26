@@ -201,9 +201,10 @@ const month = durable({ input: z.object({ client: z.string(), month: z.string() 
 `ctx.needs.shop.resume(handle)` takes it up in a later one. Do it to put a Step of its own around what must not happen
 twice, such as sending a form: look first whether it was sent, since a Step that failed is done again from its top.
 
-Be ready for `visit_expired` there, and start over with `open`. A kept browser closes after 10 minutes without a command,
-15 minutes in all or 1,000 commands (sooner with a certificate, above), when an agent or a person needs its place on the computer, and when the computer
-starts again. Where a page waits for a person or an agent, hand it over as below: only then does it stay open longer.
+Be ready for `visit_expired` there, and start over with `open`. A kept browser closes after 10 minutes without a
+command, 15 minutes in all or 1,000 commands (sooner with a certificate, above), when an agent or a person needs its
+place on the computer, when the computer starts again, and when the app is paused or archived. Where a page waits for a
+person or an agent, hand it over as below: only then does it stay open longer.
 
 ## When a page needs a person
 
@@ -277,6 +278,28 @@ const send = durable({ input: z.object({ client: z.string() }) }, async (step, {
 - Look at what it left before you go on: its answer is its word, and the page is the proof.
 - In a test of a Version the agent really gets the page, the test's own, and does what it does there on the real site.
 
+## When the computer is off
+
+A Step whose computer is off or asleep waits for it by itself, for as long as it takes. Your code isn't told, nothing
+failed and no retry is used. Once the computer is back the Step is done from its top, a few of them at a time, so look first
+whether its work was done, as in any Step that is tried again. The app's owner is told after an hour, and again each day.
+
+Where your people have a deadline, warn them. What `list` and `get` give of an execution has `browser`:
+`{ state: "offline", since }` while its Step waits for the computer, `busy` while it waits for a free browser there, else
+`null`.
+
+```ts
+const waits = "The clients whose statement waits for the computer";
+const late = query({ description: waits, input: z.object({}) }, async (ctx) => {
+  const { executions } = await ctx.durable.read.list({ state: "running", limit: 100 });
+  return executions.flatMap(({ title, browser }) =>
+    browser?.state === "offline" ? [{ client: title, since: browser.since }] : [],
+  );
+});
+```
+
+A command that was under way as the connection dropped may have been done. That is `unreachable`, below, and a try that failed.
+
 ## When it refuses
 
 A `PlatformError` is thrown, and `code` says which.
@@ -284,7 +307,7 @@ A `PlatformError` is thrown, and `code` says which.
 | `code` | Why | What to do |
 | --- | --- | --- |
 | `not_bound` | nobody approved the browser, or it was taken back | let it through: a person decides |
-| `no_browser` | none was free within 5 minutes, or the computer opens none now. `reason`: `profile_in_use`, `offline`, `computer_paused`, `switched_off`, `old_runner`, or `no_certificates` where the computer may show none | let the Step retry, with minutes between |
+| `no_browser` | none was free within 5 minutes, or the computer opens none now. `reason`: `profile_in_use`, `computer_paused`, `switched_off`, `old_runner`, or `no_certificates` where the computer may show none | let the Step retry, with minutes between |
 | `no_browser` with the reason `handed_over` | a person or an agent has the page | wait for them in the body, then `resume` it |
 | `navigation_stalled` | the page didn't load in 30 seconds. `what` is its address | let the Step retry |
 | `navigation_stalled` with the reason `download`, or `download_failed` | `goto` met a file, or one took too long; the site cut it off | `download` it; let the Step retry |

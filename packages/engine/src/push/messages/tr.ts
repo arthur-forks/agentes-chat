@@ -103,6 +103,7 @@ export const strings: Partial<PushStrings> = {
   appMessagesPausedTitle: (app) => `${app} mesajları artık almıyor`,
   appMessagesSkippedTitle: (app, n) => (n === 1 ? `${app} bir mesajı atladı` : `${app} art arda ${n} mesajı atladı`),
   appPlaceLostTitle: (app) => `${app} geri alınan bir yerin kopyalarını hâlâ tutuyor olabilir`,
+  appWaitsForComputerTitle: (app, computer) => `${app}, çevrimdışı olan ${computer} bilgisayarını bekliyor`,
   appAccountTitle: (account, app) => `${app} uygulamasının ${account} hesabının yeniden bağlanması gerekiyor`,
   appHandOffTitle: (app) => `${app} tarayıcısında bir kişiye ihtiyaç duyuyor`,
   appAccountsTitle: (app, n) => `${app} uygulamasının ${n} hesabının yeniden bağlanması gerekiyor`,

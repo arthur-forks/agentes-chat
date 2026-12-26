@@ -111,6 +111,7 @@ export const strings: Partial<PushStrings> = {
   appMessagesSkippedTitle: (app, n) =>
     n === 1 ? `${app} hat eine Nachricht übersprungen` : `${app} hat ${n} Nachrichten in Folge übersprungen`,
   appPlaceLostTitle: (app) => `${app} hat vielleicht noch Kopien von einem entzogenen Ort`,
+  appWaitsForComputerTitle: (app, computer) => `${app} wartet auf ${computer}, der Computer ist offline`,
   appAccountTitle: (account, app) => `Das Konto ${account} von ${app} muss neu verbunden werden`,
   appHandOffTitle: (app) => `${app} braucht einen Menschen im Browser`,
   appAccountsTitle: (app, n) => `${n} Konten von ${app} müssen neu verbunden werden`,

@@ -3,7 +3,9 @@ import { afterAll, afterEach, describe, expect, setDefaultTimeout, test } from "
 import { and, eq, isNull, schema } from "@agenteschat/db";
 import {
   APP_HALTED_JOB,
+  appActivity,
   appChanged,
+  appExecutionSteps,
   changeAppAccess,
   changeAppState,
   decideExecutions,
@@ -15,7 +17,7 @@ import {
 } from "../src/index";
 import { APP_CHANGED_JOB } from "../src/workspace-apps/database/changes";
 import { executionsSandbox, MINUTE } from "./executions-app";
-import { SHOP, type StandIn, standInComputer, visiting, visitsApp } from "./visits-app";
+import { guideOf, SHOP, type StandIn, standInComputer, visiting, visitsApp } from "./visits-app";
 
 setDefaultTimeout(60_000);
 
@@ -124,7 +126,7 @@ describe("a Step whose computer is off", () => {
 
   test("what may have been done there is a try that failed, and no wait", async () => {
     await open();
-    computer.does = () => Promise.reject(new MachineDroppedError("studio", null));
+    computer.does = () => Promise.reject(new MachineDroppedError("studio"));
     const id = await app.start("plain", { name: 1 });
     await app.settle();
     app.later(MINUTE);
@@ -225,6 +227,34 @@ describe("what the app's code reads of it", () => {
   });
 });
 
+test("the Building guide's own example says whose statement waits, and since when", async () => {
+  const [late] = await guideOf("const late");
+  const index = `import { defineApp, durable, mutation, need, query, z } from "@agenteschat/app";
+const read = durable({ input: z.object({ client: z.string() }) }, (step) =>
+  step.do("read the statement", async (ctx) => { await (await ctx.needs.shop.open()).goto("https://${SHOP}/"); }));
+${late}
+export default defineApp({
+  name: "Statements", description: "Reads each client's statement.", language: "en",
+  needs: { shop: need.browser({ label: "Reads each client's statement", sites: ["${SHOP}"] }) },
+  durable: { read },
+  tools: {
+    late,
+    reads: mutation({ description: "Reads one", input: z.object({ client: z.string() }) }, async (ctx, { client }) =>
+      (await ctx.durable.read.start({ client }, { title: client })).id),
+  },
+});
+`;
+  await open({ files: { "index.ts": index } });
+  await turn(false);
+  await app.call("reads", { client: "Ana" });
+  const since = app.now().toISOString();
+  await app.settle();
+  expect(await app.call("late", {})).toEqual([{ client: "Ana", since }]);
+  await turn(true);
+  await app.settle();
+  expect(await app.call("late", {})).toEqual([]);
+});
+
 describe("whoever looks after the app", () => {
   const HOUR = 60 * MINUTE;
   const inbox = () => ({ db: app.f.db, pubsub: app.f.pubsub, now: app.now });
@@ -281,6 +311,21 @@ describe("whoever looks after the app", () => {
     await turn(true);
     await minute();
     expect(await told()).toEqual([]);
+  });
+
+  test("reads it on the app, and on the Step, until the computer is back", async () => {
+    const [id = ""] = await waiting(2);
+    const { deps } = app.executions;
+    const reads = async () => ({
+      away: (await appActivity(deps, app.asking)).away,
+      steps: (await appExecutionSteps(deps, app.asking, id, {})).steps.map(({ state, tries }) => [state, tries]),
+    });
+    const since = app.now();
+    app.later(MINUTE);
+    expect(await reads()).toEqual({ away: { computer: "Studio", count: 2, since }, steps: [["browser", 0]] });
+    await turn(true);
+    await app.settle();
+    expect(await reads()).toEqual({ away: null, steps: [["done", 1]] });
   });
 
   test("hears no more of it once the app is paused, and again as it goes on", async () => {

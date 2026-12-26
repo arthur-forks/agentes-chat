@@ -283,7 +283,7 @@ export const AppLimits: StoryObj = {
   tags: ["narrow", "long-text"],
 };
 
-/** Executions of an app that Halted on the same Step wait on one notice, and others were cancelled after 30 days. */
+/** Executions of an app that Halted on the same Step wait on one notice, as those do that wait for a computer that is off, and others were cancelled after 30 days. */
 export const AppHaltedWork: StoryObj = {
   ...screen(`${path}?item=n-app-1`, {
     state: {
@@ -299,6 +299,12 @@ export const AppHaltedWork: StoryObj = {
           waiting: true,
           source: { workspaceAppId: APP, label: "Quarterly supplier contracts and price changes" },
           latest: { function: "renew", reason: "another_path", step: "a", halted: 1 },
+        }),
+        told("n-app-4", "", 12, {
+          kind: "workspace_app_halted",
+          waiting: true,
+          source: { workspaceAppId: APP, label: "Quarterly supplier contracts and price changes" },
+          latest: { computer: "The computer of the accounting department of the whole south region", halted: 12_840 },
         }),
         told("n-app-3", "", 60, {
           kind: "workspace_app_halted_over",

@@ -122,6 +122,9 @@ function accountsTitle(t: TFunction, { kind, latest, source }: Pick<AppNotificat
 /** Executions that wait for a person's decision, or waited too long for one. Null for any other notice. */
 function haltedTitle(t: TFunction, n: Pick<AppNotification, "kind" | "latest" | "source">): string | null {
   if (!isHaltedNotice(n)) return null;
+  // None of it is halted: it goes on by itself.
+  const { computer } = n.latest;
+  if (computer) return t("workspaceApps.halted.computer", { app: n.source.label ?? "", computer });
   if (n.latest.webhook !== undefined) return haltedCallsTitle(t, n);
   if (n.latest.account !== undefined) return haltedChangesTitle(t, n);
   if (n.latest.takenBack) return t("workspaceApps.halted.takenBack", { app: n.source.label ?? "" });

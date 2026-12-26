@@ -13,6 +13,7 @@ import { untrustedBlock } from "../../untrusted";
 import { isDraft, type WorkspaceApp } from "../apps";
 import { appToolName, valueNestsPast } from "../call";
 import type { AppDatabases } from "../database";
+import type { BrowserWait } from "../executions/away";
 import { inSourceOf, linesBuiltAs } from "../in-source";
 import { type AppVersion, refOf } from "../versions";
 import { runOnTest, type TestAnswer, type TestTable, testTables } from "./data";
@@ -416,13 +417,18 @@ const did = ({ notDelivered, realCalls }: TestLook): string[] => [
     : []),
 ];
 
+const WAITS = {
+  offline: "waits for the computer of its browsers, which is off: it goes on by itself once that is back",
+  busy: "waits for a free browser on its computer",
+} as const satisfies Record<BrowserWait, string>;
 const executionLine = ({ id, name, key, title, state, open }: TestExecution) =>
   [
     `${name} ${id}: ${state}`,
     ...(key ? [`key ${JSON.stringify(key)}`] : []),
     ...(title ? [JSON.stringify(title)] : []),
     ...open.map(
-      ({ kind, name, dueAt }) => `${kind} ${JSON.stringify(name)}${dueAt ? ` until ${dueAt.toISOString()}` : ""}`,
+      ({ kind, name, dueAt, browser }) =>
+        `${kind} ${JSON.stringify(name)}${dueAt ? ` until ${dueAt.toISOString()}` : ""}${browser ? ` ${WAITS[browser]}` : ""}`,
     ),
   ].join(", ");
 

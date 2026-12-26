@@ -219,6 +219,9 @@ const Notification = z
       execution: z.string().optional().openapi({ description: "`workspace_app_halted`: the one execution it is." }),
       function: z.string().optional(),
       step: z.string().optional(),
+      computer: z.string().optional().openapi({
+        description: "`workspace_app_halted`: they wait for this computer of the app's browsers, which is off.",
+      }),
       still: z.number().optional().openapi({
         description:
           "A reminder of what the person left unread in the waiting inbox: how many things still wait, this one included.",

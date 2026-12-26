@@ -4,6 +4,7 @@ import {
   useWorkspaceAppActivity,
   useWorkspaceAppVersions,
 } from "@agenteschat/client";
+import { awayText } from "@agenteschat/client/lib/workspace-app-activity";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { APP_TABS, type AppTab, appTabLabel, managedAppNamed } from "@agenteschat/client/lib/workspace-app-manage";
 import { appActs, appStandingLine, canDeleteApp, managedAppLine } from "@agenteschat/client/lib/workspace-app-states";
@@ -63,6 +64,7 @@ function Managed({ app, tab, tests }: { app: ManagedWorkspaceApp; tab: AppTab; t
   const archived = standing.state === "archived";
   const { data: activity } = useWorkspaceAppActivity(org.id, app.handle);
   const waiting = activity?.needs.count || undefined;
+  const away = activity?.away && awayText(t, activity.away);
   const stands = appStandingLine(t, app, { workspace: org.name, locale: i18n.language });
   const go = (next: AppTab) =>
     void navigate({
@@ -106,6 +108,11 @@ function Managed({ app, tab, tests }: { app: ManagedWorkspaceApp; tab: AppTab; t
         }
       />
       {stands && <Notice icon={archived ? "archiveBox" : "pause"}>{stands}</Notice>}
+      {away && (
+        <Notice icon="computer" title={away.title}>
+          {away.line}
+        </Notice>
+      )}
       <Tabs
         label={app.name}
         value={tab}
