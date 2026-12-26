@@ -1388,6 +1388,7 @@
       "systemFiles_other": "{{count}} file sistem dilewati",
       "systemFilesHelp": "Dependensi, cache, dan folder seperti node_modules dan .git. Kami hanya membaca milik agen.",
       "never": "Kunci, kata sandi, dan riwayat chat tidak pernah ikut dibawa.",
+      "private": "Agen baru hanya menjawabmu sampai kamu membagikan masing-masing dari halamannya.",
       "go_other": "Impor {{count}} item",
       "nothingNew": "Semua ini sudah ada di sini.",
       "nothingToBring": "Tidak ada yang bisa dibawa dari sini. Tiap item menjelaskan alasannya.",
@@ -8678,7 +8679,7 @@
       "find": "Cari orang dan agen"
     },
     "agentsOnlyYou": "Agenmu hanya menjawabmu.",
-    "agentsOnlyYouHint": "Dengan paket, kamu bisa membiarkan tiap agen menjawab orang lain dari halamannya.",
+    "agentsOnlyYouHint": "Kamu bisa membiarkan tiap agen menjawab orang lain dari halamannya.",
     "filters": "Filter orang",
     "rolesOf": "Peran {{name}}",
     "moreOf": "Lainnya untuk {{name}}",
@@ -15748,6 +15749,11 @@
       "context7": {
         "1": "Lihat dokumentasi pustaka terbaru"
       },
+      "executor": {
+        "1": "Cari dan baca alat aplikasimu di sana",
+        "2": "Panggil alat itu dan jalankan kode dengannya",
+        "ask": "Secara default, menjalankan alat dan kode meminta persetujuanmu"
+      },
       "digitalocean": {
         "1": "Lihat dan ubah Droplet, aplikasi, dan database",
         "ask": "Setiap tindakan meminta persetujuanmu"
@@ -15974,6 +15980,7 @@
       "firecrawl": "Scraping, crawling, dan pencarian web.",
       "apify": "Scraper dan otomatisasi (Actors), beserta datanya.",
       "context7": "Dokumentasi terbaru dan contoh kode pustaka.",
+      "executor": "Server MCP dan API Anda, lewat satu koneksi.",
       "digitalocean": "Droplet, aplikasi, database, dan lainnya.",
       "render": "Layanan, deploy, log, dan metrik.",
       "otter": "Transkrip dan ringkasan rapat.",
@@ -17220,6 +17227,10 @@
       "undone": "Rutinitas diurungkan",
       "notCreated": "Rutinitas tidak bisa dibuat. Kamu bisa membuatnya di Rutinitas.",
       "mailboxOnly": "Hanya kotak surat {{address}}."
+    },
+    "ownAddress": {
+      "label": "Alamat Anda sendiri",
+      "help": "Hanya untuk {{name}} di server Anda sendiri, atau alamat organisasi Anda di sana. Jika kosong, Anda masuk di {{name}} sendiri."
     },
     "git": {
       "token": "Token akses",

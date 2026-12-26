@@ -3524,6 +3524,11 @@ export interface AgentInput {
   appearance?: AgentLookInput;
   /** Created from an agent's proposal (its card's message id, ADR 0081): the card is marked created. */
   proposal?: string;
+  /**
+   * The person chose `audience` on the screen. Without it, who a proposal's card says holds, and the phone app's
+   * `everyone` counts as left out (versions that never ask send it by themselves).
+   */
+  audienceChosen?: boolean;
   /** Its stickers and GIFs after a light reply (ADR 0091); same permission as editing the agent. */
   mediaReplies?: boolean;
   /** The Autonomia it starts with (the last setup's, ADR 0094): only an admin or its own owner sends it. */
@@ -3618,6 +3623,8 @@ export interface ProposalApplied {
   mailAccountIds: string[];
   /** The draft's settings it got (`field:channelId|skillId`), and "approvals". */
   settings?: string[];
+  /** Who talks to it, as whoever created it chose on the card, over what the draft said. */
+  audience?: AgentAudience;
 }
 
 /** One agent on the right hand's team card (ADR 0137 §10). */
@@ -3656,6 +3663,8 @@ export interface TeamPlan {
   invite: string[];
   /** The connected apps each agent gets as it is made, by name; absent on older cards. */
   apps?: string[];
+  /** Who talks to its agents; absent: only whoever creates them. */
+  audience?: AgentAudience;
   template?: string;
 }
 
@@ -5142,7 +5151,10 @@ export interface ConnectorDef {
   soon?: boolean;
   /** A connector of ours that needs a developer app this self-hosted server hasn't registered (ADR 0170). */
   needsApp?: boolean;
-  /** A git host at an address of one's own: the connect form asks for it (`required`) or offers it. */
+  /**
+   * A git host at an address of one's own: the connect form asks for it (`required`) or offers it. A one-click server
+   * (`remote_mcp`) that also runs at one's own address: offered under the form's advanced settings.
+   */
   address?: "optional" | "required";
   /** Connects through Composio (ADR 0107): its page signs in. Unavailable on a server without Composio. */
   via?: "composio";
@@ -6080,6 +6092,8 @@ export interface CustomServer {
   iconUrl?: string | null;
   /** A service through Composio (ADR 0107): its address means nothing to people. */
   via?: "composio";
+  /** The one-click server it is at an address of one's own: its catalog id. */
+  preset?: string;
   /** `needs_reconnect`: its Composio account stopped working; no tools until Reconectar. Older servers leave it out. */
   status?: "active" | "needs_reconnect";
   /** Why its tools couldn't be read the last time they were listed (short); null or absent when they were. */

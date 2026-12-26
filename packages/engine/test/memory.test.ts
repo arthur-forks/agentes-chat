@@ -620,7 +620,7 @@ describe("reflect (capture)", () => {
       f.db,
       f.owner.id,
       f.org.id,
-      { name: "QA", handle: qaHandle },
+      { name: "QA", handle: qaHandle, audienceMode: "everyone" },
       { model: "claude-sonnet-5-5" },
     );
     await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: f.general.id, agentId: qa.id });
@@ -1230,14 +1230,14 @@ describe("outcomes and agent-to-agent signals", () => {
       f.db,
       f.owner.id,
       f.org.id,
-      { name: "Ada", handle: "ada" },
+      { name: "Ada", handle: "ada", audienceMode: "everyone" },
       { model: "claude-sonnet-5-5" },
     );
     const atlas = await createAgent(
       f.db,
       f.owner.id,
       f.org.id,
-      { name: "Atlas", handle: "atlas" },
+      { name: "Atlas", handle: "atlas", audienceMode: "everyone" },
       { model: "claude-sonnet-5-5" },
     );
 
@@ -1292,21 +1292,21 @@ describe("outcomes and agent-to-agent signals", () => {
       f.db,
       f.owner.id,
       f.org.id,
-      { name: "Ada", handle: "ada" },
+      { name: "Ada", handle: "ada", audienceMode: "everyone" },
       { model: "claude-sonnet-5-5" },
     );
     const atlas = await createAgent(
       f.db,
       f.owner.id,
       f.org.id,
-      { name: "Atlas", handle: "atlas" },
+      { name: "Atlas", handle: "atlas", audienceMode: "everyone" },
       { model: "claude-sonnet-5-5" },
     );
     const bob = await createAgent(
       f.db,
       f.owner.id,
       f.org.id,
-      { name: "Bob", handle: "bob" },
+      { name: "Bob", handle: "bob", audienceMode: "everyone" },
       { model: "claude-sonnet-5-5" },
     );
     for (const [i, who] of [atlas, bob, atlas].entries()) {
@@ -1367,6 +1367,7 @@ describe("proposals for teammates (one card, a row per agent and kind of change)
         handle,
         role: "Dev",
         instructions: "Seja breve.",
+        audienceMode: "everyone",
         ...extra,
       },
       { model: "claude-sonnet-5-5" },

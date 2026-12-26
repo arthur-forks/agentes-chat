@@ -1,6 +1,6 @@
 {
-  "id": "f9d63287-c0a6-412e-a447-9751be4f87f0",
-  "prevId": "a911af50-89a6-4d8e-b3d2-1e96d175fff1",
+  "id": "8e0e2c41-f71c-4f39-9b4e-b7e23715ad01",
+  "prevId": "c2a661da-f4b2-4627-b04a-2a9ffe3399c4",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -5667,6 +5667,19 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "media_sessions": {
+          "name": "media_sessions",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dropped": {
+          "name": "dropped",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         }
       },
       "indexes": {
@@ -10821,6 +10834,12 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "preset": {
+          "name": "preset",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -12035,6 +12054,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "preset": {
+          "name": "preset",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -22840,23 +22865,6 @@
           "concurrently": true,
           "method": "btree",
           "with": {}
-        },
-        "notifications_app_put_away_idx": {
-          "name": "notifications_app_put_away_idx",
-          "columns": [
-            {
-              "expression": "group_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last",
-              "opclass": "text_pattern_ops"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"notifications\".\"kind\" = 'workspace_app_notice' and \"notifications\".\"done_by_user\"",
-          "concurrently": true,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -31633,34 +31641,6 @@
           ],
           "isUnique": false,
           "where": "\"audit_log\".\"run_id\" is not null",
-          "concurrently": true,
-          "method": "btree",
-          "with": {}
-        },
-        "audit_log_app_idx": {
-          "name": "audit_log_app_idx",
-          "columns": [
-            {
-              "expression": "org_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "app_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"audit_log\".\"app_id\" is not null",
           "concurrently": true,
           "method": "btree",
           "with": {}

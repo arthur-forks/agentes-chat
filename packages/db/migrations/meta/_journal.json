@@ -3526,22 +3526,36 @@
     {
       "idx": 544,
       "version": "7",
-      "when": 1798253414200,
-      "tag": "0544_workspace_apps",
+      "when": 1798253690635,
+      "tag": "0544_call_seat_dropped",
       "breakpoints": true
     },
     {
       "idx": 545,
       "version": "7",
-      "when": 1798253462751,
-      "tag": "0545_workspace_app_put_away_index",
+      "when": 1798262680617,
+      "tag": "0545_connection_preset",
       "breakpoints": true
     },
     {
       "idx": 546,
       "version": "7",
-      "when": 1798253532989,
-      "tag": "0546_workspace_app_audit_index",
+      "when": 1798262681617,
+      "tag": "0546_workspace_apps",
+      "breakpoints": true
+    },
+    {
+      "idx": 547,
+      "version": "7",
+      "when": 1798262682617,
+      "tag": "0547_workspace_app_put_away_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 548,
+      "version": "7",
+      "when": 1798262683617,
+      "tag": "0548_workspace_app_audit_index",
       "breakpoints": true
     }
   ]

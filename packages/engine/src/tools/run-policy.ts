@@ -268,6 +268,8 @@ export const NOTHING_INSIDE: ReadonlySet<string> = new Set([
   // Why it was not asked. What a person answers comes later, in a step that isn't marked.
   "ask_user",
   "pass",
+  // Whether the answer of an app's work fits, in the answer's own words.
+  ANSWER_TOOL,
 ]);
 
 /** Whether what a call of `tool` answered holds nothing from inside, the tool directory's own answers included. */

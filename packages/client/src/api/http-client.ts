@@ -53,6 +53,7 @@ import type {
   AgentAccess,
   AgentAction,
   AgentAppWork,
+  AgentAudience,
   AgentBrain,
   AgentBrowserSettings,
   AgentChannel,
@@ -463,6 +464,9 @@ function orThrow<T extends object>(answer: InBody<T>): T {
 const zipPath = (what: WorkspaceAppZip["what"]) => (what === "files" ? "files/download" : "download");
 const executionPath = (orgId: string, app: string, id: string) =>
   `${org(orgId)}/workspace-apps/${enc(app)}/executions/${enc(id)}`;
+
+/** Who talks to an agent made from a card, for its body: nothing when the person chose nobody. */
+const withAudience = (audience: AgentAudience | undefined) => (audience ? { audience } : {});
 /** A view page's secret on its request: the page has no session cookie to send. */
 const viewSession = (session: string) => ({ headers: { authorization: `Bearer ${session}` } });
 /** `?others=1`: a list that also holds everyone else's personal connections (who manages connectors gets them). */
@@ -1323,13 +1327,13 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       createProposed: (orgId, messageId, options) =>
         request<{ agent: Agent; proposal: AgentProposal; ai: SuggestedAi["kind"]; testChannelId?: string | null }>(
           `${org(orgId)}/agent-proposals/${enc(messageId)}/create`,
-          { json: options?.test ? { test: true } : {} },
+          { json: { ...(options?.test ? { test: true } : {}), ...withAudience(options?.audience) } },
         ),
       askProposal: (orgId, messageId) =>
         request<AgentProposal>(`${org(orgId)}/agent-proposals/${enc(messageId)}/ask`, { json: {} }),
-      createTeam: (orgId, messageId) =>
+      createTeam: (orgId, messageId, audience) =>
         request<{ card: TeamProposalCard; noAi?: string[] }>(`${org(orgId)}/team-proposals/${enc(messageId)}/create`, {
-          json: {},
+          json: withAudience(audience),
         }),
       denyTeam: (orgId, messageId) =>
         request<{ card: TeamProposalCard }>(`${org(orgId)}/team-proposals/${enc(messageId)}/deny`, { json: {} }),
@@ -1346,13 +1350,15 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
             ...(locale ? { query: { locale } } : {}),
           })
         ).templates,
-      applyTeamTemplate: (orgId, templateId, locale) =>
+      applyTeamTemplate: (orgId, templateId, locale, audience) =>
         request<{
           channelId: string;
           messageId: string;
           state: TeamProposalCard["state"];
           error: TeamProposalCard["error"] | null;
-        }>(`${org(orgId)}/team-templates/${enc(templateId)}/use`, { json: locale ? { locale } : {} }),
+        }>(`${org(orgId)}/team-templates/${enc(templateId)}/use`, {
+          json: { ...(locale ? { locale } : {}), ...withAudience(audience) },
+        }),
       decideCostly: (orgId, signalId, decision) =>
         request<{ state: CostlyDecision }>(`${org(orgId)}/autonomy-proposals/${enc(signalId)}`, {
           json: { decision },

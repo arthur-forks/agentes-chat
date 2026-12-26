@@ -10,6 +10,7 @@ import {
   agentProposalGroup,
   agentsLike,
   agentsLikeText,
+  answersWords,
   askAgentProposal,
   checkAgentDraft,
   createProposedAgent,
@@ -32,7 +33,7 @@ import { isCustom } from "./connectors/custom";
 import { connectorListing, type ServerCatalog, signsInByOAuth } from "./connectors/listing";
 import { type ServerProbe, serverKey } from "./connectors/oauth-mcp";
 import { isOwnGitAccount } from "./connectors/own-github";
-import { MCP_PRESETS, presetForServer } from "./connectors/presets";
+import { MCP_PRESETS, presetForServer, presetOf } from "./connectors/presets";
 import { CONNECTOR_NAMES } from "./connectors/sites";
 import { cardPlace, NO_PERSON_READS } from "./consultations";
 import { askedActionLater, askedFor, settleRequested } from "./context/asked";
@@ -138,6 +139,7 @@ export const APP_PAGES = {
   delete_workspace: "Deleting this workspace (owners): its email code, typed name and grace period",
   delete_account: "Deleting their whole account, not one workspace: it goes at once and for good after its email code",
   account: "Their profile, password and sign-in methods",
+  appearance: "How the app looks to them: theme, sounds, how conversations read, the sidebar's list of agents",
   ai_accounts: "AI accounts and API keys, typed only in our dialogs",
   workspace: "Workspace settings: name, logo, time zone and the context every agent reads",
   members: "People: members, invitations, requests to join",
@@ -428,7 +430,7 @@ async function connectedAlready(
 ): Promise<ToolOutput | null> {
   const same = (c: { connector: string; serverUrl: string }) =>
     known
-      ? c.connector === known.id || (isCustom(c) && presetForServer(c.serverUrl)?.id === known.id)
+      ? c.connector === known.id || (isCustom(c) && presetOf(c)?.id === known.id)
       : url !== null && serverKey(c.serverUrl) === serverKey(url);
   const working = (await activeConnections(ctx.db, ctx.orgId)).filter(
     (c) =>
@@ -619,7 +621,7 @@ export function createSetupToolSource(deps: {
       },
     ]);
     return {
-      content: `Made at once, as they asked: ${agentNamed(agent)}.${made.ai === "none" ? " It has no AI to think with yet." : ""} ${inApp ? "Its card shows it made. Say it is made, in one line." : undoOnSurface()}`,
+      content: `Made at once, as they asked: ${agentNamed(agent)}. ${answersWords(agent)}${made.ai === "none" ? " It has no AI to think with yet." : ""} ${inApp ? "Its card shows it made. Say it is made, in one line." : undoOnSurface()}`,
       data: { agentProposal: { messageId }, agentId: agent.id },
     };
   };
@@ -1830,10 +1832,10 @@ function rightHandCards(deps: { pubsub?: PubSub; context?: ContextDeps }): ToolD
             minLength: 1,
             maxLength: 300,
             description:
-              "The card's first line, above a button that names the screen: the step this person takes there, one sentence addressed to them in their language (\"Add a payment method so your plan renews\"), never the screen's name alone.",
+              "The card's first line, above a button that names the screen: the step this person takes there, one sentence addressed to them in their language (\"Add a payment method so your plan renews\"), never the screen's name alone. Leave it out when your text says the step, as a setting's path does: the card is then its button alone, under your words.",
           },
         },
-        required: ["page", "why"],
+        required: ["page"],
         additionalProperties: false,
       },
       async execute(input, ctx) {
@@ -1860,7 +1862,7 @@ function rightHandCards(deps: { pubsub?: PubSub; context?: ContextDeps }): ToolD
           if (full) return full;
           const forUserId = await personBehindCall(ctx);
           const card: OpenPageCard = { kind: "open_page", forUserId, params };
-          const messageId = await postCard(deps, ctx, at, `Open ${page}: ${params.why}`, {
+          const messageId = await postCard(deps, ctx, at, params.why ? `Open ${page}: ${params.why}` : `Open ${page}`, {
             ...bodyCode(OPEN_PAGE_CARD),
             actionCard: card,
           });
@@ -1868,7 +1870,7 @@ function rightHandCards(deps: { pubsub?: PubSub; context?: ContextDeps }): ToolD
           const membership = forUserId ? await getMembership(ctx.db, forUserId, ctx.orgId) : null;
           const may = !needs || (needs === "manage_owners" ? membership?.role === "owner" : can(membership, needs));
           return {
-            content: `Posted the card that opens ${APP_PAGES[page].split(":")[0]}.${may ? "" : " This person can't use that screen: say who can (an owner or an admin)."} Nothing changed: they act there.`,
+            content: `Posted the card that opens ${APP_PAGES[page].split(":")[0]}. ${params.why ? `It reads "${params.why}": don't say that again in your text.` : "It is its button alone: the step is yours to say, once."}${may ? "" : " This person can't use that screen: say who can (an owner or an admin)."} Nothing changed: they act there.`,
             data: { actionCard: { messageId } },
           };
         } catch (error) {
@@ -2095,8 +2097,10 @@ async function wantedLines(ctx: ToolContext, change: SettingsChangeInput): Promi
   if (change.who_talks) {
     const roles = names(change.who_talks.roles);
     const named = names(change.who_talks.people);
-    if (change.who_talks.everyone === true || roles.length + named.length === 0)
+    if (change.who_talks.everyone === true)
       lines.push({ field: "audience", to: { mode: "everyone", userIds: [], roleIds: [] } });
+    else if (roles.length + named.length === 0)
+      return "Say in who_talks who may talk to it: everyone: true, or roles or people by name.";
     else {
       const rows = await ctx.db
         .select({ id: orgRoles.id, name: orgRoles.name })
@@ -2438,7 +2442,9 @@ const NEW_AGENT_SETTINGS = {
       ] as const
     ).map((k) => {
       const { description, ...bare } = CHANGE_PROPERTIES[k] as { description?: string };
-      return [k, k === "who_talks" || k === "approvals" ? { ...bare, description } : bare];
+      if (k === "who_talks")
+        return [k, { ...bare, description: `Left out: only whoever creates it, who may pick others. ${description}` }];
+      return [k, k === "approvals" ? { ...bare, description } : bare];
     }),
   ),
   additionalProperties: false,

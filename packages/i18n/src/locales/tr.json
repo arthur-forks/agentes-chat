@@ -1443,6 +1443,7 @@
       "systemFiles_other": "{{count}} sistem dosyası dışarıda bırakıldı",
       "systemFilesHelp": "Bağımlılıklar, önbellekler ve node_modules ile .git gibi klasörler. Yalnızca ajanlara ait olanı okuruz.",
       "never": "Anahtarlar, şifreler ve sohbet geçmişi asla gelmez.",
+      "private": "Yeni ajanlar, siz her birini kendi sayfasından paylaşana kadar yalnızca size yanıt verir.",
       "go_one": "{{count}} öğeyi içe aktar",
       "go_other": "{{count}} öğeyi içe aktar",
       "nothingNew": "Bunların hepsi zaten burada.",
@@ -8937,7 +8938,7 @@
       "find": "Kişi ve ajan ara"
     },
     "agentsOnlyYou": "Ajanlarınız yalnızca size yanıt veriyor.",
-    "agentsOnlyYouHint": "Bir planla, her birinin sayfasından diğer kişilere de yanıt vermesine izin verebilirsiniz.",
+    "agentsOnlyYouHint": "Her birinin sayfasından diğer kişilere de yanıt vermesine izin verebilirsiniz.",
     "filters": "Kişileri filtrele",
     "rolesOf": "Roller: {{name}}",
     "moreOf": "{{name}} için daha fazlası",
@@ -16264,6 +16265,11 @@
       "context7": {
         "1": "Güncel kütüphane belgelerine bakma"
       },
+      "executor": {
+        "1": "Oradaki uygulamalarınızın araçlarını bulun ve okuyun",
+        "2": "Bu araçları çağırın ve onlarla kod çalıştırın",
+        "ask": "Varsayılan olarak araç ve kod çalıştırmak onayınızı ister"
+      },
       "digitalocean": {
         "1": "Droplet'leri, uygulamaları ve veritabanlarını görme ve değiştirme",
         "ask": "Her işlem onayınızı ister"
@@ -16494,6 +16500,7 @@
       "firecrawl": "Web kazıma, tarama ve arama.",
       "apify": "Kazıyıcılar ve otomasyonlar (Actors) ile verileri.",
       "context7": "Kütüphanelerin güncel belgeleri ve kod örnekleri.",
+      "executor": "MCP sunucularınız ve API'leriniz, tek bağlantıyla.",
       "digitalocean": "Droplet'ler, uygulamalar, veritabanları ve daha fazlası.",
       "render": "Servisler, dağıtımlar, loglar ve metrikler.",
       "otter": "Toplantı dökümleri ve özetleri.",
@@ -17762,6 +17769,10 @@
       "undone": "Rutin geri alındı",
       "notCreated": "Rutin oluşturulamadı. Rutinler'den oluşturabilirsiniz.",
       "mailboxOnly": "Yalnızca {{address}} posta kutusu."
+    },
+    "ownAddress": {
+      "label": "Kendi adresiniz",
+      "help": "Yalnızca kendi sunucunuzdaki {{name}} veya kuruluşunuzun oradaki adresi için. Boş bırakılırsa doğrudan {{name}} üzerinde oturum açılır."
     },
     "git": {
       "token": "Erişim belirteci",

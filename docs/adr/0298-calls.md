@@ -101,7 +101,10 @@ faces use, the app's own light or dark, and its words in its language. Why an ag
 phone lets notifications show what they say on the lock screen. The answered call keeps that sky, face and name, and the
 app's code draws only what is under them: what happens to the call, or its clock, or that the caller speaks or thinks,
 the workspace and how many are in it, never who. Once the phone is unlocked with that page in front, and the call
-connected, the app's own page of the call takes over; behind (Home, Back), nothing comes up. The open app is told that a
+connected, the app's own page of the call takes over. The swipe that unlocks a phone puts that page away first, and
+Android lets no app out of sight open a screen: so as the page is swiped away it opens itself again behind the lock,
+where it waits for 15 s, and is in front if the phone is unlocked by then. Left for longer, by the Home button or
+before Android 16, which allow no such start, nothing comes up. The open app is told that a
 call records on its connection, which the lock closes: there the call is asked every 10 s. Full screen needs
 `USE_FULL_SCREEN_INTENT`, which Google Play wants declared: `RINGS_FULL_SCREEN` in `app.config.ts` gives it to the
 preview app only. Android throws at a call style from an app that doesn't ask for it, so there the ring is a plain
@@ -111,17 +114,34 @@ version (`apps/mobile/versions.json`), in the server released with it.
 **The phone's call is its own, not a screen's** (`apps/mobile/src/features/calls/session.ts`). It carries the server and
 account it was joined as, its workspace and its name; its requests go there with that session, and it has a live
 connection of its own for as long as it lasts, whatever the app has on screen or in the background. Opened from anywhere
-(its notification, Android's chip, the line over the tabs), the app first goes to the call's workspace, account or
+(its notification, Android's chip, its bar over the pages), the app first goes to the call's workspace, account or
 server; until it is there, and where something not saved keeps the person, a small page shows what the call itself knows.
 Signing out of its account leaves it first. On Android a foreground service (`modules/call-service`) keeps the
 microphone, and a task of the app's code beside it keeps the timers: React Native stops them as the app's screen goes,
-and the heartbeat with them. Its notification has Mute and Hang up on the locked phone too, unless the person hid calls
-there. The service also keeps the processor awake, which a muted call would not. "Still here?" is a notification with a
+and the heartbeat with them. Those timers fire on Android's frames, and Samsung's One UI gives an app none from 4 s
+after its last window went away, whatever services it runs. So React Native gets its frames from `CallClock`, given to
+it as the application starts: Android's own, and a stand-in for one that hasn't come in 100 ms, only while the call's
+service runs, or its page over the lock screen or a Decline is at work. The preview app's frames stop the same way on an
+emulator, where the walk of a call sees it go on. Its notification has Mute and Hang up on the locked phone too, unless
+the person hid calls there. The service also keeps the processor awake, which a muted call would not. "Still here?" is a notification with a
 sound where the call's page isn't in front, and pressing it is the answer. A call that couldn't reconnect ends by itself
 a minute later, or then as the app goes behind, and says so: on Android alone, as an iPhone stops the app once the call's
-sound is closed. With nobody signed in on screen (adding an account), a line at the foot shows the call, with the way
-back to it and Leave. Its clock counts from this phone's connection, or from the
-pick-up of a call it placed.
+sound is closed. Its clock counts from this phone's connection, or from the pick-up of a call it placed.
+
+**The call's page and its bar on the phone** (`CallScreen.tsx`, `CallBar.tsx`). While a call is on, a green bar stands
+over every page with the call's name, its clock, the microphone and Leave; a tap opens the call. The pages are laid
+out under it, native bars too, as under a taller status bar (`CallTop`): once around the workspace's own pages, and
+once around the whole app for the sign-in, the first run, an invitation or a suspended workspace. A sheet, the call's
+page among them, comes over it, and slides shown or a computer lying down have the screen to themselves
+(`useNoCallBar`). There is one call page at most (`page.ts`): every way to a call, a link or a notification too, finds
+the one that is up, or on its way, and shows the call in it, and a second ring waits for the first. One on its way out
+takes no call: the next one opens a page of its own. The app has no screens yet as a call's link starts it: another call
+asked for then shows in the page they bring, or opens once they are up. One other person or agent fills the page, their
+face, name and state where the ring had them (`RingPage`, `RingScene`), so answering or unlocking the phone moves
+nothing. An agent's room isn't drawn there, as a phone held upright has no place for it; from two others on everybody
+has a tile, agents in their rooms. A person's camera is the whole page. The screen stays on only with a camera or a
+shared screen to watch. A call that ends keeps that page: the same sky and face where they were, why under the name, and
+Close, Try again, Call again or Join here where its controls stood. An ordinary end closes by itself after 3 seconds.
 
 **On the web and in the desktop app** a browser is one device: a ring answered, declined or silenced in one tab ends in
 all of them and never starts again there, a reload included (`call-rings.ts` in `packages/client`, `ringsOver` in
@@ -420,7 +440,17 @@ comes while they wait on it. When the last person only dropped (the service repo
 gone, they never pressed Leave), the call stays live for two minutes (`REJOIN_GRACE_MS`, the apps' own reconnect
 limit) so their app can rejoin it with a fresh token; the sweep ends it after that. A person core still has in the call but the
 service's own list doesn't, a minute after they last took a seat, left too: every device's heartbeat brings that list
-(`callMediaStep`), which a short drop stays on through the service's presence window. Two or more people stay connected in silence. The apps' activity pings
+(`callMediaStep`), which a short drop stays on through the service's presence window (30 s with nothing heard of a
+device). A device let go that way, because it slept or its app was paused, learns it from its next step and joins anew
+by itself, its microphone as it was. Core tells it which it is, as silence alone says nothing: the seat's `dropped` is
+set only by the service's word, never by a Leave or a removal, and answers `call.media_gone` where those answer
+`call.not_in`, which ends the call there. The seat also keeps its device's session (`media_sessions`): a device whose
+seat another one took while it was silent is told `call.media_replaced`, even once the person left on that other one. So
+only one nobody took out, left or replaced comes back. After a pause longer than a reconnect goes on for (two
+minutes) it says "Couldn't reconnect" and the person chooses: no microphone opens by itself that long after. Core holds
+to that for an app from before all this, which joins anew at any `call.media_gone`: past that time it answers
+`call.not_in`, with `dropped` in its details for the app that knows it. Closing
+that leaves a seat their other device holds alone. Two or more people stay connected in silence. The apps' activity pings
 (`POST /calls/{id}/activity`, 4 a minute), the service's `activity` events and joins move `last_activity_at`. One
 `call.sweep` job a minute looks at every live call in one query; a call silent for 30 minutes whose room the service
 no longer has (`GET /v1/calls/{id}` answers 404) also ends.

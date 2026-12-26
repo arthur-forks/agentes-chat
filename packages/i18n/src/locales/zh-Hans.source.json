@@ -3503,6 +3503,9 @@
   "onboarding.import.never": {
     "value": "Keys, passwords and chat history never come along."
   },
+  "onboarding.import.private": {
+    "value": "New agents answer only you until you share each one on its page."
+  },
   "onboarding.import.go": {
     "value": {
       "one": "Import {{count}} item",
@@ -21976,7 +21979,7 @@
     "value": "Your agents answer only you."
   },
   "members.agentsOnlyYouHint": {
-    "value": "On a plan, you can let each one answer other people on its page."
+    "value": "You can let each one answer other people on its page."
   },
   "members.filters": {
     "value": "Filter people"
@@ -39405,6 +39408,15 @@
   "connectors.can.context7.1": {
     "value": "Look up current library docs"
   },
+  "connectors.can.executor.1": {
+    "value": "Find and read the tools of your apps there"
+  },
+  "connectors.can.executor.2": {
+    "value": "Call those tools and run code with them"
+  },
+  "connectors.can.executor.ask": {
+    "value": "By default, running tools and code asks for your approval"
+  },
   "connectors.can.digitalocean.1": {
     "value": "See and change Droplets, apps and databases"
   },
@@ -39950,6 +39962,9 @@
   },
   "connectors.descriptions.context7": {
     "value": "Current documentation and code examples of libraries."
+  },
+  "connectors.descriptions.executor": {
+    "value": "Your MCP servers and APIs, through one connection."
   },
   "connectors.descriptions.digitalocean": {
     "value": "Droplets, apps, databases and more."
@@ -43550,6 +43565,12 @@
   },
   "connectFlow.routine.mailboxOnly": {
     "value": "Only the mailbox {{address}}."
+  },
+  "connectFlow.ownAddress.label": {
+    "value": "Your own address"
+  },
+  "connectFlow.ownAddress.help": {
+    "value": "Only for {{name}} you host yourself, or your organization's address there. Left blank, it signs in at {{name}} itself."
   },
   "connectFlow.git.token": {
     "value": "Access token"
