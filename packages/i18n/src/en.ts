@@ -8920,6 +8920,7 @@ export const en = {
         no_ai_plan_tools: "The plan's AI tried to use a tool outside agentes.chat.",
         person_limit: "The person who asked reached their usage limit for this month.",
         org_paused: "The workspace's agents are paused.",
+        org_agents_paused: "An admin paused all agents.",
         org_suspended: "The workspace is unavailable.",
         org_deleting: "The workspace is being deleted.",
         agent_paused: "The agent is paused.",
@@ -22547,6 +22548,8 @@ export const en = {
       approvalRuleAdded: "Approved an agent's action for good",
       approvalRuleRemoved: "Made an agent's action ask for approval again",
       accentChanged: "Changed the workspace's accent color",
+      agentsPaused: "Paused all agents and routines",
+      agentsResumed: "Resumed all agents and routines",
       /** Whoever runs the server ended one file's public link, or undid that. Nobody's name comes before it. */
       publicLinkEnded: "A file's public link was ended",
       publicLinkRestored: "A file can have a public link again",
@@ -26266,6 +26269,8 @@ export const en = {
     /** The same refusal with no call to pay, for the phone app: the stores allow paying only in their own flow. */
     createInactive: "You already have a workspace that isn't active yet, so you can't create another for now.",
     agentPaused: "This agent is paused for now.",
+    /** An admin of the workspace paused every agent in the task manager. */
+    agentsPaused: "An admin paused all agents.",
     onHold: "This workspace is on hold: {{reason}}",
     suspendedFor: "This workspace is suspended: {{reason}}",
     /** Under "on hold" with its reason: the agents' pause the line doesn't say. */
@@ -27137,6 +27142,15 @@ export const en = {
       fromRoutine: "started by the routine {{name}}",
       stopNote: "If you stop it, {{name}} is told you did and won't ask again on its own.",
     },
+    /** An admin pauses every agent and routine of the workspace. */
+    pause: {
+      button: "Pause all agents and routines",
+      title: "All agents and routines are paused",
+      /** After the title: who and since when. `ago`: "2 min ago", "now". */
+      by: "{{name}} paused them · {{ago}}",
+      byYou: "You paused them · {{ago}}",
+      resume: "Resume",
+    },
     columns: { task: "Task", state: "State", using: "Using now", time: "Time" },
     sections: {
       asked: "Asked by people",
@@ -27152,6 +27166,8 @@ export const en = {
       computerOffline: "Waits for the computer",
       plan: "Waits for the plan",
       budget: "Waits for the budget",
+      /** An admin paused every agent: a task (feminine in some languages). */
+      paused: "Paused",
       queued: "Queued",
       stopping: "Stopping…",
       stopped: "Stopped",

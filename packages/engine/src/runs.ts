@@ -11,7 +11,7 @@ import { UNREADABLE_KEY } from "./errors";
 import { cutText, pgSafeJson } from "./format";
 import { queueTaskWorkEnded } from "./issue-work";
 import { recordRunFinished } from "./operator-events";
-import { runState } from "./run-state";
+import { AGENTS_PAUSED_WAIT, runState } from "./run-state";
 import { markSetupUsed } from "./setup-checklist";
 import { BILLING_HOLDS, standingErrorDetail, standingText } from "./standing";
 import { cliErrorWords, redactCredentials } from "./tool-detail";
@@ -40,6 +40,14 @@ export function outageParkedOf(run: Pick<AgentRun, "status" | "waitingMachineId"
   return run.status === "waiting_input" && !run.waitingMachineId && Boolean(t?.outage) && !t?.waitingForBrain;
 }
 
+/** For a select over `agent_runs`: parked by an admin's pause of all agents (`agents-pause.ts`), until Resume. */
+export const pausedByAdminSql = sql<boolean>`(${agentRuns.status} = 'waiting_input'
+  and coalesce(${runState}->'waitingForBrain'->>'code' = ${AGENTS_PAUSED_WAIT}::text, false))`;
+
+/** `pausedByAdminSql` for a raw select over `agent_runs r`. */
+export const pausedRowSql = sql`(r.status = 'waiting_input'
+  and coalesce(coalesce(r.state, r.transcript)->'waitingForBrain'->>'code' = ${AGENTS_PAUSED_WAIT}::text, false))`;
+
 /**
  * For a select over `agent_runs`: it ended without answering, so its receipt reads "didn't reply": it passed and posted
  * nothing anywhere (the `passed` step is `silent`, `endQuietly`), or it was canceled before it started.
@@ -53,7 +61,8 @@ export const passedSql = sql<boolean>`((${agentRuns.status} = 'done' and ${agent
 
 /**
  * For a select over `agent_runs`: waiting for its computer, in line for room (`queued`) or for it to be back (`away`),
- * or long work waiting in the agent's line of work (`line`, ADR 0121): nobody is asked anything.
+ * or long work waiting in the agent's line of work (`line`, ADR 0121): nobody is asked anything. A run an admin's pause
+ * of all agents parked reads as in line too, a word every app has: it goes on by itself on Resume.
  */
 export const computerWaitSql = sql<
   "queued" | "away" | "line" | "offline" | "reconnecting" | null
@@ -63,6 +72,7 @@ export const computerWaitSql = sql<
   when ${runState}->'waitingForBrain' ? 'noInternet' then 'offline'
   when ${runState}->'waitingForBrain'->>'restart' = 'true' then 'reconnecting' else 'away' end)
   when ${agentRuns.status} = 'running' and ${agentRuns.waitingMachineId} is not null then 'queued'
+  when ${pausedByAdminSql} then 'queued'
   when ${agentRuns.status} = 'waiting_input' and ${runState}->'waitingForBrain'->>'code' = 'work_queue' then 'line' end)`;
 
 /**
@@ -731,6 +741,7 @@ export type SystemStopReason = (typeof SYSTEM_STOP_REASONS)[number];
 
 const WORKSPACE_STOPS: Record<string, SystemStopReason> = {
   "run.org_paused": "workspace_paused",
+  "run.org_agents_paused": "workspace_paused",
   "run.org_suspended": "workspace_suspended",
   "run.org_deleting": "workspace_deleting",
 };
@@ -949,6 +960,9 @@ export async function runAtWork(db: Executor, runId: string): Promise<boolean> {
  * Appends a step to a run's trail (numbered in order). Two at once read the same last number, and the unique
  * `(run_id, seq)` would fail the whole run: the loser takes the next one.
  *
+ * The run's row is locked before the step is written, as its foreign key would only after: a transaction that holds the
+ * run and adds a step of its own would wait on this one for the number, and this one on it for the run.
+ *
  * `tokenId`: the bridge token of the call this step records. False: it was revoked, the call's turn ended, and the call
  * must not run. The token's row stays share-locked until the step is committed, so whoever revokes it and then reads
  * the steps finds this one, or this call finds it revoked. A plain read in the same statement would let both miss: its
@@ -963,6 +977,10 @@ export async function addRunStep(
 ): Promise<boolean> {
   const safe = pgSafeJson(data);
   const next = sql`(select coalesce(max(${agentRunSteps.seq}), 0) + 1 from ${agentRunSteps} where ${agentRunSteps.runId} = ${run.id})`;
+  const held = db
+    .$with("held")
+    .as(db.select({ id: agentRuns.id }).from(agentRuns).where(eq(agentRuns.id, run.id)).for("key share"));
+  const afterRun = sql`0 * (select count(*) from ${held})::int`;
   const token =
     tokenId !== undefined
       ? db.$with("token").as(
@@ -977,16 +995,17 @@ export async function addRunStep(
     const step = { orgId: run.orgId, runId: run.id, kind, data: safe };
     const [added] = token
       ? await db
-          .with(token)
+          .with(token, held)
           .insert(agentRunSteps)
-          // Read among the row's own values, so it is locked before the step is written: the other way round, a
-          // transaction that revoked it and adds a step of its own would wait on this one, and this one on it.
-          .values({ ...step, seq: sql`${next} + 0 * (select count(*) from ${token})::int` })
+          // Both are read among the row's own values, so they are locked before the step is written. The token first, as
+          // whoever revokes one in a transaction takes them: the run first would wait on it, and it on this one.
+          .values({ ...step, seq: sql`${next} + 0 * (select count(*) from ${token})::int + ${afterRun}` })
           .onConflictDoNothing()
           .returning({ live: sql<boolean>`coalesce((select ${token.live} from ${token}), false)` })
       : await db
+          .with(held)
           .insert(agentRunSteps)
-          .values({ ...step, seq: next })
+          .values({ ...step, seq: sql`${next} + ${afterRun}` })
           .onConflictDoNothing()
           .returning({ live: sql<boolean>`true` });
     if (added) return added.live;

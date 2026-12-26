@@ -19256,6 +19256,9 @@
   "agentPage.activity.errors.org_paused": {
     "value": "The workspace's agents are paused."
   },
+  "agentPage.activity.errors.org_agents_paused": {
+    "value": "An admin paused all agents."
+  },
   "agentPage.activity.errors.org_suspended": {
     "value": "The workspace is unavailable."
   },
@@ -50831,6 +50834,12 @@
   "audit.change.accentChanged": {
     "value": "Changed the workspace's accent color"
   },
+  "audit.change.agentsPaused": {
+    "value": "Paused all agents and routines"
+  },
+  "audit.change.agentsResumed": {
+    "value": "Resumed all agents and routines"
+  },
   "audit.change.publicLinkEnded": {
     "value": "A file's public link was ended"
   },
@@ -58639,6 +58648,9 @@
   "standing.agentPaused": {
     "value": "This agent is paused for now."
   },
+  "standing.agentsPaused": {
+    "value": "An admin paused all agents."
+  },
   "standing.onHold": {
     "value": "This workspace is on hold: {{reason}}"
   },
@@ -60254,6 +60266,21 @@
   "taskManager.delegated.stopNote": {
     "value": "If you stop it, {{name}} is told you did and won't ask again on its own."
   },
+  "taskManager.pause.button": {
+    "value": "Pause all agents and routines"
+  },
+  "taskManager.pause.title": {
+    "value": "All agents and routines are paused"
+  },
+  "taskManager.pause.by": {
+    "value": "{{name}} paused them · {{ago}}"
+  },
+  "taskManager.pause.byYou": {
+    "value": "You paused them · {{ago}}"
+  },
+  "taskManager.pause.resume": {
+    "value": "Resume"
+  },
   "taskManager.columns.task": {
     "value": "Task"
   },
@@ -60295,6 +60322,9 @@
   },
   "taskManager.state.budget": {
     "value": "Waits for the budget"
+  },
+  "taskManager.state.paused": {
+    "value": "Paused"
   },
   "taskManager.state.queued": {
     "value": "Queued"

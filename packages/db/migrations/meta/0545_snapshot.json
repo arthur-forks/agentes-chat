@@ -1,6 +1,6 @@
 {
-  "id": "04c6a8dc-a207-4b42-9d87-97d720556151",
-  "prevId": "b560828b-2b1b-499e-a8f0-6650fb5ecc9f",
+  "id": "df2756d3-c022-4c9a-bcf1-16cd5495f117",
+  "prevId": "4f7681a3-bbac-4bf7-b0d9-813a292e40be",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -31636,34 +31636,6 @@
           "concurrently": true,
           "method": "btree",
           "with": {}
-        },
-        "audit_log_app_idx": {
-          "name": "audit_log_app_idx",
-          "columns": [
-            {
-              "expression": "org_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "app_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"audit_log\".\"app_id\" is not null",
-          "concurrently": true,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -35834,6 +35806,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "agents_paused_at": {
+          "name": "agents_paused_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "agents_paused_by_user_id": {
+          "name": "agents_paused_by_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "reset_requested_at": {
           "name": "reset_requested_at",
           "type": "timestamp with time zone",
@@ -35862,6 +35846,19 @@
           "tableTo": "users",
           "columnsFrom": [
             "deletion_requested_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "organizations_agents_paused_by_user_id_users_id_fk": {
+          "name": "organizations_agents_paused_by_user_id_users_id_fk",
+          "tableFrom": "organizations",
+          "tableTo": "users",
+          "columnsFrom": [
+            "agents_paused_by_user_id"
           ],
           "columnsTo": [
             "id"

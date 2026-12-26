@@ -60,6 +60,7 @@ import {
   NO_AI,
   outageParkedSql,
   passedSql,
+  pausedByAdminSql,
   type RunStatus,
   runErrorDetail,
   stopOf,
@@ -134,7 +135,7 @@ export const OPERATOR_RUN_SHOWN = [
 ] as const;
 
 export const runShownSql = sql<(typeof OPERATOR_RUN_SHOWN)[number]>`(case when ${passedSql} then 'no_reply'
-  when ${computerWaitSql} = 'line' then 'waiting_line'
+  when ${computerWaitSql} = 'line' or ${pausedByAdminSql} then 'waiting_line'
   when ${computerWaitSql} is not null then 'waiting_computer'
   when ${usageWaitSql} = 'budget' then 'waiting_budget'
   when ${usageWaitSql} is not null then 'waiting_plan'
@@ -1254,6 +1255,7 @@ export async function operatorExplainMessage(db: Database, messageId: string, op
         reason: organizations.standingReason,
         notice: organizations.standingNotice,
         deletionDueAt: organizations.deletionDueAt,
+        agentsPausedAt: organizations.agentsPausedAt,
       })
       .from(organizations)
       .where(eq(organizations.id, orgId)),
@@ -1414,7 +1416,9 @@ export async function operatorExplainMessage(db: Database, messageId: string, op
       : standing?.deletionDueAt
         ? "workspace_deleting"
         : // The router goes on in one case only: a person's message while the workspace waits for its first plan.
-          workRefusal(standing) && !(billingHold === "payment" && message.authorType === "person")
+          // An admin's pause lets nobody's message through.
+          standing?.agentsPausedAt ||
+            (workRefusal(standing) && !(billingHold === "payment" && message.authorType === "person"))
           ? "workspace_paused"
           : !job
             ? "never_queued"
@@ -1460,6 +1464,7 @@ export async function operatorExplainMessage(db: Database, messageId: string, op
       standing: standing?.state ?? "active",
       billingHold,
       deleting: Boolean(standing?.deletionDueAt),
+      agentsPaused: Boolean(standing?.agentsPausedAt),
     },
     postedJob: job,
   };

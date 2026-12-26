@@ -1,6 +1,6 @@
 {
-  "id": "b560828b-2b1b-499e-a8f0-6650fb5ecc9f",
-  "prevId": "511de5e3-712b-408a-abcd-3c31205bf2a9",
+  "id": "4f7681a3-bbac-4bf7-b0d9-813a292e40be",
+  "prevId": "f26d38df-69f5-4b81-bbf2-d5f0e22118f2",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -22840,23 +22840,6 @@
           "concurrently": true,
           "method": "btree",
           "with": {}
-        },
-        "notifications_app_put_away_idx": {
-          "name": "notifications_app_put_away_idx",
-          "columns": [
-            {
-              "expression": "group_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last",
-              "opclass": "text_pattern_ops"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"notifications\".\"kind\" = 'workspace_app_notice' and \"notifications\".\"done_by_user\"",
-          "concurrently": true,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -35806,6 +35789,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "agents_paused_at": {
+          "name": "agents_paused_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "agents_paused_by_user_id": {
+          "name": "agents_paused_by_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "reset_requested_at": {
           "name": "reset_requested_at",
           "type": "timestamp with time zone",
@@ -35834,6 +35829,19 @@
           "tableTo": "users",
           "columnsFrom": [
             "deletion_requested_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "organizations_agents_paused_by_user_id_users_id_fk": {
+          "name": "organizations_agents_paused_by_user_id_users_id_fk",
+          "tableFrom": "organizations",
+          "tableTo": "users",
+          "columnsFrom": [
+            "agents_paused_by_user_id"
           ],
           "columnsTo": [
             "id"

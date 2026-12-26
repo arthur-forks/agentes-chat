@@ -473,6 +473,7 @@ export const SELF_TESTED = [
   "headmeet",
   "sidehead",
   "headglyph",
+  "dockwidth",
   "cardbleed",
   "dialogshell",
   "pagebox",
