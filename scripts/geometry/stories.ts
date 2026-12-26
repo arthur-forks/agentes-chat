@@ -86,7 +86,18 @@ async function main() {
   const base = `http://127.0.0.1:${server.port}`;
   const hits: Hit[] = [];
   const broken: string[] = [];
-  const started: Awaited<ReturnType<typeof launch>>[] = [];
+  // On every way out: a run cut short (`timeout`, Ctrl+C) skips `finally`, and left up to 470 MB of profiles behind.
+  // `launch` has killed its Chromes by then; their helpers write for a moment longer.
+  process.on("exit", () => {
+    Bun.sleepSync(500);
+    rmSync(profiles, { recursive: true, force: true });
+  });
+  for (const [signal, code] of [
+    ["SIGINT", 130],
+    ["SIGTERM", 143],
+    ["SIGHUP", 129],
+  ] as const)
+    process.on(signal, () => process.exit(code));
   let next = 0;
   try {
     await Promise.all(
@@ -101,7 +112,6 @@ async function main() {
             // Not `wholeFrames`: with it Chrome stops drawing for good when a frame of another site (an app's page)
             // leaves as the window waits for its picture, and the story never finishes. Nothing is pictured here.
             const browser = await launch(findChrome(), join(profiles, `${i}-${mode.touch}`), mode.touch, false);
-            started.push(browser);
             tab = await openTab(browser, 1, mode.touch);
             tabs.set(mode.touch, tab);
           }
@@ -118,9 +128,7 @@ async function main() {
       }),
     );
   } finally {
-    for (const b of started) b.close();
     server.stop(true);
-    rmSync(profiles, { recursive: true, force: true });
   }
 
   const found = new Set(hits.map((h) => h.key));

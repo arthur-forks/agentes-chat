@@ -253,6 +253,12 @@ const POINTER = {
   touch: "primaryPointerType=2,availablePointerTypes=2,primaryHoverType=1,availableHoverTypes=1",
 };
 
+/** Every Chrome still open ends with the script, one that is only starting too: closing, it would write its profile again. */
+const running = new Set<{ kill: (signal: number) => void }>();
+process.on("exit", () => {
+  for (const chrome of running) chrome.kill(9);
+});
+
 /**
  * Headless Chrome with a mouse, or with a finger (`touch`): a phone's, whose tabs also turn touch emulation on for its
  * touch events and `navigator.maxTouchPoints`. `wholeFrames`: see its switch; only pictures compared pixel by pixel
@@ -293,6 +299,8 @@ export async function launch(bin: string, profile: string, touch = false, wholeF
     ],
     { stderr: "pipe", stdout: "ignore" },
   );
+  running.add(chrome);
+  void chrome.exited.then(() => running.delete(chrome));
   let log = "";
   const reader = chrome.stderr.getReader();
   const decoder = new TextDecoder();
