@@ -308,7 +308,9 @@ test("a notice about what an app hears, or a place it lost, says what became of 
 
 test("work that waits for a computer is told by the computer, never as halted, and opens the app's activity", () => {
   const away = { ...notice("workspace_app_halted", undefined, "app-1"), latest: { computer: "Studio", halted: 12 } };
-  expect(appToldTitle(t, away as AppNotification, "u-ana")).toBe("Orders is waiting for Studio, which is offline");
+  expect(appToldTitle(t, away as AppNotification, "u-ana", "en")).toBe(
+    "Orders is waiting for Studio, which is offline",
+  );
   const target = openTarget(away as AppNotification);
   expect(target && targetPath("o1", target)).toBe("/org/o1/app-manage/app-1?tab=activity");
 });

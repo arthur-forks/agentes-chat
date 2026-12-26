@@ -1037,6 +1037,7 @@ describe("the outbox", () => {
         appWebhooks: { run: async () => {}, goOn: async () => {} },
         appSchedules: { run: async () => {}, goOn: async () => {} },
         appFiles: async () => {},
+        appRebuilds: async () => {},
         appMessages: { run: async () => {}, goOn: async () => {} },
         appAccountChanges: { run: async () => {}, goOn: async () => {} },
       }),

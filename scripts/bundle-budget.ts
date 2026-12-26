@@ -21,17 +21,20 @@ export const BUDGET = {
   startJs: 796,
   /**
    * The stylesheets index.html loads (119: the widgets' six kinds and their agent's foot, ADR 0135; 120: the dark
-   * fields' soft rim, its top highlight and short shadow, shared by every field, search, filter and the composer).
+   * fields' soft rim, its top highlight and short shadow, shared by every field, search, filter and the composer;
+   * 121: what changed in an edited message, read in one flow, ADR 0336, beside a Workspace app's page and its row in the
+   * sidebar, ADR 0410).
    */
-  startCss: 120,
+  startCss: 121,
   /**
    * Any one script of the app, a page's or a library's (not the diagram frame's own files). The biggest is what the
    * app's pages share (238: the notifications of agents' own email, and its addresses shown with no unseen character,
    * ADR 0333; its pages load on their own; 239: a routine that waits for its agent's AI and not for the computer, a few
-   * lines on code that already filled 238. What only a Workspace app's management, requests and accounts
+   * lines on code that already filled 238; 240: a message edited, deleted and brought back, with every version it had, ADR
+   * 0336. What only a Workspace app's management, requests and accounts
    * ask the server with is in `packages/client/src/api/workspace-app-*.ts`, which their screens load).
    */
-  chunk: 239,
+  chunk: 240,
   /**
    * One language's words (loaded with the app, the person's language only; 365: the widgets' six kinds, ADR 0135; 366:
    * an AI account its provider put on hold, a state of its own, and product analytics' note and switch, ADR 0274; 367:

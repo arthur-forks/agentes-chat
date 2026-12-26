@@ -2821,6 +2821,7 @@
       "recurrence.interval",
       "recurrence.wd.MO.short",
       "recurrence.wd.WE.short",
+      "routines.form.agent",
       "routines.form.kind.webhook",
       "routines.inChannel",
       "routines.inThread",

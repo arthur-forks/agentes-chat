@@ -1031,6 +1031,16 @@ Execution.agent.state: "waiting"
 Execution.agent.state: "working"
 Execution.agent: an object
 Execution.agent: null
+Execution.browser is always there
+Execution.browser.since is always there
+Execution.browser.since is never null
+Execution.browser.since: string
+Execution.browser.state is always there
+Execution.browser.state is never null
+Execution.browser.state: "busy"
+Execution.browser.state: "offline"
+Execution.browser: an object
+Execution.browser: null
 Execution.endedAt is always there
 Execution.endedAt: null
 Execution.endedAt: string
@@ -1425,6 +1435,16 @@ ListedExecution.agent.state: "waiting"
 ListedExecution.agent.state: "working"
 ListedExecution.agent: an object
 ListedExecution.agent: null
+ListedExecution.browser is always there
+ListedExecution.browser.since is always there
+ListedExecution.browser.since is never null
+ListedExecution.browser.since: string
+ListedExecution.browser.state is always there
+ListedExecution.browser.state is never null
+ListedExecution.browser.state: "busy"
+ListedExecution.browser.state: "offline"
+ListedExecution.browser: an object
+ListedExecution.browser: null
 ListedExecution.endedAt is always there
 ListedExecution.endedAt: null
 ListedExecution.endedAt: string
